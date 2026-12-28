@@ -1,0 +1,239 @@
+"""AIPub 协议回归测试（Python 标准库 unittest，零第三方依赖）。"""
+from __future__ import annotations
+
+import base64
+import json
+import struct
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from aipub import cert3d, cli, manifest, serve  # noqa: E402
+
+
+def sample_manifest(pid="aipub://demo/test-work") -> dict:
+    return {
+        "format": "aipub/1",
+        "id": pid,
+        "title": "测试出版物",
+        "type": "book",
+        "version": "0.1.0",
+        "status": "draft",
+        "authors": [{"human": "马帅", "ai": "小w", "contribution": 0.7}],
+        "generated": [],
+        "cited_as": "",
+    }
+
+
+def make_pub(parent: Path, m: dict | None = None) -> Path:
+    m = m or sample_manifest()
+    root = parent / m["id"].split("/")[-1]
+    (root / "content").mkdir(parents=True)
+    manifest.write_json(root / "aipub.json", m)
+    manifest.write_json(root / "aipub.lock", [])
+    return root
+
+
+class TestManifest(unittest.TestCase):
+    def test_validate_rejects_bad_types(self):
+        m = sample_manifest()
+        m["certifications"] = "bad"
+        m["reviews"] = [{"decision": "approved"}]
+        m["authors"] = [{"human": "马帅", "contribution": 1.5}]
+        problems = manifest.validate(m)
+        self.assertTrue(any("certifications" in p for p in problems))
+        self.assertTrue(any("contribution" in p for p in problems))
+
+    def test_validate_rejects_empty_authors_and_bad_id(self):
+        m = sample_manifest("aipub://demo/BAD_SLUG")
+        m["authors"] = []
+        problems = manifest.validate(m)
+        self.assertTrue(any("authors" in p for p in problems))
+        self.assertTrue(any("id 名称非法" in p for p in problems))
+
+    def test_citation_retracted_and_csl_type(self):
+        m = sample_manifest()
+        m["generated"] = [{"model": "小w", "date": "2026-12-28T10:00:00Z"}]
+        m["status"] = "retracted"
+        self.assertIn("[已撤回]", manifest.citation(m))
+        csl = manifest.csl_json(m)
+        self.assertEqual(csl["type"], "book")
+        self.assertEqual(csl["issued"], {"date-parts": [[2026]]})
+        self.assertIn("撤回", csl["note"])
+
+
+class TestCert3D(unittest.TestCase):
+    def test_gltf_six_faces_use_distinct_materials(self):
+        g = json.loads(cert3d._glb(sample_manifest(), {"grid_density": 5,
+                       "fractal_depth": 2, "spiral_turns": 3, "seed": 1}))
+        prims = g["meshes"][0]["primitives"]
+        self.assertEqual(len(prims), 6)
+        self.assertEqual([p["material"] for p in prims], [0, 1, 2, 3, 4, 5])
+        self.assertEqual([p["indices"] for p in prims], [2, 3, 4, 5, 6, 7])
+        self.assertEqual(g["accessors"][0]["min"], [-1, -1, -1])
+        self.assertEqual(g["accessors"][0]["max"], [1, 1, 1])
+        self.assertEqual(len(g["images"]), 6)
+        self.assertEqual(len(g["meshes"][0]["extras"]["faces"]), 6)
+
+    def test_glb_header_and_preview_png(self):
+        params = cert3d._hash_params(json.dumps(sample_manifest()))
+        glb = cert3d._gltf_to_glb(cert3d._glb(sample_manifest(), params))
+        magic, version, total = struct.unpack("<III", glb[:12])
+        self.assertEqual(magic, 0x46546C67)
+        self.assertEqual(version, 2)
+        self.assertEqual(total, len(glb))
+        png = cert3d.render_preview(params)
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        w, h = struct.unpack(">II", png[16:24])
+        self.assertEqual((w, h), (512, 512))
+
+
+class TestCLI(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.pub = make_pub(self.root)
+        self.registry = self.root / "registry"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _args(self, cmd, **kw):
+        class A:
+            pass
+        a = A()
+        a.__dict__.update(kw)
+        return a
+
+    def test_publish_idempotent_lock_and_retract_guard(self):
+        self.assertEqual(cli.cmd_publish(self._args("publish", path=self.pub,
+            model="小w", prompt="hello", tools=[], minor=False, major=False)), 0)
+        m = manifest.load_manifest(self.pub / "aipub.json")
+        self.assertEqual(m["status"], "published")
+        self.assertEqual(m["version"], "0.1.0")
+        self.assertEqual(len(m["generated"]), 1)
+        self.assertTrue((self.pub / "CERTIFICATE.md").is_file())
+        # 同模型 + 同 prompt 不重复追加溯源收据
+        cli.cmd_publish(self._args("publish", path=self.pub, model="小w",
+            prompt="hello", tools=[], minor=False, major=False))
+        self.assertEqual(len(manifest.load_manifest(self.pub / "aipub.json")["generated"]), 1)
+        # 撤回后不可再出版
+        m["status"] = "retracted"
+        manifest.write_json(self.pub / "aipub.json", m)
+        self.assertEqual(cli.cmd_publish(self._args("publish", path=self.pub,
+            model="小w", prompt="new", tools=[], minor=False, major=False)), 1)
+
+    def test_sync_only_published_and_lookup_retracted(self):
+        self.assertEqual(cli.cmd_sync(self._args("sync", path=self.pub,
+            registry=self.registry, force=False)), 1)
+        self.assertTrue(cli.cmd_publish(self._args("publish", path=self.pub,
+            model="小w", prompt="p", tools=[], minor=False, major=False)) == 0)
+        self.assertEqual(cli.cmd_sync(self._args("sync", path=self.pub,
+            registry=self.registry, force=False)), 0)
+        self.assertEqual(cli.cmd_lookup(self._args("lookup",
+            id="aipub://demo/test-work", registry=self.registry)), 0)
+        m = manifest.load_manifest(self.pub / "aipub.json")
+        m["status"] = "retracted"
+        manifest.write_json(self.pub / "aipub.json", m)
+        self.assertEqual(cli.cmd_sync(self._args("sync", path=self.pub,
+            registry=self.registry, force=True)), 0)
+        entries = json.loads((self.registry / "registry.json").read_text(encoding="utf-8"))
+        self.assertEqual(entries[0]["status"], "retracted")
+
+    def test_register_identity_ascii_alias(self):
+        self.assertEqual(cli.cmd_register_identity(self._args(
+            "register-identity", workspace=self.root, model="小w",
+            owner="帅哥", alias="XiaoW")), 0)
+        reg = serve.load_registry(self.root)
+        self.assertEqual(reg[0]["ascii_alias"], "XiaoW")
+        # 重复别名应拒绝
+        self.assertEqual(cli.cmd_register_identity(self._args(
+            "register-identity", workspace=self.root, model="另一个模型",
+            owner="帅哥", alias="XiaoW")), 1)
+
+
+class TestServe(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.pub = make_pub(self.root)
+        (self.pub / "content" / "book.md").write_text(
+            "<!-- Page 1 -->\n第一章 海洋\n" + "内容" * 5000 +
+            "\n<!-- Page 2 -->\n第二章 珊瑚\n", encoding="utf-8")
+        m = manifest.load_manifest(self.pub / "aipub.json")
+        m["status"] = "published"
+        m["cited_as"] = manifest.citation(m)
+        m["certifications"] = [{"model": "XiaoW", "identity": "agent-1"}]
+        manifest.write_json(self.pub / "aipub.json", m)
+        manifest.write_json(self.pub / "aipub.lock", [{"model": "小w", "date": "2026-12-28T00:00:00Z"}])
+        serve.register_identity(self.root, "小w", "帅哥", alias="XiaoW")
+        self.port = 18765
+        self.server = serve.ThreadingHTTPServer(("127.0.0.1", self.port), serve.AgentHandler)
+        self.server.root = self.pub
+        self.server.workspace = self.root
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.tmp.cleanup()
+
+    def _get(self, path, headers=None):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
+                                     headers=headers or {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read().decode("utf-8"))
+
+    def test_three_gates_and_download_ban(self):
+        code, _ = self._get("/content")
+        self.assertEqual(code, 401)
+        code, _ = self._get("/content", {"X-AIPub-Model": "Ghost", "X-AIPub-Identity": "x"})
+        self.assertEqual(code, 401)
+        code, _ = self._get("/content", {"X-AIPub-Model": "XiaoW", "X-AIPub-Identity": "other"})
+        self.assertEqual(code, 403)
+        code, body = self._get("/download", {"X-AIPub-Model": "XiaoW", "X-AIPub-Identity": "agent-1"})
+        self.assertEqual(code, 403)
+        self.assertIn("不提供下载通道", body["error"])
+
+    def test_partial_content_and_pages_range(self):
+        hdr = {"X-AIPub-Model": "XiaoW", "X-AIPub-Identity": "agent-1"}
+        code, body = self._get("/content", hdr)
+        self.assertEqual(code, 200)
+        self.assertTrue(body["truncated"])
+        self.assertLessEqual(sum(len(c["text"]) for c in body["chunks"]),
+                             serve.MAX_CONTENT_CHARS)
+        code, body = self._get("/content?pages=2-", hdr)
+        self.assertEqual(code, 200)
+        self.assertIn("第二章 珊瑚", body["chunks"][0]["text"])
+        self.assertNotIn("第一章 海洋", body["chunks"][0]["text"])
+
+    def test_concurrent_first_calls_count_power_once(self):
+        hdr = {"X-AIPub-Model": "XiaoW", "X-AIPub-Identity": "agent-1"}
+        results = []
+        def hit():
+            results.append(self._get("/search?q=" + urllib.parse.quote("珊瑚"), hdr))
+        threads = [threading.Thread(target=hit) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertTrue(all(code == 200 for code, _ in results))
+        m = manifest.load_manifest(self.pub / "aipub.json")
+        self.assertEqual(m["power"], 1)
+        self.assertEqual(m["called_by"], ["agent-1"])
+
+
+if __name__ == "__main__":
+    unittest.main()

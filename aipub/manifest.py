@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
 FORMAT = "aipub/1"
 PUBLICATION_TYPES = ("article", "book", "report", "dataset", "code", "artwork")
+CSL_TYPES = {
+    "article": "article-journal", "book": "book", "report": "report",
+    "dataset": "dataset", "code": "software", "artwork": "graphic",
+}
 STATUSES = ("draft", "reviewed", "published", "retracted")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -26,6 +31,17 @@ REQUIRED_FIELDS = {
 
 class ManifestError(Exception):
     """清单不符合协议。"""
+
+
+def write_json(path: Path, data) -> None:
+    """原子写 JSON（临时文件 + os.replace），避免并发/崩溃损坏清单。"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    os.replace(tmp, path)
 
 
 def slugify(name: str) -> str:
@@ -66,17 +82,20 @@ def citation(manifest: dict) -> str:
             ais.append(a["ai"])
     parts = humans + ais
     byline = " & ".join(parts) if parts else "匿名"
+    suffix = " [已撤回]" if manifest.get("status") == "retracted" else ""
     return (
         f"{byline} ({year}). {manifest['title']}. "
-        f"AIPub v{manifest['version']}. {manifest['id']}"
+        f"AIPub v{manifest['version']}. {manifest['id']}{suffix}"
     )
 
 
 def csl_json(manifest: dict) -> dict:
     """CSL-JSON 机器可读引用，可直接进文献管理器。"""
-    return {
+    generated = manifest.get("generated") or []
+    year = generated[0].get("date", "")[:4] if generated else ""
+    out = {
         "id": manifest["id"],
-        "type": "article",
+        "type": CSL_TYPES.get(manifest.get("type"), "article-journal"),
         "title": manifest["title"],
         "author": [
             {"literal": name}
@@ -87,6 +106,13 @@ def csl_json(manifest: dict) -> dict:
         "version": manifest["version"],
         "URL": manifest["id"],
     }
+    if year.isdigit():
+        out["issued"] = {"date-parts": [[int(year)]]}
+    if manifest.get("abstract"):
+        out["abstract"] = manifest["abstract"]
+    if manifest.get("status") == "retracted":
+        out["note"] = "已撤回（记录保留）"
+    return out
 
 
 def load_manifest(path: Path) -> dict:
@@ -109,6 +135,8 @@ def validate(manifest: dict, base: Path | None = None) -> list[str]:
             problems.append(f"字段 {field} 类型错误: 应为 {typ.__name__}")
     if manifest.get("format") != FORMAT:
         problems.append(f"format 必须为 {FORMAT}，当前为 {manifest.get('format')!r}")
+    if not isinstance(manifest.get("title"), str) or not manifest["title"].strip():
+        problems.append("title 须为非空字符串")
     if manifest.get("type") not in PUBLICATION_TYPES:
         problems.append(
             f"type 非法: {manifest.get('type')!r}（可选: {list(PUBLICATION_TYPES)}）"
@@ -121,30 +149,52 @@ def validate(manifest: dict, base: Path | None = None) -> list[str]:
         problems.append(
             f"version 须为 semver（如 0.1.0），当前为 {manifest.get('version')!r}"
         )
-    for i, a in enumerate(manifest.get("authors") or []):
-        if not isinstance(a, dict):
-            problems.append(f"authors[{i}] 应为对象")
-        elif not a.get("human"):
-            problems.append(f"authors[{i}] 缺少 human（真人责任主体必填）")
+    for field in ("authors", "generated", "certifications", "reviews", "called_by"):
+        if field in manifest and not isinstance(manifest[field], list):
+            problems.append(f"字段 {field} 须为数组")
+    if isinstance(manifest.get("authors"), list):
+        if not manifest["authors"]:
+            problems.append("authors 不能为空（真人责任主体必填）")
+        for i, a in enumerate(manifest["authors"]):
+            if not isinstance(a, dict):
+                problems.append(f"authors[{i}] 应为对象")
+            elif not a.get("human"):
+                problems.append(f"authors[{i}] 缺少 human（真人责任主体必填）")
+            else:
+                contrib = a.get("contribution")
+                if contrib is not None and (
+                    not isinstance(contrib, (int, float)) or not 0 <= contrib <= 1
+                ):
+                    problems.append(f"authors[{i}].contribution 须在 0..1 之间")
+    for field in ("certifications", "reviews"):
+        for i, item in enumerate(manifest.get(field) or []):
+            if not isinstance(item, dict):
+                problems.append(f"{field}[{i}] 应为对象")
     for i, c in enumerate(manifest.get("certifications") or []):
-        if not isinstance(c, dict) or not c.get("model") or not c.get("identity"):
+        if isinstance(c, dict) and (not c.get("model") or not c.get("identity")):
             problems.append(f"certifications[{i}] 须含 model 与 identity")
     for i, r in enumerate(manifest.get("reviews") or []):
-        if not isinstance(r, dict) or not r.get("editor"):
-            problems.append(f"reviews[{i}] 须含 editor（真人审校）")
-        if r.get("decision") not in ("approved", "rejected"):
-            problems.append(f"reviews[{i}] decision 须为 approved/rejected")
+        if isinstance(r, dict):
+            if not r.get("editor"):
+                problems.append(f"reviews[{i}] 须含 editor（真人审校）")
+            if r.get("decision") not in ("approved", "rejected"):
+                problems.append(f"reviews[{i}] decision 须为 approved/rejected")
     power = manifest.get("power", 0)
-    if not isinstance(power, int) or power < 0:
+    if isinstance(power, bool) or not isinstance(power, int) or power < 0:
         problems.append("power 须为非负整数")
-    if base is not None:
-        m = ID_RE.match(str(manifest.get("id", "")))
-        if not m:
+    m = ID_RE.match(str(manifest.get("id", "")))
+    if not m:
+        problems.append(
+            f"id 格式非法: {manifest.get('id')!r}（应为 aipub://出版方/名称）"
+        )
+    else:
+        publisher, slug = m.group(1), m.group(2)
+        if not publisher or re.search(r"[\s/]", publisher):
+            problems.append(f"id 出版方非法: {publisher!r}")
+        if not SLUG_RE.match(slug):
+            problems.append(f"id 名称非法: {slug!r}（须为小写字母/数字/连字符）")
+        if base is not None and slug != base.name:
             problems.append(
-                f"id 格式非法: {manifest.get('id')!r}（应为 aipub://出版方/名称）"
-            )
-        elif m.group(2) != base.name:
-            problems.append(
-                f"id 与目录名不一致: id={m.group(2)!r} 目录={base.name!r}"
+                f"id 与目录名不一致: id={slug!r} 目录={base.name!r}"
             )
     return problems

@@ -19,16 +19,11 @@ from .manifest import (
     make_id,
     slugify,
     validate,
+    write_json,
 )
 from .serve import register_identity, run_server
 
 DEFAULT_PUBLISHER = "local"
-
-
-def _write_json(path: Path, data) -> None:
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
 
 
 def _read_lock(root: Path) -> list:
@@ -63,8 +58,8 @@ def cmd_init(args) -> int:
         "generated": [],
         "cited_as": "",
     }
-    _write_json(root / "aipub.json", manifest)
-    _write_json(root / "aipub.lock", [])
+    write_json(root / "aipub.json", manifest)
+    write_json(root / "aipub.lock", [])
     print(f"已初始化: {root}")
     print("下一步: 编辑 aipub.json（作者 human 必填）→ aipub publish " + str(root))
     return 0
@@ -81,23 +76,31 @@ def cmd_publish(args) -> int:
         for p in problems:
             print(f"  - {p}")
         return 1
+    if manifest.get("status") == "retracted":
+        print("错误: 已撤回出版物不可再出版（撤回不删除，记录永久保留）")
+        return 1
     lock = _read_lock(root)
     if args.model:
         prompt_hash = hashlib.sha256(
             (args.prompt or "").encode("utf-8")
         ).hexdigest()[:16]
-        lock.append(
-            {
-                "model": args.model,
-                "date": datetime.now(timezone.utc)
-                .isoformat(timespec="seconds")
-                .replace("+00:00", "Z"),
-                "prompt_sha256": prompt_hash,
-                "tools": args.tools or [],
-            }
-        )
-        manifest.setdefault("generated", []).append(lock[-1])
-        _write_json(root / "aipub.lock", lock)
+        # 同一模型 + 同一 prompt 指纹视为同一生成收据，避免重复 publish 撑大锁
+        if not any(
+            c.get("model") == args.model and c.get("prompt_sha256") == prompt_hash
+            for c in lock
+        ):
+            lock.append(
+                {
+                    "model": args.model,
+                    "date": datetime.now(timezone.utc)
+                    .isoformat(timespec="seconds")
+                    .replace("+00:00", "Z"),
+                    "prompt_sha256": prompt_hash,
+                    "tools": args.tools or [],
+                }
+            )
+            manifest.setdefault("generated", []).append(lock[-1])
+            write_json(root / "aipub.lock", lock)
     elif not lock:
         print(
             "错误: 出版物进入 published 必须有生成溯源记录——"
@@ -110,7 +113,7 @@ def cmd_publish(args) -> int:
         )
     manifest["status"] = "published"
     manifest["cited_as"] = citation(manifest)
-    _write_json(root / "aipub.json", manifest)
+    write_json(root / "aipub.json", manifest)
     cert_path = root / "CERTIFICATE.md"
     cert_path.write_text(_render_certificate(manifest), encoding="utf-8")
     print(f"已出版: {manifest['id']} v{manifest['version']}")
@@ -190,6 +193,9 @@ def cmd_certify(args) -> int:
         for p in problems:
             print(f"校验未通过: {p}")
         return 1
+    if manifest.get("status") == "retracted":
+        print("错误: 已撤回出版物不接受新认证")
+        return 1
     certs = manifest.setdefault("certifications", [])
     for c in certs:
         if c.get("model") == args.model and c.get("identity") == args.identity:
@@ -207,7 +213,7 @@ def cmd_certify(args) -> int:
             "note": args.note or "",
         }
     )
-    _write_json(root / "aipub.json", manifest)
+    write_json(root / "aipub.json", manifest)
     print(f"已认证: {args.model}（身份 {args.identity}）→ {manifest['id']}")
     return 0
 
@@ -220,6 +226,9 @@ def cmd_call(args) -> int:
     if problems:
         for p in problems:
             print(f"校验未通过: {p}")
+        return 1
+    if manifest.get("status") == "retracted":
+        print("错误: 已撤回出版物不提供调用（记录保留）")
         return 1
     certs = manifest.get("certifications") or []
     if not any(
@@ -237,7 +246,7 @@ def cmd_call(args) -> int:
         return 0
     called.append(args.identity)
     manifest["power"] = int(manifest.get("power", 0)) + 1
-    _write_json(root / "aipub.json", manifest)
+    write_json(root / "aipub.json", manifest)
     print(f"{args.model}（{args.identity}）调用成功，实力值 → {manifest['power']}")
     return 0
 
@@ -274,14 +283,14 @@ def cmd_register_identity(args) -> int:
     """把模型身份登记进注册表（身份识别 v0.1 形态）。"""
     try:
         entry = register_identity(
-            Path(args.workspace), args.model, args.owner
+            Path(args.workspace), args.model, args.owner, args.alias
         )
     except ValueError as e:
         print(f"错误: {e}")
         return 1
     print(
-        f"已登记模型身份: {entry['model']}（属主 {entry['owner']}）"
-        f" @ {args.workspace}"
+        f"已登记模型身份: {entry['model']}（属主 {entry['owner']}，"
+        f"ASCII 别名 {entry['ascii_alias']}）@ {args.workspace}"
     )
     return 0
 
@@ -329,7 +338,7 @@ def cmd_review(args) -> int:
         outcome = "通过审校 → reviewed"
     else:
         outcome = "驳回 → 留在 draft 待修改"
-    _write_json(root / "aipub.json", manifest)
+    write_json(root / "aipub.json", manifest)
     print(f"审校记录: {args.editor} {outcome}")
     return 0
 
@@ -480,6 +489,21 @@ def cmd_sync(args) -> int:
             entries = loaded if isinstance(loaded, list) else []
         except json.JSONDecodeError:
             entries = []
+    if manifest.get("status") == "retracted":
+        if not args.force:
+            print("出版物已撤回；用 --force 可在 registry 中标记撤回状态（不删除）")
+            return 1
+        for e in entries:
+            if e.get("id") == manifest["id"]:
+                e["status"] = "retracted"
+                write_json(reg_file, entries)
+                print(f"已在 registry 标记撤回: {manifest['id']}")
+                return 0
+        print("registry 中无此编号，撤回状态无需注册")
+        return 0
+    if manifest.get("status") != "published":
+        print(f"错误: 仅 published 出版物可注册到发现层，当前为 {manifest['status']}")
+        return 1
     existing = [e for e in entries if e.get("id") != manifest["id"]]
     if any(e.get("id") == manifest["id"] for e in entries) and not args.force:
         print(f"已在 registry: {manifest['id']}（如内容变化请用 --force）")
@@ -505,7 +529,7 @@ def cmd_sync(args) -> int:
             .replace("+00:00", "Z"),
         }
     )
-    _write_json(reg_file, entries)
+    write_json(reg_file, entries)
     print(f"已注册到 registry: {manifest['id']}")
     print(f"  文本层: {len(text_files)} 个文件（任何 AI 克隆 registry 即可读）")
     return 0
@@ -526,7 +550,9 @@ def cmd_lookup(args) -> int:
         print(f"registry 中无此编号: {args.id}")
         return 1
     for e in hit:
-        print(f"{e['id']}  v{e['version']}  [{e['status']}]  实力值 {e.get('power', 0)}")
+        flag = "  ⚠ 已撤回（记录保留）" if e.get("status") == "retracted" else ""
+        print(f"{e['id']}  v{e['version']}  [{e['status']}]  "
+              f"实力值 {e.get('power', 0)}{flag}")
         print(f"  标题: {e['title']}")
         print(f"  引用: {e.get('cited_as', '')}")
         print(f"  文本层: {', '.join(e.get('text_files', [])) or '（无）'}")
@@ -620,6 +646,7 @@ def main(argv=None) -> int:
     p_reg.add_argument("--owner", required=True, help="属主（真人）")
     p_reg.add_argument("--workspace", default=".",
                        help="注册表所在目录（默认当前目录）")
+    p_reg.add_argument("--alias", help="调用头使用的 ASCII 别名（非 ASCII 模型名自动生成）")
     p_reg.set_defaults(func=cmd_register_identity)
 
     p_cert = sub.add_parser(

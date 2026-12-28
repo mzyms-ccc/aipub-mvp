@@ -6,34 +6,39 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05060d; overflow: hidden;
                font: 15px/1.7 system-ui; color: #cfe; }
-  #hint { position: fixed; top: 12px; left: 14px; color: #7fdfff; z-index: 10;
-          pointer-events: none; }
+  #hint { position: fixed; top: 12px; left: 14px; right: 14px; color: #7fdfff;
+          z-index: 10; pointer-events: none; font-size: 13px; }
   #sel { position: fixed; bottom: 14px; left: 14px; z-index: 10;
+         display: flex; align-items: center; gap: 8px; white-space: nowrap;
          background: #0d1224; border: 1px solid #2a4a6a; padding: 8px 12px;
-         border-radius: 8px; }
+         border-radius: 8px; font-size: 13px; }
   #sel select { background: #0d1224; color: #cfe; border: 1px solid #2a4a6a;
                 padding: 4px 8px; border-radius: 6px; }
+  #loaded { color: #9fd9c8; font-size: 12px; }
   #status { position: fixed; top: 40%; left: 50%; transform: translateX(-50%);
             color: #ff5566; font-size: 18px; text-align: center; z-index: 20;
             background: #1a0d12; border: 1px solid #ff5566; padding: 14px 24px;
             border-radius: 10px; max-width: 80%; white-space: pre-wrap; }
-  #stage { position: absolute; inset: 0; perspective: 900px;
+  #stage { position: absolute; inset: 0; perspective: 1200px;
            display: flex; align-items: center; justify-content: center; }
   #cube { position: relative; width: 300px; height: 300px;
           transform-style: preserve-3d; cursor: grab; }
-  .face { position: absolute; inset: 0; border: 1px solid rgba(0,200,255,.35);
+  /* 面不带 border：纹理自带内嵌框，避免相邻两面各画一条边框形成双线/小长条 */
+  .face { position: absolute; left: 0; top: 0; width: 300px; height: 300px;
+          box-sizing: border-box; backface-visibility: hidden;
           background-size: cover; background-position: center;
           box-shadow: 0 0 24px rgba(0,150,255,.25) inset; }
-    .face .info { position: absolute; bottom: 10px; left: 10px; right: 10px;
+    .face .info { position: absolute; bottom: 14px; left: 14px; right: 14px;
                 color: #e8f4ff; font-size: 13px; line-height: 1.5;
-                text-shadow: 0 0 6px #000, 0 0 2px #000; }
+                text-shadow: 0 0 6px #000, 0 0 2px #000;
+                overflow-wrap: anywhere; }
   .face .info b { color: #ffd966; }
 </style>
 </head>
 <body>
 <div id="hint">拖动旋转 · 滚轮缩放 · 六面证书（正面 = 著作人收到的展示面）</div>
 <div id="status" style="display:none"></div>
-<div id="sel">证书：<select id="pick"></select></div>
+<div id="sel">证书：<select id="pick"></select><span id="loaded"></span></div>
 <div id="stage"><div id="cube"></div></div>
 <script>
 const CERTS = [
@@ -72,6 +77,11 @@ const FACE_TRANSFORM = {
   bottom: 'rotateX(-90deg) translateZ(150px)',
 };
 
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c =>
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
 function faceInfo(pub, face, params) {
   const authors = (pub.authors || []).map(a =>
     (a.human || '?') + (a.ai ? ' × ' + a.ai : '')).join('、');
@@ -79,12 +89,12 @@ function faceInfo(pub, face, params) {
   const rev = (pub.reviews || []).map(r =>
     r.editor + (r.decision === 'approved' ? '✔' : '✘')).join('、');
   const map = {
-    front: `<b>编号</b><br>${pub.id}<br><b>图案种子</b><br>${params.seed || ''}`,
-    back: `<b>${pub.title}</b><br>类型：${pub.type} · v${pub.version}<br>状态：${pub.status}`,
-    left: `<b>著作人</b><br>${authors}<br><b>提交人</b><br>${pub.submitter || ''}`,
-    right: `<b>溯源</b><br>${gen.model || '?'} @ ${(gen.date || '?').slice(0, 10)}<br><b>把关</b><br>${rev || '未审校'}`,
-    top: `<b>引用串</b><br>${pub.cited_as || ''}`,
-    bottom: `<b>实力值</b><br>${pub.power || 0} 次认证模型调用<br><b>授权</b><br>${pub.license || 'CC-by-4.0'}`,
+    front: `<b>编号</b><br>${esc(pub.id)}<br><b>图案种子</b><br>${esc(params?.seed || '')}`,
+    back: `<b>${esc(pub.title)}</b><br>类型：${esc(pub.type)} · v${esc(pub.version)}<br>状态：${esc(pub.status)}`,
+    left: `<b>著作人</b><br>${esc(authors)}<br><b>提交人</b><br>${esc(pub.submitter || '')}`,
+    right: `<b>溯源</b><br>${esc(gen.model || '?')} @ ${esc((gen.date || '?').slice(0, 10))}<br><b>把关</b><br>${esc(rev || '未审校')}`,
+    top: `<b>引用串</b><br>${esc(pub.cited_as || '')}`,
+    bottom: `<b>实力值</b><br>${esc(pub.power || 0)} 次认证模型调用<br><b>授权</b><br>${esc(pub.license || 'CC-by-4.0')}`,
   };
   return map[face] || '';
 }
@@ -114,27 +124,34 @@ async function load(i) {
       div.appendChild(info);
       cube.appendChild(div);
     });
-    document.getElementById('sel').textContent =
-      '已加载：' + name + '（' + pub.title + '）拖动旋转';
+    document.getElementById('loaded').textContent = '拖动旋转 · 滚轮缩放';
   } catch (e) {
     fail('加载失败：' + (e.message || e));
   }
 }
 pick.addEventListener('change', () => load(pick.value));
-load(0);
 
 const cube = document.getElementById('cube');
-let rx = -18, ry = 32, dragging = false, lx = 0, ly = 0;
+let rx = -18, ry = 32, scale = 1, dragging = false, lx = 0, ly = 0;
+function renderCube() {
+  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${scale})`;
+}
 cube.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
 addEventListener('pointermove', (e) => {
   if (!dragging) return;
   ry += (e.clientX - lx) * 0.5;
   rx -= (e.clientY - ly) * 0.5;
   lx = e.clientX; ly = e.clientY;
-  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  renderCube();
 });
 addEventListener('pointerup', () => { dragging = false; });
-cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+addEventListener('wheel', (e) => {
+  e.preventDefault();
+  scale = Math.max(0.5, Math.min(2.2, scale + (e.deltaY < 0 ? 0.1 : -0.1)));
+  renderCube();
+}, { passive: false });
+renderCube();
+load(0);
 </script>
 </body>
 </html>

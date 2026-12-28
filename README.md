@@ -41,13 +41,17 @@ python -m aipub index .
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
 | `certificate [目录]` | 出版证书（交付著作人的出版凭证，publish 自动生成） |
-| `cert3d [目录]` | 3D 出版证书（六面 glTF，数学符号 + 内容驱动图案，AI 可读底层） |
+| `cert3d [目录]` | 3D 出版证书（六面 glTF/GLB + 等轴测 PNG，矢量数学符号 + 内容驱动图案，AI 可读底层） |
 | `call [目录] --model M --identity I` | 模型调用出版物（须先认证；每身份首次调用计 1 实力值） |
 | `rank [目录]` | 按实力值排名列出出版物 |
-| `register-identity --model M --owner O` | 登记模型身份到注册表（身份识别） |
+| `register-identity --model M --owner O [--alias A]` | 登记模型身份与 ASCII 别名到注册表（身份识别） |
 | `serve [目录] [--port N]` | 启动 agent 访问模式（出版物作为可查询知识节点） |
 
-**agent 模式接口**：`/content?pages=10-15`（局部取用）、`/search?q=`（检索）、`/download`（**永久 403**——AI 世界不提供下载通道）。二进制原件永不进入 AI 世界，只有文本层可被查询。
+**agent 模式接口**：`/content?pages=10-15&limit=8000`（局部取用，单次上限 8000 字符）、
+`/search?q=`（检索）、`/download`（**永久 403**——AI 世界不提供下载通道）。
+二进制原件永不进入 AI 世界，只有文本层可被查询。
+
+**3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（拖动旋转、滚轮缩放、切换证书）。
 
 ## 一份出版物长什么样
 
@@ -93,9 +97,16 @@ my-article/
 不做平台、不做网页、不做账号系统、不做审校流程 UI、不做 agent 查询后端（只留协议位）。
 协议跑通了，平台是水到渠成的事。
 
-## 路线图
+## 测试与路线图
 
-- [x] v0.1 最小格式 + CLI（本仓库）
-- [ ] v0.2 审校状态流转（reviewed 的实际工作流）
-- [ ] v0.3 agent 访问模式（作品作为可查询知识节点）
-- [ ] L2 协议扩展：跨仓库引用、版本diff、撤回标记传播
+```bash
+python -m unittest discover -s tests -v   # 11 项回归测试，零第三方依赖
+```
+
+- [x] v0.1 最小格式 + CLI
+- [x] v0.2 认证、实力值、真人审校
+- [x] v0.3–v0.4 agent 访问模式 + AI 世界资料库（局部调用，下载永久 403）
+- [x] v0.5 发现层 registry / lookup
+- [x] v0.6–v0.8 出版证书 + 六面 3D 证书
+- [x] v0.9 安全与一致性加固（glTF 六面材质、并发锁、局部上限、ASCII 别名、状态机、回归测试）
+- [ ] L2 协议扩展：跨仓库引用、签名身份、速率限制

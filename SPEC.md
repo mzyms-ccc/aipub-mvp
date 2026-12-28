@@ -177,7 +177,10 @@ draft ──审校──▶ reviewed ──出版──▶ published
 中文模型名/身份串无法直接作为 `X-AIPub-*` 头值。
 协议口径：注册表可存任意 Unicode，但**调用头中的 model/identity 必须 ASCII 安全**——
 非 ASCII 身份在调用时须使用其 ASCII 别名（如"小w"→"XiaoW"），注册表记录别名映射。
-v0.4 应在注册表 schema 中固化 `ascii_alias` 字段。
+**已落地（v0.9）**：注册表 schema 固化 `ascii_alias`（`register-identity --alias` 可显式指定，
+非 ASCII 模型名自动生成确定性别名）与可选 `identities` 身份白名单；
+`serve` 的注册表闸门同时接受 model 与 ascii_alias，白名单非空时强校验调用身份归属，
+并支持按 model+alias 查表。
 
 ## 13. AI 世界原则：资料库模式（v0.4 设计）
 
@@ -188,6 +191,9 @@ v0.4 应在注册表 schema 中固化 `ascii_alias` 字段。
    要引用请用 cited_as 引用串。" 读者引用出版物，引用的是编号与引用串，不是副本。
 2. **调用的是局部，不是全文**：`/content?pages=10-15` 按页段精确取用——
    模型按需取片段，不吞全文。这是"直接调用出版物中的一部分内容"的协议形态。
+   **已加固（v0.9）**：支持 `pages=10-`（从 10 页到末尾）、`offset`、`limit`；
+   单次响应硬上限 `MAX_CONTENT_CHARS = 8000`，超出返回 `truncated: true` 与分段提示，
+   杜绝借 `/content` 无参数一次性拖走全文。
 3. **文本层与二进制分离**：serve 只向认证身份提供**文本层**
    （提取后的可检索文本）；二进制原件（PDF 等）永不进入 AI 世界。
 
@@ -251,7 +257,8 @@ draft ──review(rejected)──▶ draft（驳回待修改）
 - **访问钥匙**：发现句柄（永久编号）、registry 查找方式、内容速览（abstract）、
   AI 端调用方式（局部取用/检索/下载禁令）——**持有证书即可找到出版物、知道大致内容**
 - 赛博朋克视觉：ASCII 横幅、终端框线、指纹（manifest SHA-256 前 16 位）
-- **3D 视觉**：证书顶部嵌入 3D 渲染视觉（`certificate-3d.png`，全息卡质感）——
+- **3D 视觉**：证书顶部嵌入 3D 渲染视觉（`certificate-3d.png`，全息卡质感，v0.9 已由纯标准库
+  等轴测渲染落地，与 `certificate-3d.gltf/.glb` 同步生成）——
   现实世界的证书是平面的纸，AI 世界的证书是立体的（协议对"AI 世界"的直接表达）
 - `aipub publish` 成功后证书自动生成；`aipub certificate` 随时重新打印
 - 证书是著作人向第三方证明"我的作品被 AIPub 正式出版"的交付物；
@@ -275,9 +282,11 @@ draft ──review(rejected)──▶ draft（驳回待修改）
 | 顶面 | 引用串 + 访问钥匙 | ⊗ tensor |
 | 底面 | 实力值 + 认证模型 | ∞ infinity |
 
-**数学才是一切的王座**：六面纹理 = 数学符号（点阵字体）+ 内容哈希参数化的数学图形
+**数学才是一切的王座**：六面纹理 = 数学符号（矢量笔画：积分曲线、棱角化 Σ、双纽线 ∞、
+倒三角 ∇、圆中叉 ⊗、闭合路径积分 ∮）+ 内容哈希参数化的数学图形
 （分形深度 / 螺旋圈数 / 网格密度 / 种子）——**出版物内容不同 → 哈希不同 → 图案不同**，
-每本证书独一无二。
+每本证书独一无二。glTF 六个 primitive 各自绑定独立材质与纹理（v0.9 修复六面共用首张纹理的缺陷），
+POSITION accessor 带规范必需的 min/max。
 
 **AI 通道**：glTF JSON 的 `extras.publication` 内嵌出版物完整记录——
 AI 直接读模型文件即可识别出版物内容（标题/编号/署名/引用），然后按协议去查找与调用。
@@ -287,4 +296,22 @@ AI 直接读模型文件即可识别出版物内容（标题/编号/署名/引�
 
 ---
 
-协议跑通了，平台是水到渠成的事。下一步候选：审校流程（L2 协议扩展）。
+---
+
+## 18. v0.9 安全与一致性加固（2026-12-28）
+
+| 层 | 修补的漏洞 | 落地方式 |
+|---|---|---|
+| glTF | 六面 primitive 未绑定各自材质，真实 3D 查看器里六面会显示同一张纹理 | 6 组 indices accessor + 6 primitive / 6 material，POSITION 补 min/max |
+| serve | 并发首次调用写清单竞态，实力值可错算 | 全局锁 + 原子写（write_json：tmp → os.replace） |
+| serve | `/content` 无参数可拖走全文，违背「调用局部不是全文」 | 单次 8000 字符上限 + `truncated` + `offset`/`limit` + `pages=10-` |
+| 身份 | 中文模型名无法进 HTTP 头；identity 无归属校验 | `ascii_alias` 固化 + 可选 `identities` 白名单强校验 |
+| 状态机 | retracted 仍可出版/认证/调用/同步 | 全链路守卫；registry 撤回标记传播（不删除） |
+| 清单 | 数组字段类型错误导致崩溃；contribution 越界未校验 | validate 严格类型 / 范围 / ID 校验 |
+| 证书 | CERTIFICATE.md 引用不存在的 `certificate-3d.png` | 纯标准库等轴测渲染生成 PNG，与 glTF/GLB 同步产出 |
+| 复现 | 无回归测试 | `tests/test_aipub.py`（11 项 unittest，零依赖） |
+
+**仍属协议边界（未做密码学签名）**：认证与身份目前是本地清单/注册表层面的信任链，
+不含非对称签名与跨机验证；公开部署前需补签名与速率限制。
+
+协议跑通了，平台是水到渠成的事。下一步候选：跨仓库引用、签名身份、速率限制（L2 协议扩展）。

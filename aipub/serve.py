@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -13,17 +14,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .manifest import load_manifest, validate
+from .manifest import load_manifest, validate, write_json
 
 REGISTRY_FILE = "identities.json"
 MODEL_HDR = "X-AIPub-Model"
 IDENTITY_HDR = "X-AIPub-Identity"
+MAX_CONTENT_CHARS = 8000        # 单次查询返回上限，保证「调用局部而非全文」
+MAX_SEARCH_MATCHES = 50
+_LOCK = threading.Lock()        # 保护并发调用时的清单读写
 
 
-def _write_json(path: Path, data) -> None:
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+def _ascii_safe(s: str) -> bool:
+    return bool(s) and all(ord(c) < 128 and not c.isspace() for c in s)
 
 
 def load_registry(workspace: Path) -> list[dict]:
@@ -37,22 +39,37 @@ def load_registry(workspace: Path) -> list[dict]:
         return []
 
 
-def register_identity(workspace: Path, model: str, owner: str) -> dict:
-    """把模型身份登记进注册表（身份识别的 v0.1 形态）。"""
-    reg = load_registry(workspace)
-    for e in reg:
-        if e.get("model") == model:
-            raise ValueError(f"模型 {model!r} 已注册（属主 {e.get('owner')}）")
-    entry = {
-        "model": model,
-        "owner": owner,
-        "registered_at": datetime.now(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z"),
-    }
-    reg.append(entry)
-    _write_json(Path(workspace) / REGISTRY_FILE, reg)
-    return entry
+def register_identity(workspace: Path, model: str, owner: str,
+                      alias: str | None = None) -> dict:
+    """把模型身份登记进注册表；固化 ASCII 别名（HTTP 头只能携带 ASCII）。"""
+    with _LOCK:
+        reg = load_registry(workspace)
+        for e in reg:
+            if e.get("model") == model:
+                raise ValueError(f"模型 {model!r} 已注册（属主 {e.get('owner')}）")
+        if alias:
+            if not _ascii_safe(alias):
+                raise ValueError(f"ASCII 别名非法: {alias!r}（须为可见 ASCII 且无空白）")
+            ascii_alias = alias
+        elif _ascii_safe(model):
+            ascii_alias = model
+        else:
+            ascii_alias = "model-" + hashlib.sha256(
+                model.encode("utf-8")).hexdigest()[:8]
+        if any(e.get("ascii_alias") == ascii_alias for e in reg):
+            raise ValueError(f"ASCII 别名 {ascii_alias!r} 已被占用")
+        entry = {
+            "model": model,
+            "owner": owner,
+            "ascii_alias": ascii_alias,
+            "identities": [],   # 可选身份白名单；非空时 HTTP 头 identity 必须命中
+            "registered_at": datetime.now(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z"),
+        }
+        reg.append(entry)
+        write_json(Path(workspace) / REGISTRY_FILE, reg)
+        return entry
 
 
 def _split_pages(text: str) -> dict[int, str]:
@@ -84,44 +101,62 @@ def _read_content(root: Path) -> list[tuple[str, str]]:
 TEXT_EXTS = {".md", ".txt", ".json", ".csv", ".html"}
 
 
-def record_call(root: Path, model: str, identity: str) -> tuple[bool, str, int]:
+def record_call(root: Path, model: str, identity: str,
+                workspace: Path | None = None) -> tuple[bool, str, int]:
     """认证模型调用：同一身份只贡献一次实力值。返回 (放行, 消息, 实力值)。"""
-    manifest = load_manifest(root / "aipub.json")
-    problems = validate(manifest, base=root)
-    if problems:
-        return False, "清单校验失败: " + "; ".join(problems), 0
-    certs = manifest.get("certifications") or []
-    if not any(
-        c.get("model") == model and c.get("identity") == identity for c in certs
-    ):
-        return False, f"{model}（{identity}）未获认证", 0
-    called = manifest.setdefault("called_by", [])
-    power = int(manifest.get("power", 0))
-    if identity not in called:
-        called.append(identity)
-        power += 1
-        manifest["power"] = power
-        _write_json(root / "aipub.json", manifest)
-    return True, "ok", power
+    with _LOCK:
+        manifest = load_manifest(root / "aipub.json")
+        problems = validate(manifest, base=root)
+        if problems:
+            return False, "清单校验失败: " + "; ".join(problems), 0
+        if manifest.get("status") == "retracted":
+            return False, "该出版物已撤回，仅保留记录，不提供调用", 0
+        if workspace is not None:
+            entry = next(
+                (e for e in load_registry(workspace)
+                 if e.get("model") == model or e.get("ascii_alias") == model),
+                None,
+            )
+            allowed = entry.get("identities") if entry else None
+            if allowed and identity not in allowed:
+                return False, f"身份 {identity!r} 未登记在模型 {model!r} 的白名单中", 0
+        certs = manifest.get("certifications") or []
+        if not any(
+            c.get("model") == model and c.get("identity") == identity for c in certs
+        ):
+            return False, f"{model}（{identity}）未获认证", 0
+        called = manifest.setdefault("called_by", [])
+        power = int(manifest.get("power", 0))
+        if identity not in called:
+            called.append(identity)
+            power += 1
+            manifest["power"] = power
+            write_json(root / "aipub.json", manifest)
+        return True, "ok", power
 
 
 def _resolve_pages(spec: str, text: str) -> list[str]:
     """解析 pages=10-15 / 10 / 10- 形态，按页标记切片。"""
-    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec)
+    m = re.fullmatch(r"(\d+)(?:\s*-\s*(\d*))?", spec)
     if not m:
         return []
     start = int(m.group(1))
-    end = int(m.group(2)) if m.group(2) else start
+    end = int(m.group(2)) if m.group(2) else 10 ** 9
+    if end < start:
+        return []
     pages = _split_pages(text)
-    picked = []
-    for n in sorted(pages):
-        if start <= n <= end:
-            picked.append(pages[n])
-    return picked
+    return [pages[n] for n in sorted(pages) if start <= n <= end]
+
+
+def _int_param(q: dict, key: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int((q.get(key) or [str(default)])[0])))
+    except ValueError:
+        return default
 
 
 class AgentHandler(BaseHTTPRequestHandler):
-    server_version = "AIPub/0.3"
+    server_version = "AIPub/0.8"
 
     def log_message(self, fmt, *args):  # 静默访问日志
         pass
@@ -150,7 +185,8 @@ class AgentHandler(BaseHTTPRequestHandler):
                     "status": m.get("status"),
                     "power": m.get("power", 0),
                 "access": "agent",
-                "query": "/content?pages=  /search?q=   （无下载通道，/download 永久 403）",
+                "query": "/content?pages=N-M&limit=   /search?q=   "
+                         "（局部调用，无下载通道，/download 永久 403）",
                 },
             )
             return
@@ -163,7 +199,10 @@ class AgentHandler(BaseHTTPRequestHandler):
                 {"error": "缺少身份识别：请携带 X-AIPub-Model 与 X-AIPub-Identity 头"},
             )
             return
-        if not any(e.get("model") == model for e in load_registry(self.server.workspace)):
+        if not any(
+            e.get("model") == model or e.get("ascii_alias") == model
+            for e in load_registry(self.server.workspace)
+        ):
             self._send(401, {"error": f"模型 {model!r} 未在注册表登记"})
             return
 
@@ -178,7 +217,7 @@ class AgentHandler(BaseHTTPRequestHandler):
             )
             return
 
-        ok, msg, power = record_call(root, model, identity)
+        ok, msg, power = record_call(root, model, identity, self.server.workspace)
         if not ok:
             self._send(403, {"error": msg})
             return
@@ -186,22 +225,35 @@ class AgentHandler(BaseHTTPRequestHandler):
         if path == "/content":
             q = parse_qs(parsed.query)
             pages_filter = (q.get("pages") or [""])[0].strip()
-            chunks = []
+            offset = _int_param(q, "offset", 0, 0, 10 ** 9)
+            limit = _int_param(q, "limit", MAX_CONTENT_CHARS, 1, MAX_CONTENT_CHARS)
+            chunks, budget, truncated = [], limit, False
             for name, text in _read_content(root):
+                if budget <= 0:
+                    truncated = True
+                    break
                 if pages_filter:
                     wanted = _resolve_pages(pages_filter, text)
-                    chunks.append(
-                        {"file": name, "pages": wanted,
-                         "text": "\n\n".join(wanted)}
-                    )
+                    body = "\n\n".join(wanted)
                 else:
-                    chunks.append({"file": name, "text": text})
+                    body = text
+                if offset:
+                    body = body[offset:]
+                    offset = 0
+                if len(body) > budget:
+                    body = body[:budget]
+                    truncated = True
+                chunks.append({"file": name, "text": body})
+                budget -= len(body)
             self._send(
                 200,
                 {
                     "id": load_manifest(root / "aipub.json").get("id"),
                     "chunks": chunks,
                     "power": power,
+                    "truncated": truncated,
+                    "hint": "局部调用：用 pages=N-M / offset / limit 分段取用"
+                            if truncated else "",
                 },
             )
         elif path == "/search":
@@ -211,7 +263,13 @@ class AgentHandler(BaseHTTPRequestHandler):
                 for i, line in enumerate(text.splitlines(), 1):
                     if q and q in line.lower():
                         matches.append({"file": name, "line": i, "text": line})
-            self._send(200, {"query": q, "matches": matches[:50], "power": power})
+                        if len(matches) >= MAX_SEARCH_MATCHES:
+                            break
+                if len(matches) >= MAX_SEARCH_MATCHES:
+                    break
+            self._send(200, {"query": q, "matches": matches,
+                             "truncated": len(matches) >= MAX_SEARCH_MATCHES,
+                             "power": power})
         else:
             self._send(404, {"error": f"未知路径 {path}"})
 
@@ -221,11 +279,8 @@ def run_server(root: Path, workspace: Path, port: int) -> None:
     server.root = root
     server.workspace = workspace
     print(f"AIPub agent 服务: http://127.0.0.1:{port}  ← 出版物 {root.name}")
-    print("查询接口: /content  /search?q=关键词   （须携带身份头）")
+    print("查询接口: /content?pages=N-M&limit=  /search?q=关键词   （须携带身份头）")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n服务已停止")
-
-
-_ = threading  # ThreadingHTTPServer 已内置并发，保留引用供未来扩展
