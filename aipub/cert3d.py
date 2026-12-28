@@ -111,19 +111,124 @@ def _draw_grid(px, density):
             px[i][x] = (0, 120, 160)
 
 
-def _draw_symbol(px, sym: str, cx: int, cy: int, scale: int = 6):
-    """点阵数学符号（居中）。"""
-    rows = SYMBOLS[sym]
-    for ry, row in enumerate(rows):
-        for rx in range(8):
-            if (row >> (7 - rx)) & 0x01:
-                x0 = cx + (rx - 4) * scale
-                y0 = cy + (ry - 4) * scale
-                for dy in range(scale):
-                    for dx in range(scale):
-                        x, y = x0 + dx, y0 + dy
-                        if 0 <= x < 256 and 0 <= y < 256:
-                            px[y][x] = (255, 220, 100)
+def _stroke_circle(px, cx, cy, r: int, width: int = 2, gap: float = 0.0):
+    """抗锯齿感圆弧（参数方程 + 粗细，gap=弧度缺口用于 ∮）。"""
+    import math
+    if gap <= 0:
+        a0, a1 = 0.0, 2 * math.pi
+    else:
+        a0, a1 = gap / 2, 2 * math.pi - gap / 2
+    pts = max(24, int(r * 6))
+    for i in range(pts + 1):
+        t = a0 + (a1 - a0) * i / pts
+        x, y = cx + r * math.cos(t), cy + r * math.sin(t)
+        for dx in range(width):
+            for dy in range(width):
+                    xx, yy = int(x) + dx - width // 2, int(y) + dy - width // 2
+                    if 0 <= xx < 256 and 0 <= yy < 256:
+                        px[yy][xx] = (255, 220, 100)
+    return True
+
+
+def _stroke_line(px, x0, y0, x1, y1, width: int = 2):
+    """Bresenham 粗直线。"""
+    dx, dy = abs(x1 - x0), abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx - dy
+    x, y = x0, y0
+    while True:
+        for ox in range(width):
+            for oy in range(width):
+                    xx, yy = x + ox - width // 2, y + oy - width // 2
+                    if 0 <= xx < 256 and 0 <= yy < 256:
+                        px[yy][xx] = (255, 220, 100)
+        if x == x1 and y == y1:
+            break
+        e2 = 2 * err
+        if e2 > -dy:
+            err -= dy
+            x += sx
+        if e2 < dx:
+            err += dx
+            y += sy
+    return True
+
+
+def _draw_symbol(px, sym: str, cx: int, cy: int):
+    """矢量笔画数学符号（圆弧/直线/三角——细腻渲染，替代点阵）。"""
+    G = {
+        # ∫ integral：竖干 + 上下钩
+        "integral": lambda: (
+            _stroke_line(px, cx + 6, cy - 34, cx + 6, cy + 34)
+            and _stroke_circle(px, cx - 4, cy - 34, 10)
+            and _stroke_circle(px, cx - 4, cy + 34, 10)
+        ),
+        # ∑ sigma：上横、斜线、下横
+        "sigma": lambda: (
+            _stroke_line(px, cx - 18, cy - 24, cx + 18, cy - 24)
+            and _stroke_line(px, cx - 22, cy + 24, cx + 22, cy + 24)
+            and _stroke_line(px, cx + 14, cy - 18, cx - 18, cy + 18)
+        ),
+        # ∞ infinity：双圆
+        "infinity": lambda: (
+            _stroke_circle(px, cx - 15, cy, 13)
+            and _stroke_circle(px, cx + 15, cy, 13)
+        ),
+        # ∂ partial：弧 + 尾
+        "partial": lambda: (
+            _stroke_circle(px, cx, cy - 16, 13, gap=1.2)
+            and _stroke_line(px, cx - 12, cy + 6, cx - 22, cy + 26)
+        ),
+        # ∇ nabla：三角
+        "nabla": lambda: (
+            _stroke_line(px, cx, cy - 22, cx - 20, cy + 16)
+            and _stroke_line(px, cx, cy - 22, cx + 20, cy + 16)
+            and _stroke_line(px, cx - 20, cy + 16, cx + 20, cy + 16)
+        ),
+        # ⊗ tensor：圆 + 交叉
+        "tensor": lambda: (
+            _stroke_circle(px, cx, cy, 16)
+            and _stroke_line(px, cx - 11, cy - 11, cx + 11, cy + 11)
+            and _stroke_line(px, cx - 11, cy + 11, cx + 11, cy - 11)
+        ),
+        # ∮ contour：带缺口的圆
+        "contour": lambda: _stroke_circle(px, cx, cy, 18, gap=0.9),
+        # π pi：顶横 + 两腿
+        "pi": lambda: (
+            _stroke_line(px, cx - 16, cy - 16, cx + 16, cy - 16)
+            and _stroke_line(px, cx - 12, cy - 16, cx - 12, cy + 22)
+            and _stroke_line(px, cx + 12, cy - 16, cx + 12, cy + 22)
+        ),
+        # ≈ approx：双波浪横线
+        "approx": lambda: (
+            _stroke_line(px, cx - 18, cy - 8, cx - 6, cy - 12)
+            and _stroke_line(px, cx - 6, cy - 12, cx + 6, cy - 4)
+            and _stroke_line(px, cx + 6, cy - 4, cx + 18, cy - 8)
+            and _stroke_line(px, cx - 18, cy + 8, cx - 6, cy + 4)
+            and _stroke_line(px, cx - 6, cy + 4, cx + 6, cy + 12)
+            and _stroke_line(px, cx + 6, cy + 12, cx + 18, cy + 8)
+        ),
+        # ≠ notequal：交叉断线
+        "notequal": lambda: (
+            _stroke_line(px, cx - 16, cy - 14, cx - 4, cy - 4)
+            and _stroke_line(px, cx + 4, cy + 4, cx + 16, cy + 14)
+            and _stroke_line(px, cx - 16, cy + 14, cx - 4, cy + 4)
+            and _stroke_line(px, cx + 4, cy - 4, cx + 16, cy - 14)
+        ),
+        # ∈ element：圆 + 斜线
+        "element": lambda: (
+            _stroke_circle(px, cx - 4, cy, 14)
+            and _stroke_line(px, cx + 6, cy - 16, cx + 20, cy + 12)
+        ),
+        # ⊕ oplus：圆 + 十字
+        "oplus": lambda: (
+            _stroke_circle(px, cx, cy, 15)
+            and _stroke_line(px, cx - 9, cy, cx + 9, cy)
+            and _stroke_line(px, cx, cy - 9, cx, cy + 9)
+        ),
+    }
+    G[sym]()
 
 
 def _face_texture(sym: str, kind: str, params: dict) -> bytes:
