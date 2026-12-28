@@ -492,6 +492,73 @@ class TestTrustDeployment(unittest.TestCase):
         self.assertNotIn("addEventListener('wheel'", html)
         self.assertNotIn("scale(", html)
 
+    def test_viewer_switch_buttons(self):
+        """极简可见切换箭头保留，无文字说明。"""
+        html = (ROOT / "cert-viewer.html").read_text(encoding="utf-8")
+        self.assertIn('id="prev"', html)
+        self.assertIn('id="next"', html)
+        self.assertIn("getElementById('prev').addEventListener('click'", html)
+        self.assertIn("getElementById('next').addEventListener('click'", html)
+
+
+class TestAIReview(unittest.TestCase):
+    """AI 审校：唯一编号、留痕为主、不套实体严苛门禁。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_review_id_unique_and_format(self):
+        import re
+        ids = {cli.new_review_id() for _ in range(30)}
+        self.assertEqual(len(ids), 30)
+        for rid in ids:
+            self.assertRegex(rid, r"^AI-REV-\d{14}-[0-9A-F]{4}$")
+
+    def test_ai_review_promotes_draft_and_rejects_keep_draft(self):
+        root = make_pub(self.base)
+        rc = cli.cmd_review(args(path=str(root), editor=None, reviewer="小w",
+                                 note="格式核对通过", reject=False))
+        self.assertEqual(rc, 0)
+        m = manifest.load_manifest(root / "aipub.json")
+        self.assertEqual(m["status"], "reviewed")
+        self.assertEqual(len(m["reviews"]), 1)
+        r = m["reviews"][0]
+        self.assertRegex(r["editor"], r"^AI-REV-")
+        self.assertEqual(r["kind"], "ai")
+        self.assertEqual(r["reviewer"], "小w")
+        self.assertEqual(r["note"], "格式核对通过")
+        self.assertFalse(manifest.validate(m))
+
+        rc = cli.cmd_review(args(path=str(root), editor=None, reviewer="小w",
+                                 note="待补文本层", reject=True))
+        self.assertEqual(rc, 0)
+        m = manifest.load_manifest(root / "aipub.json")
+        self.assertEqual(m["status"], "reviewed")  # 驳回不降级
+        self.assertEqual(len(m["reviews"]), 2)
+        self.assertNotEqual(m["reviews"][0]["editor"], m["reviews"][1]["editor"])
+
+    def test_published_can_append_review_retracted_cannot(self):
+        m = sample_manifest()
+        m["status"] = "published"
+        root = make_pub(self.base, m)
+        rc = cli.cmd_review(args(path=str(root), editor=None, reviewer="小w",
+                                 note="复审通过", reject=False))
+        self.assertEqual(rc, 0)
+        m2 = manifest.load_manifest(root / "aipub.json")
+        self.assertEqual(m2["status"], "published")
+        self.assertEqual(len(m2["reviews"]), 1)
+
+        m2["status"] = "retracted"
+        manifest.write_json(root / "aipub.json", m2)
+        rc = cli.cmd_review(args(path=str(root), editor=None, reviewer="小w",
+                                 note="", reject=False))
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(manifest.load_manifest(root / "aipub.json")["reviews"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

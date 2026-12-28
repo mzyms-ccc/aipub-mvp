@@ -42,7 +42,7 @@ python -m aipub index .
 | `audit [目录] [--log FILE]` | 校验 agent 服务审计日志的 SHA-256 哈希链 |
 | `index [目录]` | 列出目录下所有出版物 |
 | `certify [目录] --model M --identity I` | 给模型身份签发访问认证（出版方动作） |
-| `review [目录] --editor E [--note N] [--reject]` | 真人审校（approved→reviewed / rejected→留 draft） |
+| `review [目录] [--editor 编号] [--note N] [--reject]` | AI 审校（自动分配唯一编号，留痕为主） |
 | `review-list [目录]` | 审校历史 |
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
@@ -188,15 +188,16 @@ python -m aipub audit . --log audit.jsonl
 ## 测试与路线图
 
 ```bash
-python -m unittest discover -s tests -v   # 22 项回归测试，零第三方依赖
+python -m unittest discover -s tests -v   # 27 项回归测试，零第三方依赖
 ```
 
 - [x] v0.1 最小格式 + CLI
-- [x] v0.2 认证、实力值、真人审校
+- [x] v0.2 认证、实力值、审校工作流
 - [x] v0.3–v0.4 agent 访问模式 + AI 世界资料库（局部调用，下载永久 403）
 - [x] v0.5 发现层 registry / lookup
 - [x] v0.6–v0.8 出版证书 + 六面 3D 证书
 - [x] v0.9 安全与一致性加固（glTF 六面材质、并发锁、局部上限、ASCII 别名、状态机）
 - [x] v0.10 RSA 签名与令牌桶限流
 - [x] v0.11 PKI 根锚/吊销、TLS 传输、信任包分发与哈希链审计
+- [x] v0.12 AI 审校（每次唯一编号、留痕为主）+ 查看器极简切换箭头
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

@@ -176,7 +176,7 @@ def validate(manifest: dict, base: Path | None = None) -> list[str]:
     for i, r in enumerate(manifest.get("reviews") or []):
         if isinstance(r, dict):
             if not r.get("editor"):
-                problems.append(f"reviews[{i}] 须含 editor（真人审校）")
+                problems.append(f"reviews[{i}] 须含 editor（审校编号或审校人）")
             if r.get("decision") not in ("approved", "rejected"):
                 problems.append(f"reviews[{i}] decision 须为 approved/rejected")
     power = manifest.get("power", 0)

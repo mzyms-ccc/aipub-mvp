@@ -58,9 +58,11 @@
   "power": 1,
   "reviews": [
     {
-      "editor": "REVIEW-qc-2026-001",
-      "date": "2026-12-28T11:55:00Z",
-      "note": "出版方自动审校（QC 编号）",
+      "editor": "AI-REV-20261228132503-3B69",
+      "kind": "ai",
+      "reviewer": "小w",
+      "date": "2026-12-28T13:25:03Z",
+      "note": "AI 审校：题名、编号、引用串与署名一致，元数据与发现层记录相符。缺口：正文文本层尚未提取（原件 83.8MB 留本地），AI 世界暂不可全文检索，待补齐后复审。",
       "decision": "approved"
     }
   ],
@@ -69,9 +71,9 @@
     {
       "signer": "马帅",
       "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
-      "signature": "VZDizBlV1JYFvcPutVg/WOCFllduD94L4z3DiRrUFOu2VWPtLjX48NwC1qhJf/+bjJkLEpH+B+2fElvSyd7t8vtb0nlDW7tsDkf3fmBktcxQeZZvNijgTEPt3VJfNU2cfS1+6tjijmBRw7e9uDEZizEmTUJ6Nt7ysFvqoDYme1dBCTyZKJ2yS70vCi9qJRToZZwWvZJ+vNYjVCDZ62fkPLDbmFIMvCvXEMONB8ZboFkM0YRfy2cT1btGtLiBWVNSnSEQLDHx3cA242ciKf2adRo3JG5JJUVI/WeqoRmTWu32txET6Qmsdx9Kn/G4ZJsbaIrgC1+cL5TIAnt38FXJAQ==",
-      "fingerprint": "396e39856e95f39fd4a61913a602dedbd404170e57331977162350ad66ef6ba4",
-      "signed_at": "2026-12-28T12:42:29Z"
+      "signature": "LK4LW+cynCXxeRwzzezGiuahppd0mc7FzFz3sRqy5Bb4NSEurN9SeNhUAmDxpJTlEcBTexYsc0gZ/s9eGvSaiLK4Jl39iY37DMvxO0WWrTdGFmh366L9Gy5JDNS+OZutRrzH7oMuOHfzpFywMNYFxd5jN8ClhQmRd95INo15Kt/p7F5exHfzV4VQhshNFIVEqY3utmb+CSJ5JEon19XXFG7KVZRsjnz4eE5Qu8Z1RuECHYO4bqtxzs9urzSWSjcLnMnwQcIm5/E6KFPK0iULCNse54i3uz/ZkvQyBHwJfz6Nu2ypDiQSn7wWz8nummSU5g64DFZ3qr2lkioVDIOb3g==",
+      "fingerprint": "a75f40f314c243ab8014c4676b0fde58027e3bfefb4aa17d1f17ba4f2b952019",
+      "signed_at": "2026-12-28T13:25:07Z"
     }
   ]
 }

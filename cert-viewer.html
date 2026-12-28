@@ -25,11 +25,19 @@
                 text-shadow: 0 0 6px #000, 0 0 2px #000;
                 overflow-wrap: anywhere; }
   .face .info b { color: #ffd966; }
+  /* 极简切换箭头：无常驻文字说明，不遮挡证书 */
+  #nav { position: fixed; right: 18px; bottom: 18px; display: flex; gap: 8px; z-index: 10; }
+  #nav button { width: 34px; height: 34px; border-radius: 50%;
+                border: 1px solid rgba(120,190,255,.28); background: rgba(10,18,34,.55);
+                color: #9fd0ff; font: 22px/1 system-ui; cursor: pointer; opacity: .55;
+                transition: opacity .2s, background .2s; }
+  #nav button:hover { opacity: 1; background: rgba(20,40,72,.85); }
 </style>
 </head>
 <body>
 <div id="status" style="display:none"></div>
 <div id="stage"><div id="cube"></div></div>
+<div id="nav"><button id="prev" aria-label="上一本证书" title="上一本 (←)">‹</button><button id="next" aria-label="下一本证书" title="下一本 (→)">›</button></div>
 <script>
 const CERTS = [
   ['海水鱼图鉴', 'examples/sea-fish-atlas/certificate-3d.gltf'],
@@ -137,6 +145,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); switchTo(cur - 1); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); switchTo(cur + 1); }
 });
+document.getElementById('prev').addEventListener('click', () => switchTo(cur - 1));
+document.getElementById('next').addEventListener('click', () => switchTo(cur + 1));
 (function () {
   const q = new URLSearchParams(location.search).get('cert') || '0';
   let i = CERTS.findIndex(([name]) => name === q);

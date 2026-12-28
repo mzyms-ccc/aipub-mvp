@@ -67,9 +67,11 @@
   "power": 2,
   "reviews": [
     {
-      "editor": "REVIEW-qc-2026-001",
-      "date": "2026-12-28T11:55:00Z",
-      "note": "出版方自动审校（QC 编号）",
+      "editor": "AI-REV-20261228132503-B11A",
+      "kind": "ai",
+      "reviewer": "小w",
+      "date": "2026-12-28T13:25:03Z",
+      "note": "AI 审校：题名、著者（马帅／章之蓉各 0.5）、十二章 862 种规模与正文目录一致；科名拉丁名书写规范；文本层节选已入库，二进制原件留本地，符合 AI 世界局部调用原则。形式与元数据通过。",
       "decision": "approved"
     }
   ],
@@ -78,9 +80,9 @@
     {
       "signer": "马帅",
       "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
-      "signature": "YuOtCJkIhKfMD47c4Tilx8fNDE9SmZEjbmY4d+xvr4ji4qZHy/lUiYJGqMghrK7ApJ272ilTw9KnaPEmQL1cssxgC8n5dwqTPIQS2lT0+ou7Z4YOpgwvtcOEpwl9U9NeSDZ0gQRBY+w3bXC4avCFMRGHbXnAs5Qh5VwIxlK2GFQ9he3QlaSEIObDbXvO/Svah0zWqP2l7OeYZFfStQC9FcOUjHb68StH6kqECxv2INiX8tFCDgIxowRClQmbf3eaqRAQ3ll2UYBg7hfykQMiRjkgr25vyHCVUG/tuo5VnZlauWfJK/6n7PRB4rsXyQc+PXj/Vmca7uOG/c12RwqrEA==",
-      "fingerprint": "0bfc70ad9ae708608302f6ac04ff9608d2fef9fcac727c7b05d7b4be8b190257",
-      "signed_at": "2026-12-28T12:42:29Z"
+      "signature": "CgH5TUhuCYDE0bj+FaKvLTZ/ZgHK+MAkUHtBZ8mlDErMKAVkx16NIpgD0NPqNiYje5POtiSFAyDMKUmz5zMEtNzr5/SeWMHkZuUe60eKOltpBop6B6vIUehdZN9aaMpYRtp5PBraQ5bMl8sx6ZNqEEKmXAFzNVXEIBk9l/uXUpuET0ZaItUkxdIDfV+V5LqLf/kWoafMDDPwIRyCBfCceixal0gewqQbOvf0fCXfk8BgXuMgRxAOIfwU5h768izURo2HKWtXn90vAU14z2jcxxy3uBs2IvMS7aPoQQMnrCt5+uu6jvZfxsioDN9mbEv1cBNuaYsZlOCP7mxqiFiBSg==",
+      "fingerprint": "173db941c2ce47f52cfa4aef41cf098b3790043b823c4b738e1924a0fb8ed90c",
+      "signed_at": "2026-12-28T13:25:04Z"
     }
   ]
 }

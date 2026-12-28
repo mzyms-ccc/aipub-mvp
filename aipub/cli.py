@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import secrets
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -505,8 +506,22 @@ def cmd_audit(args) -> int:
     return 0
 
 
+def new_review_id(existing: set[str] | None = None) -> str:
+    """AI 审校编号：每次唯一，格式 AI-REV-YYYYMMDDHHMMSS-XXXX。"""
+    existing = existing or set()
+    while True:
+        rid = (
+            "AI-REV-"
+            + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            + "-"
+            + secrets.token_hex(2).upper()
+        )
+        if rid not in existing:
+            return rid
+
+
 def cmd_review(args) -> int:
-    """真人审校：approved → reviewed；rejected → 留在 draft 待修改。"""
+    """AI 审校：每次分配唯一编号、留痕为主；approved 可将 draft→reviewed。"""
     root = Path(args.path).resolve()
     if not (root / "aipub.json").is_file():
         raise ManifestError(f"不是出版物目录（缺 aipub.json）: {root}")
@@ -516,17 +531,18 @@ def cmd_review(args) -> int:
         for p in problems:
             print(f"校验未通过: {p}")
         return 1
-    if manifest.get("status") != "draft":
-        print(
-            f"当前状态为 {manifest['status']}，仅 draft 可审校——"
-            "已审校/已出版的版本如需再审，请先出版新版本"
-        )
+    if manifest.get("status") == "retracted":
+        print("已撤回出版物不可再审校")
         return 1
     decision = "rejected" if args.reject else "approved"
     reviews = manifest.setdefault("reviews", [])
+    used = {r.get("editor") for r in reviews if isinstance(r, dict)}
+    editor = args.editor or new_review_id(used)
     reviews.append(
         {
-            "editor": args.editor,
+            "editor": editor,
+            "kind": "ai",
+            "reviewer": args.reviewer or "小w",
             "date": datetime.now(timezone.utc)
             .isoformat(timespec="seconds")
             .replace("+00:00", "Z"),
@@ -534,13 +550,15 @@ def cmd_review(args) -> int:
             "decision": decision,
         }
     )
-    if decision == "approved":
+    if decision == "approved" and manifest["status"] == "draft":
         manifest["status"] = "reviewed"
         outcome = "通过审校 → reviewed"
+    elif decision == "approved":
+        outcome = f"通过审校（保持 {manifest['status']}）"
     else:
-        outcome = "驳回 → 留在 draft 待修改"
+        outcome = "驳回留痕（保持原状态）"
     _write_manifest(root, manifest)
-    print(f"审校记录: {args.editor} {outcome}")
+    print(f"审校编号: {editor}  {outcome}")
     return 0
 
 
@@ -892,12 +910,13 @@ def main(argv=None) -> int:
     p_look.set_defaults(func=cmd_lookup)
 
     p_rev = sub.add_parser(
-        "review", help="真人审校（approved→reviewed / rejected→留 draft）"
+        "review", help="AI 审校（自动分配唯一编号，留痕为主）"
     )
     p_rev.add_argument("path", nargs="?", default=".")
-    p_rev.add_argument("--editor", required=True, help="审校人（真人）")
+    p_rev.add_argument("--editor", help="审校编号（不传则自动分配 AI-REV-...）")
+    p_rev.add_argument("--reviewer", default="小w", help="执行审校的 AI 标识")
     p_rev.add_argument("--note", help="审校意见")
-    p_rev.add_argument("--reject", action="store_true", help="驳回")
+    p_rev.add_argument("--reject", action="store_true", help="驳回留痕（不改已出版状态）")
     p_rev.set_defaults(func=cmd_review)
 
     p_rl = sub.add_parser("review-list", help="审校历史")

@@ -204,22 +204,24 @@ draft ──审校──▶ reviewed ──出版──▶ published
 
 ---
 
-## 14. 审校工作流（v0.2 实现）
+## 14. AI 审校工作流（v0.2 引入，v0.12 改为 AI 审校）
 
-**把关是出版社的第一价值**——协议不能只记录 editors 字段，要让审校成为可执行的动作。
+**AI 出版社的审校由 AI 执行，每次审核分配唯一编号**，重点是可追溯留痕，不套用实体出版社的严苛门禁。
 
 ```
 draft ──review(approved)──▶ reviewed ──publish──▶ published
-draft ──review(rejected)──▶ draft（驳回待修改）
+reviewed / published 追加审校 → 只留痕，不改变状态
+retracted → 禁止审校
 ```
 
-- `aipub review <目录> --editor 李四 [--note 意见]`：真人审校
-  - approved → status=reviewed，审校记录入 `reviews[]`
-  - rejected → 留在 draft，记录驳回意见，作者修改后可再审
-- `aipub review-list <目录>`：审校历史（谁、何时、通过/驳回、意见）
-- 规则：**仅 draft 可审校**；editor 为真人（审校责任主体）；每次审校留痕
-- 出版建议：reviewed 状态出版是协议推荐的把关路径；
-  draft 直接出版仍允许（v0.1 兼容），但记录中会显示未经审校
+- `aipub review <目录> [--note 意见] [--reject]`：AI 审校
+  - 不传 `--editor` 自动分配 `AI-REV-YYYYMMDDHHMMSS-XXXX`（每次不同）；也可显式指定编号
+  - 记录含 `editor`（审校编号）、`kind: "ai"`、`reviewer`（默认「小w」）、`date`、`note`、`decision`
+  - approved 且当前为 draft → status=reviewed；其余状态保持原状
+  - rejected → 仅留痕，不降级已出版版本
+- `aipub review-list <目录>`：审校历史（编号、时间、通过/驳回、意见）
+- 规则：**仅 retracted 禁止审校**；旧真人 `editor` 记录兼容；每次审校留痕
+- 出版建议：reviewed 状态出版是推荐路径；draft 直接出版仍允许，但会显示未经审校
 
 ---
 
