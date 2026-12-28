@@ -76,43 +76,58 @@ def _hash_params(content: str) -> dict:
     }
 
 
-def _draw_fractal(pixels, cx, cy, size, depth, seed):
-    """递归分形方块（参数由内容哈希决定）。"""
-    if depth == 0 or size < 2:
+def _draw_fractal(px, cx, cy, size, depth, seed):
+    """递归分形方块（更细：步长 size//6，深度渐变色）。"""
+    if depth == 0 or size < 4:
         return
-    for i in range(0, size, max(1, size // 4)):
-        for j in range(0, size, max(1, size // 4)):
+    step = max(1, size // 6)
+    shade = (0, 140 + depth * 25, 180 + depth * 18)
+    for i in range(0, size, step):
+        for j in range(0, size, step):
             x, y = cx + i, cy + j
-            if 0 <= x < 256 and 0 <= y < 256:
-                pixels[y][x] = (0, 200, 255)
-    step = max(1, size // 3)
-    _draw_fractal(pixels, cx, cy, size - step * 2, depth - 1, seed + 1)
+            if 0 <= x < 512 and 0 <= y < 512:
+                px[y][x] = shade
+    inner = size - step * 2
+    if inner > 0:
+        _draw_fractal(px, cx + step, cy + step, inner, depth - 1, seed + 1)
 
 
-def _draw_spiral(pixels, cx, cy, turns, seed):
-    """阿基米德螺线（像素步进）。"""
+def _draw_spiral(px, cx, cy, turns, seed):
+    """阿基米德螺线（3px 粗细，更平滑）。"""
     import math
-    pts = int(turns * 40)
+    pts = int(turns * 90)
     for i in range(pts):
         t = i / pts * turns * 2 * math.pi
-        r = 4 + t * 5
+        r = 6 + t * 9
         x, y = int(cx + r * math.cos(t + seed)), int(cy + r * math.sin(t + seed))
-        if 0 <= x < 256 and 0 <= y < 256:
-            pixels[y][x] = (255, 0, 200)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                    xx, yy = x + dx, y + dy
+                    if 0 <= xx < 512 and 0 <= yy < 512:
+                        px[yy][xx] = (255, 0, 200)
 
 
-def _draw_grid(pixels, density):
-    """数学网格。"""
-    step = max(8, 256 // density)
-    for i in range(0, 256, step):
-        for j in range(256):
-            pixels[j][i] = (0, 120, 160)
-        for x in range(256):
-            pixels[i][x] = (0, 120, 160)
+def _draw_grid(px, density):
+    """数学网格（主网格 + 半透明次级网格）。"""
+    step = max(16, 512 // density)
+    for i in range(0, 512, step):
+        for j in range(512):
+            px[j][i] = (0, 90, 130)
+        for x in range(512):
+            px[i][x] = (0, 90, 130)
+    half = step // 2
+    faint = (0, 45, 66)
+    for i in range(half, 512, step):
+        for j in range(512):
+            if px[j][i] == (6, 6, 16):
+                px[j][i] = faint
+        for x in range(512):
+            if px[i][x] == (6, 6, 16):
+                px[i][x] = faint
 
 
-def _draw_symbol(pixels, sym: str, cx: int, cy: int, scale: int = 6):
-    """点阵数学符号（居中）。"""
+def _draw_symbol(px, sym: str, cx: int, cy: int, scale: int = 12):
+    """点阵数学符号（超采样画布上放大绘制）。"""
     rows = SYMBOLS[sym]
     for ry, row in enumerate(rows):
         for rx in range(8):
@@ -122,18 +137,34 @@ def _draw_symbol(pixels, sym: str, cx: int, cy: int, scale: int = 6):
                 for dy in range(scale):
                     for dx in range(scale):
                         x, y = x0 + dx, y0 + dy
-                        if 0 <= x < 256 and 0 <= y < 256:
-                            pixels[y][x] = (255, 220, 100)
+                        if 0 <= x < 512 and 0 <= y < 512:
+                            px[y][x] = (255, 220, 100)
+
+
+def _downsample(big: list[list[tuple[int, int, int]]], w: int, h: int):
+    """2x 超采样盒式滤波 → 抗锯齿。"""
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            r = g = b = n = 0
+            for dy in (0, 1):
+                for dx in (0, 1):
+                    pr, pg, pb = big[y * 2 + dy][x * 2 + dx]
+                    r += pr; g += pg; b += pb; n += 1
+            row.append((r // n, g // n, b // n))
+        out.append(row)
+    return out
 
 
 def _face_texture(sym: str, kind: str, params: dict) -> bytes:
-    """单面纹理：数学符号 + 哈希参数化的数学图形。"""
-    px = [[(6, 6, 16) for _ in range(256)] for _ in range(256)]
+    """单面纹理：数学符号 + 哈希参数化的数学图形（512 超采样 → 256 抗锯齿）。"""
+    px = [[(6, 6, 16) for _ in range(512)] for _ in range(512)]
     _draw_grid(px, params["grid_density"])
-    _draw_fractal(px, 40, 40, 90, params["fractal_depth"], params["seed"])
-    _draw_spiral(px, 200, 200, params["spiral_turns"], params["seed"] % 7)
-    _draw_symbol(px, sym, 128, 128)
-    return _png(256, 256, px)
+    _draw_fractal(px, 80, 80, 180, params["fractal_depth"], params["seed"])
+    _draw_spiral(px, 430, 430, params["spiral_turns"], params["seed"] % 7)
+    _draw_symbol(px, sym, 256, 256)
+    return _png(256, 256, _downsample(px, 256, 256))
 
 
 def _glb(manifest: dict, params: dict) -> bytes:
@@ -221,10 +252,37 @@ def _glb(manifest: dict, params: dict) -> bytes:
     return json.dumps(gltf, ensure_ascii=False).encode("utf-8")
 
 
+def _gltf_to_glb(gltf_bytes: bytes) -> bytes:
+    """JSON glTF → 二进制 glb（Windows 3D 查看器可直接打开）。"""
+    import struct
+
+    gltf = json.loads(gltf_bytes)
+    bin_data = b""
+    for buf in gltf.get("buffers", []):
+        uri = buf.get("uri", "")
+        if uri.startswith("data:"):
+            bin_data += base64.b64decode(uri.split(",", 1)[1])
+            del buf["uri"]
+    gltf["buffers"] = [{"byteLength": len(bin_data)}]
+    json_bytes = json.dumps(gltf, ensure_ascii=False).encode("utf-8")
+    json_pad = (4 - len(json_bytes) % 4) % 4
+    bin_pad = (4 - len(bin_data) % 4) % 4
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack("<I", len(data)) + tag + data + b"\x00" * ((4 - len(data) % 4) % 4 or 0)
+
+    body = chunk(b"JSON", json_bytes + b" " * json_pad) + \
+        (chunk(b"BIN", bin_data + b"\x00" * bin_pad) if bin_data else b"")
+    total = 12 + len(body)
+    return struct.pack("<III", 0x46546C67, 2, total) + body
+
+
 def generate(manifest: dict, out_path: Path) -> Path:
-    """出版物的内容哈希驱动六面图案 → glTF 3D 证书。"""
+    """出版物的内容哈希驱动六面图案 → glTF 3D 证书（同时产出 .glb 容器版）。"""
     content = json.dumps(manifest, ensure_ascii=False, sort_keys=True)
     params = _hash_params(content)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(_glb(manifest, params))
-    return out_path
+    glb_path = out_path.with_suffix(".glb")
+    glb_path.write_bytes(_gltf_to_glb(_glb(manifest, params)))
+    return glb_path

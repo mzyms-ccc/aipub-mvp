@@ -8,9 +8,15 @@
   "authors": [
     {
       "role": "author",
-      "human": "马帅章之蓉",
-      "ai": "小w",
-      "contribution": 0.9
+      "human": "马帅",
+      "ai": null,
+      "contribution": 0.5
+    },
+    {
+      "role": "author",
+      "human": "章之蓉",
+      "ai": null,
+      "contribution": 0.5
     }
   ],
   "generated": [
@@ -57,5 +63,6 @@
       "note": "出版方自动审校（QC 编号）",
       "decision": "approved"
     }
-  ]
+  ],
+  "submitter": "小w"
 }

@@ -81,7 +81,7 @@ function faceInfo(pub, face, params) {
   const map = {
     front: `<b>编号</b><br>${pub.id}<br><b>图案种子</b><br>${params.seed || ''}`,
     back: `<b>${pub.title}</b><br>类型：${pub.type} · v${pub.version}<br>状态：${pub.status}`,
-    left: `<b>著作人</b><br>${authors}`,
+    left: `<b>著作人</b><br>${authors}<br><b>提交人</b><br>${pub.submitter || ''}`,
     right: `<b>溯源</b><br>${gen.model || '?'} @ ${(gen.date || '?').slice(0, 10)}<br><b>把关</b><br>${rev || '未审校'}`,
     top: `<b>引用串</b><br>${pub.cited_as || ''}`,
     bottom: `<b>实力值</b><br>${pub.power || 0} 次认证模型调用<br><b>授权</b><br>${pub.license || 'CC-by-4.0'}`,
