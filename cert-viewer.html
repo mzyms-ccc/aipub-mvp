@@ -124,12 +124,25 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', () => { dragging = false; });
 renderCube();
-// 切换证书走 URL 参数，页面不显示任何常驻控件：?cert=1 或 ?cert=珊瑚特辑
+// 切换证书：← / → 键在著作证书间循环切换，URL 同步更新；页面不显示任何常驻控件
+let cur = 0;
+function switchTo(i) {
+  cur = ((i % CERTS.length) + CERTS.length) % CERTS.length;
+  rx = -18; ry = 32;               // 每次切换回到默认视角，正面朝向读者
+  renderCube();
+  history.replaceState(null, '', '?cert=' + encodeURIComponent(CERTS[cur][0]));
+  load(cur);
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); switchTo(cur - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); switchTo(cur + 1); }
+});
 (function () {
   const q = new URLSearchParams(location.search).get('cert') || '0';
   let i = CERTS.findIndex(([name]) => name === q);
   if (i < 0) i = /^\d+$/.test(q) ? Number(q) : 0;
-  load(i >= 0 && i < CERTS.length ? i : 0);
+  cur = i >= 0 && i < CERTS.length ? i : 0;
+  load(cur);
 })();
 </script>
 </body>

@@ -481,6 +481,17 @@ class TestTrustDeployment(unittest.TestCase):
         self.assertNotIn('id="sel"', html)
         self.assertIn("URLSearchParams", html)
 
+    def test_viewer_keyboard_switch(self):
+        """← / → 键循环切换著作证书，URL 同步，页面无常驻控件且无缩放。"""
+        html = (ROOT / "cert-viewer.html").read_text(encoding="utf-8")
+        self.assertIn("ArrowLeft", html)
+        self.assertIn("ArrowRight", html)
+        self.assertIn("history.replaceState", html)
+        self.assertIn("['海水鱼图鉴'", html)
+        self.assertIn("['珊瑚特辑'", html)
+        self.assertNotIn("addEventListener('wheel'", html)
+        self.assertNotIn("scale(", html)
+
 
 if __name__ == "__main__":
     unittest.main()
