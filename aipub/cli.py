@@ -351,67 +351,94 @@ def cmd_review_list(args) -> int:
 
 
 def _render_certificate(manifest: dict) -> str:
-    """出版证书：交付给著作人的出版凭证。"""
+    """赛博朋克出版证书：知识产权凭证 + 访问钥匙（可发现、可知内容）。"""
+    import hashlib
+
+    cert_id = manifest["id"]
+    fingerprint = hashlib.sha256(
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()[:16]
+    gen = (manifest.get("generated") or [{}])[0]
+    pub_date = (gen.get("date") or "?")[:10]
+    license_ = manifest.get("license", "CC-by-4.0")
+    abstract = manifest.get("abstract") or "（无摘要，见 registry 文本层）"
+    power = manifest.get("power", 0)
+
     lines = [
-        "# AIPub 出版证书",
+        "██╗  ██╗ ██████╗ ██╗███╗   ██╗ ██████╗ ███╗   ██╗███████╗",
+        "██║  ██║██╔═══██╗██║████╗  ██║██╔════██╗████╗  ██║██╔════╝",
+        "███████║██║   ██║██║██╔██╗ ██║██║    ██║██╔██╗ ██║███████╗",
+        "██╔══██║██║   ██║██║██║╚██╗██║██║ ███╗██║██║╚██╗██║╚════██║",
+        "██║  ██║╚██████╔╝██║██║ ╚████║╚██████╔╝██║ ╚████║███████║",
+        "╚═╝  ╚═╝ ╚═════╝ ╚═╝╚═╝  ╚═══╝ ╚═════╝ ╚═╝  ╚═══╝╚══════╝",
         "",
-        f"**编号**：{manifest['id']}",
-        f"**标题**：{manifest['title']}",
-        f"**类型**：{manifest['type']}",
-        f"**版本**：v{manifest['version']}",
-        f"**状态**：{manifest['status']}",
-        f"**出版日期**：{(manifest.get('generated') or [{}])[0].get('date', '?')[:10]}",
+        "// PUBLICATION CERTIFICATE · AI WORLD EDITION",
+        f"// fingerprint: {fingerprint}  ·  issued: {pub_date}",
         "",
-        "## 署名",
+        "┌──────────────────────────────────────────────────────────┐",
+        "│  编号 / PERMANENT ID                                     │",
+        f"│    {cert_id}",
+        "├──────────────────────────────────────────────────────────┤",
+        f"│  标题 / TITLE    {manifest['title']}",
+        f"│  类型 / TYPE     {manifest['type']}    版本 v{manifest['version']}",
+        f"│  状态 / STATUS   {manifest['status']}",
+        "└──────────────────────────────────────────────────────────┘",
         "",
+        "▓▓▓ 知识产权 / INTELLECTUAL PROPERTY ▓▓▓",
+        f"  权属声明：本出版物由真人责任主体出版，授权协议 {license_}。",
+        "  人机协作署名（真人责任主体 + AI 合著者）：",
     ]
     for a in manifest.get("authors", []):
         human = a.get("human") or "?"
         ai = a.get("ai")
         if ai:
             contrib = a.get("contribution")
-            pct = f"（贡献 {int(contrib*100)}%）" if contrib else ""
-            lines.append(f"- **{human}**（真人责任主体）& **{ai}**（AI 合著者）{pct}")
+            pct = f"  贡献占比 {int(contrib*100)}%" if contrib else ""
+            lines.append(f"    ● {human}（真人责任主体）× {ai}（AI 合著者）{pct}")
         else:
-            lines.append(f"- **{human}**（真人责任主体）")
+            lines.append(f"    ● {human}（真人责任主体）")
     lines += [
+        f"  生成溯源：{gen.get('model', '?')} @ {pub_date}"
+        f"（prompt 指纹 {gen.get('prompt_sha256', '?')[:16]}…）",
+        "  溯源记录入锁，不可篡改；撤回不删除，全记录留存。",
         "",
-        "## 标准引用",
-        "",
-        f"> {manifest.get('cited_as') or citation(manifest)}",
-        "",
-        "## 把关记录",
-        "",
+        "▓▓▓ 把关记录 / GATEKEEPING ▓▓▓",
     ]
     reviews = manifest.get("reviews") or []
     if reviews:
         for r in reviews:
-            mark = "✅" if r.get("decision") == "approved" else "❌"
+            mark = "✔" if r.get("decision") == "approved" else "✘"
             lines.append(
-                f"{mark} {r.get('editor')} 审校{r.get('decision')}"
+                f"  {mark} {r.get('editor')} 审校{r.get('decision')}"
                 f"（{r.get('date', '?')[:10]}）{r.get('note', '')}"
             )
     else:
-        lines.append("（未经审校直接出版）")
-    certs = manifest.get("certifications") or []
+        lines.append("  （未经审校直接出版）")
     lines += [
         "",
-        "## 认证模型",
-        "",
+        "▓▓▓ 访问钥匙 / ACCESS KEY ▓▓▓",
+        f"  发现句柄：  {cert_id}",
+        "  查找方式：  aipub lookup <编号> --registry <registry 仓库>",
+        "  内容速览：",
     ]
-    if certs:
-        for c in certs:
-            lines.append(f"- {c.get('model')}（身份 {c.get('identity')}）")
-    else:
-        lines.append("（暂无认证模型）")
+    for ln in abstract.splitlines() or [abstract]:
+        lines.append(f"    │ {ln}")
     lines += [
+        "  调用方式（AI 端，须携带认证身份）：",
+        "    GET /content?pages=N-M     按页段局部取用",
+        "    GET /search?q=关键词        检索",
+        "    GET /download             永久 403（AI 世界不提供下载）",
         "",
-        f"## 实力值：{manifest.get('power', 0)} 次认证模型调用",
+        f"  实力值 / POWER：{power} 次认证模型调用",
         "",
-        "---",
-        "本证书由 AIPub 协议自动生成，证明该出版物已按协议正式出版：",
-        "永久编号、版本史、人机署名、生成溯源、标准引用。",
-        "引用本出版物请使用上述引用串；AI 世界调用请携带认证身份。",
+        "┌──────────────────────────────────────────────────────────┐",
+        "│  本证书即钥匙：持有它，任何人/AI 均可经上述句柄找到本出版物，  │",
+        "│  知其内容、按协议引用（cited_as）。原件由出版方本地持有。      │",
+        "└──────────────────────────────────────────────────────────┘",
+        "",
+        f"> 引用串：{manifest.get('cited_as') or citation(manifest)}",
+        "",
+        "─── AIPub // AI ERA PUBLISHING // 证书由协议自动生成 ───",
     ]
     return "\n".join(lines) + "\n"
 
