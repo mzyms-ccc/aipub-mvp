@@ -41,6 +41,7 @@ python -m aipub index .
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
 | `certificate [目录]` | 出版证书（交付著作人的出版凭证，publish 自动生成） |
+| `cert3d [目录]` | 3D 出版证书（六面 glTF，数学符号 + 内容驱动图案，AI 可读底层） |
 | `call [目录] --model M --identity I` | 模型调用出版物（须先认证；每身份首次调用计 1 实力值） |
 | `rank [目录]` | 按实力值排名列出出版物 |
 | `register-identity --model M --owner O` | 登记模型身份到注册表（身份识别） |

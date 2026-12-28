@@ -440,6 +440,9 @@ def _render_certificate(manifest: dict) -> str:
         "",
         f"> 引用串：{manifest.get('cited_as') or citation(manifest)}",
         "",
+        "  3D 证书：`aipub cert3d` 生成六面 3D 证书（certificate-3d.gltf），",
+        "  数学符号 + 内容驱动图案，持有 3D 查看器可全方位查看。",
+        "",
         "─── AIPub // AI ERA PUBLISHING // 证书由协议自动生成 ───",
     ]
     return "\n".join(lines) + "\n"
@@ -530,6 +533,25 @@ def cmd_lookup(args) -> int:
     return 0
 
 
+def cmd_cert3d(args) -> int:
+    """3D 出版证书：六面 glTF，数学符号 + 内容驱动图案，AI 可读底层。"""
+    from .cert3d import generate
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        for p in problems:
+            print(f"校验未通过: {p}")
+        return 1
+    out = root / "certificate-3d.gltf"
+    generate(manifest, out)
+    print(f"3D 证书已生成: {out}")
+    print("  六面：正面(编号指纹) / 背面(标题) / 左面(署名) / 右面(溯源把关)")
+    print("  顶面(引用钥匙) / 底面(实力值) —— 图案由内容哈希驱动，每本独一无二")
+    print("  AI 通道：glTF JSON 内嵌出版物完整记录，读 extras.publication 即识别内容")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="aipub",
@@ -605,6 +627,12 @@ def main(argv=None) -> int:
     )
     p_cert.add_argument("path", nargs="?", default=".")
     p_cert.set_defaults(func=cmd_certificate)
+
+    p_c3d = sub.add_parser(
+        "cert3d", help="生成 3D 出版证书（六面 glTF，内容驱动图案）"
+    )
+    p_c3d.add_argument("path", nargs="?", default=".")
+    p_c3d.set_defaults(func=cmd_cert3d)
 
     p_sync = sub.add_parser(
         "sync", help="把出版物注册到中心化 registry（发现层）"

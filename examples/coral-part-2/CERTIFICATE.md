@@ -48,4 +48,7 @@
 
 > 引用串：马帅章之蓉 & 小w (2026). 珊瑚特辑·续. AIPub v0.1.0. aipub://mzyms-ccc/coral-part-2
 
+  3D 证书：`aipub cert3d` 生成六面 3D 证书（certificate-3d.gltf），
+  数学符号 + 内容驱动图案，持有 3D 查看器可全方位查看。
+
 ─── AIPub // AI ERA PUBLISHING // 证书由协议自动生成 ───
