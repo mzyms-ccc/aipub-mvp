@@ -1,8 +1,11 @@
 """系统数学字体真实字形光栅化（Windows GDI + 超采样，纯 Python 标准库）。
 
 手绘近似曲线永远无法 100% 复现专业数学字体的笔形（尤其 ∮ 这种一笔连写的
-闭合路径积分号）。本模块直接用系统 Cambria Math 的 Unicode 字形轮廓，
+闭合路径积分号）。本模块直接用系统数学字体的 Unicode 字形轮廓，
 4x 超采样 + 包围盒自动居中 + 盒式降采样，得到平滑抗锯齿覆盖度。
+
+按符号择优选字体：Segoe UI Symbol 的 ∇ 三个角均被平切成六角形，
+改用 Arial Unicode MS 的真尖角字形；∮ 等仍用 Segoe UI Symbol 的标准笔形。
 
 非 Windows 或无字体时返回 None，由调用方降级到内置矢量笔画。
 """
@@ -29,6 +32,11 @@ SYMBOL_CHARS = {
 }
 
 FONT_FAMILY = "Segoe UI Symbol"  # GDI 下完整覆盖数学运算符（Cambria Math 在 GDI 下 ∮ 缺字形）
+# 逐符号字体优先级：∇ 在 Segoe UI Symbol 中三个角被平切（三角变六角），
+# Arial Unicode MS 给出真正的尖角倒三角；其余符号 Segoe UI Symbol 笔形最标准。
+FONT_PREFERENCE = {
+    "nabla": ("Arial Unicode MS", FONT_FAMILY),
+}
 _SUPER = 1024          # 超采样画布边长
 _FONT_PX = 700         # 逻辑字号（像素）
 _TARGET_RATIO = 0.44   # 符号高度占纹理边长比例
@@ -125,11 +133,9 @@ def _raster_super(char: str, font_name: str) -> tuple[bytes, int] | None:
 
 
 @functools.lru_cache(maxsize=64)
-def glyph_coverage(sym: str, size: int = 256,
-                   font_name: str = FONT_FAMILY) -> list[list[float]] | None:
-    """返回 size×size 的 0..1 字形覆盖度矩阵；不可用时返回 None。"""
-    if sys.platform != "win32" or sym not in SYMBOL_CHARS:
-        return None
+def _coverage_for_font(sym: str, size: int,
+                       font_name: str) -> list[list[float]] | None:
+    """单一字体下的字形覆盖度；缺字形或不可用时返回 None。"""
     res = _raster_super(SYMBOL_CHARS[sym], font_name)
     if res is None:
         return None
@@ -172,6 +178,19 @@ def glyph_coverage(sym: str, size: int = 256,
             if acc:
                 out[y][x] = acc / (255.0 * 4)
     return out
+
+
+def glyph_coverage(sym: str, size: int = 256,
+                   font_name: str | None = None) -> list[list[float]] | None:
+    """返回 size×size 的 0..1 字形覆盖度；按符号字体偏好依次尝试。"""
+    if sys.platform != "win32" or sym not in SYMBOL_CHARS:
+        return None
+    fonts = (font_name,) if font_name else FONT_PREFERENCE.get(sym, (FONT_FAMILY,))
+    for f in fonts:
+        cov = _coverage_for_font(sym, size, f)
+        if cov is not None:
+            return cov
+    return None
 
 
 def composite_glyph(px: list[list[tuple[int, int, int]]], sym: str,

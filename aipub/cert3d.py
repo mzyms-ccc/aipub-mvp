@@ -103,9 +103,16 @@ def _draw_spiral(px, cx, cy, turns, seed):
 
 
 def _draw_grid(px, density):
-    """数学网格（内收，不贴边；内嵌单一细框，避免与立方体棱边叠成双线）。"""
-    step = max(16, 256 // density)
-    for i in range(step, 256 - step, step):
+    """数学网格：内框严格 240×240 正方形，内部按 240 的整数约数等距均分。
+
+    旧版 step = max(16, 256 // density) 从 step 起画、又在 8..248 处截断，
+    导致边缘格宽度 = step-8 ≠ 内部格宽度 step（大小不一）。这里取 240 的约数
+    作格数，从 8 起每 step 一条，所有小方格严格等宽等高。
+    """
+    divisors = (4, 5, 6, 8, 10)  # 240 的约数 → 格宽 60/48/40/30/24 px
+    n = divisors[max(0, min(len(divisors) - 1, int(density) - 3))]
+    step = 240 // n
+    for i in range(8 + step, 248, step):
         for j in range(8, 248):
             px[j][i] = (0, 120, 160)
         for x in range(8, 248):

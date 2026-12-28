@@ -19,7 +19,8 @@
             color: #ff5566; font-size: 18px; text-align: center; z-index: 20;
             background: #1a0d12; border: 1px solid #ff5566; padding: 14px 24px;
             border-radius: 10px; max-width: 80%; white-space: pre-wrap; }
-  #stage { position: absolute; inset: 0; perspective: 1200px;
+  /* 大透视近似正交：各面及面内等距方格不会因近大远小而显得大小不一 */
+  #stage { position: absolute; inset: 0; perspective: 3600px;
            display: flex; align-items: center; justify-content: center; }
   #cube { position: relative; width: 300px; height: 300px;
           transform-style: preserve-3d; cursor: grab; }
@@ -36,7 +37,7 @@
 </style>
 </head>
 <body>
-<div id="hint">拖动旋转 · 滚轮缩放 · 六面证书（正面 = 著作人收到的展示面）</div>
+<div id="hint">拖动旋转 · 固定正方体六面证书（正面 = 著作人收到的展示面）</div>
 <div id="status" style="display:none"></div>
 <div id="sel">证书：<select id="pick"></select><span id="loaded"></span></div>
 <div id="stage"><div id="cube"></div></div>
@@ -124,7 +125,7 @@ async function load(i) {
       div.appendChild(info);
       cube.appendChild(div);
     });
-    document.getElementById('loaded').textContent = '拖动旋转 · 滚轮缩放';
+    document.getElementById('loaded').textContent = '固定正方体 · 拖动旋转查看六面';
   } catch (e) {
     fail('加载失败：' + (e.message || e));
   }
@@ -132,9 +133,10 @@ async function load(i) {
 pick.addEventListener('change', () => load(pick.value));
 
 const cube = document.getElementById('cube');
-let rx = -18, ry = 32, scale = 1, dragging = false, lx = 0, ly = 0;
+let rx = -18, ry = 32, dragging = false, lx = 0, ly = 0;
 function renderCube() {
-  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${scale})`;
+  // 仅旋转，不做任何缩放/拉伸——立方体恒为固定边长的正方体
+  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
 }
 cube.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
 addEventListener('pointermove', (e) => {
@@ -145,11 +147,6 @@ addEventListener('pointermove', (e) => {
   renderCube();
 });
 addEventListener('pointerup', () => { dragging = false; });
-addEventListener('wheel', (e) => {
-  e.preventDefault();
-  scale = Math.max(0.5, Math.min(2.2, scale + (e.deltaY < 0 ? 0.1 : -0.1)));
-  renderCube();
-}, { passive: false });
 renderCube();
 load(0);
 </script>

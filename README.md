@@ -60,7 +60,7 @@ python -m aipub index .
 签名覆盖出版事实字段（排除运行态 `power`/`called_by`），任何清单内容变更都会使旧签名失效；
 纯标准库 RSA-2048 + SHA-256（PKCS#1 v1.5），零第三方依赖。
 
-**3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（拖动旋转、滚轮缩放、切换证书）。
+**3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（固定正方体，拖动旋转、切换证书；不做缩放变形）。
 
 ## 一份出版物长什么样
 
