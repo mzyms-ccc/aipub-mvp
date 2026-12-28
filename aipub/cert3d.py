@@ -77,57 +77,42 @@ def _hash_params(content: str) -> dict:
 
 
 def _draw_fractal(px, cx, cy, size, depth, seed):
-    """递归分形方块（更细：步长 size//6，深度渐变色）。"""
-    if depth == 0 or size < 4:
+    """递归分形方块（参数由内容哈希决定）。"""
+    if depth == 0 or size < 2:
         return
-    step = max(1, size // 6)
-    shade = (0, 140 + depth * 25, 180 + depth * 18)
-    for i in range(0, size, step):
-        for j in range(0, size, step):
+    for i in range(0, size, max(1, size // 4)):
+        for j in range(0, size, max(1, size // 4)):
             x, y = cx + i, cy + j
-            if 0 <= x < 512 and 0 <= y < 512:
-                px[y][x] = shade
-    inner = size - step * 2
-    if inner > 0:
-        _draw_fractal(px, cx + step, cy + step, inner, depth - 1, seed + 1)
+            if 0 <= x < 256 and 0 <= y < 256:
+                px[y][x] = (0, 200, 255)
+    step = max(1, size // 3)
+    _draw_fractal(px, cx, cy, size - step * 2, depth - 1, seed + 1)
 
 
 def _draw_spiral(px, cx, cy, turns, seed):
-    """阿基米德螺线（3px 粗细，更平滑）。"""
+    """阿基米德螺线（像素步进）。"""
     import math
-    pts = int(turns * 90)
+    pts = int(turns * 40)
     for i in range(pts):
         t = i / pts * turns * 2 * math.pi
-        r = 6 + t * 9
+        r = 4 + t * 5
         x, y = int(cx + r * math.cos(t + seed)), int(cy + r * math.sin(t + seed))
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                    xx, yy = x + dx, y + dy
-                    if 0 <= xx < 512 and 0 <= yy < 512:
-                        px[yy][xx] = (255, 0, 200)
+        if 0 <= x < 256 and 0 <= y < 256:
+            px[y][x] = (255, 0, 200)
 
 
 def _draw_grid(px, density):
-    """数学网格（主网格 + 半透明次级网格）。"""
-    step = max(16, 512 // density)
-    for i in range(0, 512, step):
-        for j in range(512):
-            px[j][i] = (0, 90, 130)
-        for x in range(512):
-            px[i][x] = (0, 90, 130)
-    half = step // 2
-    faint = (0, 45, 66)
-    for i in range(half, 512, step):
-        for j in range(512):
-            if px[j][i] == (6, 6, 16):
-                px[j][i] = faint
-        for x in range(512):
-            if px[i][x] == (6, 6, 16):
-                px[i][x] = faint
+    """数学网格。"""
+    step = max(8, 256 // density)
+    for i in range(0, 256, step):
+        for j in range(256):
+            px[j][i] = (0, 120, 160)
+        for x in range(256):
+            px[i][x] = (0, 120, 160)
 
 
-def _draw_symbol(px, sym: str, cx: int, cy: int, scale: int = 12):
-    """点阵数学符号（超采样画布上放大绘制）。"""
+def _draw_symbol(px, sym: str, cx: int, cy: int, scale: int = 6):
+    """点阵数学符号（居中）。"""
     rows = SYMBOLS[sym]
     for ry, row in enumerate(rows):
         for rx in range(8):
@@ -137,34 +122,18 @@ def _draw_symbol(px, sym: str, cx: int, cy: int, scale: int = 12):
                 for dy in range(scale):
                     for dx in range(scale):
                         x, y = x0 + dx, y0 + dy
-                        if 0 <= x < 512 and 0 <= y < 512:
+                        if 0 <= x < 256 and 0 <= y < 256:
                             px[y][x] = (255, 220, 100)
 
 
-def _downsample(big: list[list[tuple[int, int, int]]], w: int, h: int):
-    """2x 超采样盒式滤波 → 抗锯齿。"""
-    out = []
-    for y in range(h):
-        row = []
-        for x in range(w):
-            r = g = b = n = 0
-            for dy in (0, 1):
-                for dx in (0, 1):
-                    pr, pg, pb = big[y * 2 + dy][x * 2 + dx]
-                    r += pr; g += pg; b += pb; n += 1
-            row.append((r // n, g // n, b // n))
-        out.append(row)
-    return out
-
-
 def _face_texture(sym: str, kind: str, params: dict) -> bytes:
-    """单面纹理：数学符号 + 哈希参数化的数学图形（512 超采样 → 256 抗锯齿）。"""
-    px = [[(6, 6, 16) for _ in range(512)] for _ in range(512)]
+    """单面纹理：数学符号 + 哈希参数化的数学图形（原版 256 渲染）。"""
+    px = [[(6, 6, 16) for _ in range(256)] for _ in range(256)]
     _draw_grid(px, params["grid_density"])
-    _draw_fractal(px, 80, 80, 180, params["fractal_depth"], params["seed"])
-    _draw_spiral(px, 430, 430, params["spiral_turns"], params["seed"] % 7)
-    _draw_symbol(px, sym, 256, 256)
-    return _png(256, 256, _downsample(px, 256, 256))
+    _draw_fractal(px, 40, 40, 90, params["fractal_depth"], params["seed"])
+    _draw_spiral(px, 200, 200, params["spiral_turns"], params["seed"] % 7)
+    _draw_symbol(px, sym, 128, 128)
+    return _png(256, 256, px)
 
 
 def _glb(manifest: dict, params: dict) -> bytes:
