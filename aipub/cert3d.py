@@ -155,6 +155,22 @@ def _stroke_line(px, x0, y0, x1, y1, width: int = 2):
     return True
 
 
+def _stroke_lemniscate(px, cx, cy, r: int, width: int = 2):
+    """双纽线（∞ 连续曲线，参数方程）。"""
+    import math
+    pts = 120
+    prev = None
+    for i in range(pts + 1):
+        t = math.pi * i / pts
+        denom = 1 + math.sin(t) ** 2
+        x = cx + r * math.cos(t) / denom
+        y = cy + r * math.sin(t) * math.cos(t) / denom
+        if prev:
+            _stroke_line(px, int(prev[0]), int(prev[1]), int(x), int(y), width)
+        prev = (x, y)
+    return True
+
+
 def _draw_symbol(px, sym: str, cx: int, cy: int):
     """矢量笔画数学符号（圆弧/直线/三角——细腻渲染，替代点阵）。"""
     G = {
@@ -170,11 +186,8 @@ def _draw_symbol(px, sym: str, cx: int, cy: int):
             and _stroke_line(px, cx - 22, cy + 24, cx + 22, cy + 24)
             and _stroke_line(px, cx + 14, cy - 18, cx - 18, cy + 18)
         ),
-        # ∞ infinity：双圆
-        "infinity": lambda: (
-            _stroke_circle(px, cx - 15, cy, 13)
-            and _stroke_circle(px, cx + 15, cy, 13)
-        ),
+        # ∞ infinity：连续双纽线（lemniscate，不是两个分离圆）
+        "infinity": lambda: _stroke_lemniscate(px, cx, cy, 18),
         # ∂ partial：弧 + 尾
         "partial": lambda: (
             _stroke_circle(px, cx, cy - 16, 13, gap=1.2)
@@ -209,12 +222,10 @@ def _draw_symbol(px, sym: str, cx: int, cy: int):
             and _stroke_line(px, cx - 6, cy + 4, cx + 6, cy + 12)
             and _stroke_line(px, cx + 6, cy + 12, cx + 18, cy + 8)
         ),
-        # ≠ notequal：交叉断线
+        # ≠ notequal：两条交叉的完整斜线（X 形，在中心相交）
         "notequal": lambda: (
-            _stroke_line(px, cx - 16, cy - 14, cx - 4, cy - 4)
-            and _stroke_line(px, cx + 4, cy + 4, cx + 16, cy + 14)
-            and _stroke_line(px, cx - 16, cy + 14, cx - 4, cy + 4)
-            and _stroke_line(px, cx + 4, cy - 4, cx + 16, cy - 14)
+            _stroke_line(px, cx - 18, cy - 16, cx + 18, cy + 16)
+            and _stroke_line(px, cx - 18, cy + 16, cx + 18, cy - 16)
         ),
         # ∈ element：圆 + 斜线
         "element": lambda: (
