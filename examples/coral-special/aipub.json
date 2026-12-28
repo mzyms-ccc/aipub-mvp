@@ -29,7 +29,7 @@
       ]
     }
   ],
-  "cited_as": "马帅章之蓉 & 小w (2026). 珊瑚特辑. AIPub v0.1.0. aipub://mzyms-ccc/coral-special",
+  "cited_as": "马帅 & 章之蓉 (2026). 珊瑚特辑. AIPub v0.1.0. aipub://mzyms-ccc/coral-special",
   "abstract": "珊瑚特辑：海洋生物彩色图鉴系列之珊瑚专题。",
   "keywords": [
     "珊瑚",
@@ -64,5 +64,14 @@
       "decision": "approved"
     }
   ],
-  "submitter": "小w"
+  "submitter": "小w",
+  "signatures": [
+    {
+      "signer": "马帅",
+      "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
+      "signature": "VZDizBlV1JYFvcPutVg/WOCFllduD94L4z3DiRrUFOu2VWPtLjX48NwC1qhJf/+bjJkLEpH+B+2fElvSyd7t8vtb0nlDW7tsDkf3fmBktcxQeZZvNijgTEPt3VJfNU2cfS1+6tjijmBRw7e9uDEZizEmTUJ6Nt7ysFvqoDYme1dBCTyZKJ2yS70vCi9qJRToZZwWvZJ+vNYjVCDZ62fkPLDbmFIMvCvXEMONB8ZboFkM0YRfy2cT1btGtLiBWVNSnSEQLDHx3cA242ciKf2adRo3JG5JJUVI/WeqoRmTWu32txET6Qmsdx9Kn/G4ZJsbaIrgC1+cL5TIAnt38FXJAQ==",
+      "fingerprint": "396e39856e95f39fd4a61913a602dedbd404170e57331977162350ad66ef6ba4",
+      "signed_at": "2026-12-28T12:42:29Z"
+    }
+  ]
 }

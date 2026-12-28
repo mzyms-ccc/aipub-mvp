@@ -22,8 +22,17 @@ from .manifest import (
     write_json,
 )
 from .serve import register_identity, run_server
+from .sign import derive_public_key, keygen, sign_manifest, verify_manifest
 
 DEFAULT_PUBLISHER = "local"
+
+
+def _write_manifest(root: Path, manifest: dict,
+                    keep_signatures: bool = False) -> None:
+    """写回清单；任何非 sign 的内容变更都使旧签名失效，避免残留假签名。"""
+    if not keep_signatures and manifest.pop("signatures", None):
+        print("提示: 清单内容已变更，旧非对称签名失效，请用 aipub sign 重新签署")
+    write_json(root / "aipub.json", manifest)
 
 
 def _read_lock(root: Path) -> list:
@@ -58,7 +67,7 @@ def cmd_init(args) -> int:
         "generated": [],
         "cited_as": "",
     }
-    write_json(root / "aipub.json", manifest)
+    _write_manifest(root, manifest)
     write_json(root / "aipub.lock", [])
     print(f"已初始化: {root}")
     print("下一步: 编辑 aipub.json（作者 human 必填）→ aipub publish " + str(root))
@@ -113,7 +122,7 @@ def cmd_publish(args) -> int:
         )
     manifest["status"] = "published"
     manifest["cited_as"] = citation(manifest)
-    write_json(root / "aipub.json", manifest)
+    _write_manifest(root, manifest)
     cert_path = root / "CERTIFICATE.md"
     cert_path.write_text(_render_certificate(manifest), encoding="utf-8")
     print(f"已出版: {manifest['id']} v{manifest['version']}")
@@ -146,16 +155,70 @@ def cmd_verify(args) -> int:
             problems.append("status=published 但溯源锁为空")
         if manifest.get("cited_as") != citation(manifest):
             problems.append("cited_as 与当前清单不一致（版本已变化）")
+    trusted = None
+    if getattr(args, "trusted_key", None):
+        trusted = Path(args.trusted_key).read_text(encoding="utf-8")
+    sig_problems = verify_manifest(manifest, trusted)
     print(
         f"校验 {manifest.get('id', '?')} v{manifest.get('version', '?')}"
         f" [{manifest.get('status', '?')}]"
     )
+    sigs = manifest.get("signatures") or []
+    if sigs:
+        print(f"非对称签名: {len(sigs)} 条" +
+              ("（全部有效）" if not sig_problems else "（存在无效签名）"))
+    else:
+        print("非对称签名: 无（仅本地清单/注册表级信任链，建议 keygen + sign）")
+    problems.extend(sig_problems)
     if problems:
         print("发现问题:")
         for p in problems:
             print(f"  - {p}")
         return 1
     print("全部通过")
+    return 0
+
+
+def cmd_keygen(args) -> int:
+    """生成出版方 RSA 密钥对（本地保存，私钥绝不外传）。"""
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    priv_path, pub_path = out / "aipub-private.pem", out / "aipub-public.pem"
+    if priv_path.exists() and not args.force:
+        print(f"错误: {priv_path} 已存在（--force 覆盖）")
+        return 1
+    priv_pem, pub_pem = keygen(args.bits)
+    priv_path.write_text(priv_pem, encoding="utf-8")
+    pub_path.write_text(pub_pem, encoding="utf-8")
+    try:
+        import os
+        os.chmod(priv_path, 0o600)
+    except OSError:
+        pass
+    print(f"已生成 RSA-{args.bits} 密钥对:")
+    print(f"  私钥（保密）: {priv_path}")
+    print(f"  公钥（公开）: {pub_path}")
+    return 0
+
+
+def cmd_sign(args) -> int:
+    """用出版方私钥给出版物清单签名。"""
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        print("清单校验失败，无法签名:", "; ".join(problems))
+        return 1
+    priv_pem = Path(args.key).read_text(encoding="utf-8")
+    entry = sign_manifest(manifest, priv_pem, args.signer)
+    sigs = [s for s in (manifest.get("signatures") or [])
+            if not (s.get("public_key", "").strip() == entry["public_key"].strip()
+                    and s.get("signer") == args.signer)]
+    sigs.append(entry)
+    manifest["signatures"] = sigs
+    _write_manifest(root, manifest, keep_signatures=True)
+    print(f"已签名: {manifest['id']} v{manifest['version']}  签署人 {args.signer}")
+    print(f"  指纹: {entry['fingerprint']}")
     return 0
 
 
@@ -213,7 +276,7 @@ def cmd_certify(args) -> int:
             "note": args.note or "",
         }
     )
-    write_json(root / "aipub.json", manifest)
+    _write_manifest(root, manifest)
     print(f"已认证: {args.model}（身份 {args.identity}）→ {manifest['id']}")
     return 0
 
@@ -246,7 +309,7 @@ def cmd_call(args) -> int:
         return 0
     called.append(args.identity)
     manifest["power"] = int(manifest.get("power", 0)) + 1
-    write_json(root / "aipub.json", manifest)
+    _write_manifest(root, manifest)
     print(f"{args.model}（{args.identity}）调用成功，实力值 → {manifest['power']}")
     return 0
 
@@ -338,7 +401,7 @@ def cmd_review(args) -> int:
         outcome = "通过审校 → reviewed"
     else:
         outcome = "驳回 → 留在 draft 待修改"
-    write_json(root / "aipub.json", manifest)
+    _write_manifest(root, manifest)
     print(f"审校记录: {args.editor} {outcome}")
     return 0
 
@@ -609,9 +672,22 @@ def main(argv=None) -> int:
     p_cite.add_argument("--json", action="store_true", help="输出 CSL-JSON")
     p_cite.set_defaults(func=cmd_cite)
 
-    p_ver = sub.add_parser("verify", help="校验出版物完整性")
+    p_ver = sub.add_parser("verify", help="校验出版物完整性（含非对称签名）")
     p_ver.add_argument("path", nargs="?", default=".")
+    p_ver.add_argument("--trusted-key", help="只接受该公钥 PEM 的签名（信任锚）")
     p_ver.set_defaults(func=cmd_verify)
+
+    p_key = sub.add_parser("keygen", help="生成出版方 RSA 密钥对")
+    p_key.add_argument("--out", default=".", help="密钥输出目录（默认当前目录）")
+    p_key.add_argument("--bits", type=int, default=2048, help="RSA 位数（默认 2048）")
+    p_key.add_argument("--force", action="store_true", help="覆盖已有密钥")
+    p_key.set_defaults(func=cmd_keygen)
+
+    p_sign = sub.add_parser("sign", help="用私钥给清单签名（防篡改与归属证明）")
+    p_sign.add_argument("path", nargs="?", default=".")
+    p_sign.add_argument("--key", required=True, help="私钥 PEM 路径")
+    p_sign.add_argument("--signer", required=True, help="签署人（真人/出版方）")
+    p_sign.set_defaults(func=cmd_sign)
 
     p_idx = sub.add_parser("index", help="列出目录下所有出版物")
     p_idx.add_argument("path", nargs="?", default=".")

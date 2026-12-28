@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
 import re
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,6 +25,39 @@ IDENTITY_HDR = "X-AIPub-Identity"
 MAX_CONTENT_CHARS = 8000        # 单次查询返回上限，保证「调用局部而非全文」
 MAX_SEARCH_MATCHES = 50
 _LOCK = threading.Lock()        # 保护并发调用时的清单读写
+
+
+class RateLimiter:
+    """按 (model, identity) 的令牌桶限流：防止单身份高频刷取内容。
+
+    容量与回填速率可由环境变量 AIPUB_RATE_CAPACITY / AIPUB_RATE_REFILL 调整。
+    """
+    def __init__(self, capacity: float = 60, refill_per_sec: float = 1.0):
+        self.capacity = float(capacity)
+        self.refill = float(refill_per_sec)
+        self.buckets: dict[tuple[str, str], tuple[float, float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: tuple[str, str], now: float | None = None) -> tuple[bool, float]:
+        """返回 (放行, 距下一可用令牌秒数)。"""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            tokens, last = self.buckets.get(key, (self.capacity, now))
+            tokens = min(self.capacity, tokens + (now - last) * self.refill)
+            if tokens >= 1.0:
+                self.buckets[key] = (tokens - 1.0, now)
+                return True, 0.0
+            self.buckets[key] = (tokens, now)
+            return False, max(0.0, (1.0 - tokens) / self.refill)
+
+
+def _env_limiter() -> RateLimiter:
+    try:
+        cap = float(os.environ.get("AIPUB_RATE_CAPACITY", "60"))
+        refill = float(os.environ.get("AIPUB_RATE_REFILL", "1.0"))
+    except ValueError:
+        cap, refill = 60.0, 1.0
+    return RateLimiter(max(1.0, cap), max(0.01, refill))
 
 
 def _ascii_safe(s: str) -> bool:
@@ -161,11 +197,14 @@ class AgentHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # 静默访问日志
         pass
 
-    def _send(self, code: int, payload: dict) -> None:
+    def _send(self, code: int, payload: dict,
+              headers: dict[str, str] | None = None) -> None:
         body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, str(v))
         self.end_headers()
         self.wfile.write(body)
 
@@ -216,6 +255,18 @@ class AgentHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+
+        limiter: RateLimiter | None = getattr(self.server, "rate_limiter", None)
+        if limiter is not None:
+            allowed, retry = limiter.allow((model, identity))
+            if not allowed:
+                self._send(
+                    429,
+                    {"error": f"请求过于频繁，请 {retry:.1f} 秒后重试",
+                     "retry_after": round(retry, 1)},
+                    {"Retry-After": str(max(1, math.ceil(retry)))},
+                )
+                return
 
         ok, msg, power = record_call(root, model, identity, self.server.workspace)
         if not ok:
@@ -278,8 +329,11 @@ def run_server(root: Path, workspace: Path, port: int) -> None:
     server = ThreadingHTTPServer(("127.0.0.1", port), AgentHandler)
     server.root = root
     server.workspace = workspace
+    server.rate_limiter = _env_limiter()
     print(f"AIPub agent 服务: http://127.0.0.1:{port}  ← 出版物 {root.name}")
     print("查询接口: /content?pages=N-M&limit=  /search?q=关键词   （须携带身份头）")
+    print(f"限流: 每身份容量 {server.rate_limiter.capacity:.0f}，"
+          f"回填 {server.rate_limiter.refill:g}/秒（超限 429 + Retry-After）")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

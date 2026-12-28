@@ -33,7 +33,9 @@ python -m aipub index .
 | `init <名称> [--publisher X]` | 初始化出版物骨架（aipub.json + aipub.lock + content/） |
 | `publish [目录] [--model M] [--minor/--major]` | 出版当前版本：校验 → 溯源入锁 → 版本 bump → 编号盖章 → 生成引用串 |
 | `cite [目录] [--json]` | 输出标准引用串或 CSL-JSON |
-| `verify [目录]` | 完整性校验（字段 / id 一致性 / 溯源锁 / 引用串） |
+| `verify [目录] [--trusted-key PUB.pem]` | 完整性校验（字段 / id 一致性 / 溯源锁 / 引用串 / 非对称签名） |
+| `keygen [--out 目录] [--bits 2048]` | 生成出版方 RSA 密钥对（私钥保密、公钥公开） |
+| `sign [目录] --key PRIV.pem --signer 姓名` | 用私钥给清单签名（防篡改与归属证明） |
 | `index [目录]` | 列出目录下所有出版物 |
 | `certify [目录] --model M --identity I` | 给模型身份签发访问认证（出版方动作） |
 | `review [目录] --editor E [--note N] [--reject]` | 真人审校（approved→reviewed / rejected→留 draft） |
@@ -41,7 +43,7 @@ python -m aipub index .
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
 | `certificate [目录]` | 出版证书（交付著作人的出版凭证，publish 自动生成） |
-| `cert3d [目录]` | 3D 出版证书（六面 glTF/GLB + 等轴测 PNG，矢量数学符号 + 内容驱动图案，AI 可读底层） |
+| `cert3d [目录]` | 3D 出版证书（六面 glTF/GLB + 等轴测 PNG，真实数学字体字形 + 内容驱动图案，AI 可读底层） |
 | `call [目录] --model M --identity I` | 模型调用出版物（须先认证；每身份首次调用计 1 实力值） |
 | `rank [目录]` | 按实力值排名列出出版物 |
 | `register-identity --model M --owner O [--alias A]` | 登记模型身份与 ASCII 别名到注册表（身份识别） |
@@ -50,6 +52,13 @@ python -m aipub index .
 **agent 模式接口**：`/content?pages=10-15&limit=8000`（局部取用，单次上限 8000 字符）、
 `/search?q=`（检索）、`/download`（**永久 403**——AI 世界不提供下载通道）。
 二进制原件永不进入 AI 世界，只有文本层可被查询。
+按 `(model, identity)` 令牌桶限流（默认容量 60、回填 1/秒，超限 429 + `Retry-After`；
+可用 `AIPUB_RATE_CAPACITY` / `AIPUB_RATE_REFILL` 调整）。
+
+**非对称签名**：`aipub keygen` → `aipub sign [目录] --key aipub-private.pem --signer 姓名`
+→ `aipub verify [目录] --trusted-key aipub-public.pem`。
+签名覆盖出版事实字段（排除运行态 `power`/`called_by`），任何清单内容变更都会使旧签名失效；
+纯标准库 RSA-2048 + SHA-256（PKCS#1 v1.5），零第三方依赖。
 
 **3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（拖动旋转、滚轮缩放、切换证书）。
 

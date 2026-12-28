@@ -29,7 +29,7 @@
       ]
     }
   ],
-  "cited_as": "马帅章之蓉 & 小w (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://mzyms-ccc/sea-fish-atlas",
+  "cited_as": "马帅 & 章之蓉 (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://mzyms-ccc/sea-fish-atlas",
   "abstract": "十二章全彩图鉴 · 862 种海水观赏鱼。覆盖雀鲷、蝶鱼、隆头鱼、盖刺鱼、刺尾鱼、虾虎、鮨科等十二大类，附学名名录。",
   "keywords": [
     "海水鱼",
@@ -73,5 +73,14 @@
       "decision": "approved"
     }
   ],
-  "submitter": "小w"
+  "submitter": "小w",
+  "signatures": [
+    {
+      "signer": "马帅",
+      "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
+      "signature": "YuOtCJkIhKfMD47c4Tilx8fNDE9SmZEjbmY4d+xvr4ji4qZHy/lUiYJGqMghrK7ApJ272ilTw9KnaPEmQL1cssxgC8n5dwqTPIQS2lT0+ou7Z4YOpgwvtcOEpwl9U9NeSDZ0gQRBY+w3bXC4avCFMRGHbXnAs5Qh5VwIxlK2GFQ9he3QlaSEIObDbXvO/Svah0zWqP2l7OeYZFfStQC9FcOUjHb68StH6kqECxv2INiX8tFCDgIxowRClQmbf3eaqRAQ3ll2UYBg7hfykQMiRjkgr25vyHCVUG/tuo5VnZlauWfJK/6n7PRB4rsXyQc+PXj/Vmca7uOG/c12RwqrEA==",
+      "fingerprint": "0bfc70ad9ae708608302f6ac04ff9608d2fef9fcac727c7b05d7b4be8b190257",
+      "signed_at": "2026-12-28T12:42:29Z"
+    }
+  ]
 }

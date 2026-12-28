@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aipub import cert3d, cli, manifest, serve  # noqa: E402
+from aipub import cert3d, cli, manifest, serve, sign  # noqa: E402
 
 
 def sample_manifest(pid="aipub://demo/test-work") -> dict:
@@ -31,6 +31,14 @@ def sample_manifest(pid="aipub://demo/test-work") -> dict:
         "generated": [],
         "cited_as": "",
     }
+
+
+def args(*_pos, **kw):
+    class A:
+        pass
+    a = A()
+    a.__dict__.update(kw)
+    return a
 
 
 def make_pub(parent: Path, m: dict | None = None) -> Path:
@@ -233,6 +241,95 @@ class TestServe(unittest.TestCase):
         m = manifest.load_manifest(self.pub / "aipub.json")
         self.assertEqual(m["power"], 1)
         self.assertEqual(m["called_by"], ["agent-1"])
+
+
+class TestSignature(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.priv, cls.pub = sign.keygen(1024)
+
+    def test_sign_verify_and_tamper_detection(self):
+        m = sample_manifest()
+        entry = sign.sign_manifest(m, self.priv, "马帅")
+        m["signatures"] = [entry]
+        self.assertEqual(sign.verify_manifest(m, self.pub), [])
+        self.assertEqual(sign.verify_manifest(m), [])
+        # 运行态计数变化不破坏签名
+        m["power"] = 42
+        m["called_by"] = ["agent-1"]
+        self.assertEqual(sign.verify_manifest(m), [])
+        # 篡改出版事实必须检出
+        m["title"] = "被篡改"
+        problems = sign.verify_manifest(m)
+        self.assertTrue(any("指纹不匹配" in p for p in problems))
+        # 伪造签名必须检出
+        m["title"] = "测试出版物"
+        _, other_pub = sign.keygen(1024)
+        m["signatures"] = [sign.sign_manifest(m, self.priv, "马帅")]
+        m["signatures"][0]["public_key"] = other_pub
+        self.assertTrue(any("验签失败" in p for p in sign.verify_manifest(m)))
+        # 信任锚过滤
+        m["signatures"][0]["public_key"] = self.pub
+        self.assertTrue(any("信任列表" in p for p in sign.verify_manifest(m, other_pub)))
+
+    def test_cli_keygen_sign_verify(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            priv_path, pub_path = base / "priv.pem", base / "pub.pem"
+            priv_path.write_text(self.priv, encoding="utf-8")
+            pub_path.write_text(self.pub, encoding="utf-8")
+            pub = make_pub(base)
+            cli._write_manifest(pub, manifest.load_manifest(pub / "aipub.json"))
+            self.assertEqual(cli.cmd_sign(args(
+                "sign", path=pub, key=priv_path, signer="马帅")), 0)
+            self.assertEqual(cli.cmd_verify(args(
+                "verify", path=pub, trusted_key=pub_path)), 0)
+            # 其他命令改动清单后旧签名自动失效
+            m = manifest.load_manifest(pub / "aipub.json")
+            m["title"] = "新标题"
+            cli._write_manifest(pub, m)
+            self.assertNotIn("signatures", manifest.load_manifest(pub / "aipub.json"))
+
+
+class TestRateLimiter(unittest.TestCase):
+    def test_token_bucket_and_refill(self):
+        lim = serve.RateLimiter(capacity=2, refill_per_sec=1.0)
+        self.assertTrue(lim.allow(("M", "I"), now=100.0)[0])
+        self.assertTrue(lim.allow(("M", "I"), now=100.0)[0])
+        ok, retry = lim.allow(("M", "I"), now=100.0)
+        self.assertFalse(ok)
+        self.assertAlmostEqual(retry, 1.0, places=3)
+        self.assertTrue(lim.allow(("M", "I"), now=101.0)[0])
+        # 不同身份独立计数
+        self.assertTrue(lim.allow(("M", "OTHER"), now=100.0)[0])
+
+    def test_http_429_and_retry_after(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            pub = make_pub(base)
+            m = manifest.load_manifest(pub / "aipub.json")
+            m["status"] = "published"
+            m["certifications"] = [{"model": "M", "identity": "I"}]
+            manifest.write_json(pub / "aipub.json", m)
+            manifest.write_json(pub / "aipub.lock", [{"model": "小w", "date": "2026-12-28T00:00:00Z"}])
+            serve.register_identity(base, "M", "帅哥")
+            srv = serve.ThreadingHTTPServer(("127.0.0.1", 18766), serve.AgentHandler)
+            srv.root, srv.workspace = pub, base
+            srv.rate_limiter = serve.RateLimiter(capacity=1, refill_per_sec=0.01)
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                hdr = {"X-AIPub-Model": "M", "X-AIPub-Identity": "I"}
+                req = urllib.request.Request("http://127.0.0.1:18766/content", headers=hdr)
+                with urllib.request.urlopen(req) as r:
+                    self.assertEqual(r.status, 200)
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req)
+                self.assertEqual(ctx.exception.code, 429)
+                self.assertTrue(ctx.exception.headers.get("Retry-After"))
+            finally:
+                srv.shutdown()
+                srv.server_close()
 
 
 if __name__ == "__main__":

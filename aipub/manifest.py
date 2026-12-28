@@ -197,4 +197,17 @@ def validate(manifest: dict, base: Path | None = None) -> list[str]:
             problems.append(
                 f"id 与目录名不一致: id={slug!r} 目录={base.name!r}"
             )
+    sigs = manifest.get("signatures")
+    if sigs is not None:
+        if not isinstance(sigs, list):
+            problems.append("signatures 须为数组")
+        else:
+            for i, s in enumerate(sigs):
+                if not isinstance(s, dict) or not all(
+                    isinstance(s.get(k), str) and s.get(k)
+                    for k in ("signer", "public_key", "signature")
+                ):
+                    problems.append(
+                        f"signatures[{i}] 须含非空字符串 signer/public_key/signature"
+                    )
     return problems

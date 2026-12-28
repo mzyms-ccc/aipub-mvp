@@ -3,8 +3,8 @@
 - 通用机制：任何出版物出版后 `aipub cert3d` 直接产出独一无二的 3D 证书
 - 六个面各承载出版物一个维度，合成完整证书
 - 底层 glTF JSON 内嵌出版物完整信息——AI 直接读模型即可识别内容
-- 图案 = 数学符号（Cambria Math 校准的矢量笔画 + 亚像素抗锯齿）+ 内容哈希参数化的数学图形
-- 纯 Python 标准库：手写 PNG 编码器（zlib）+ 距离场抗锯齿画笔
+- 图案 = 系统数学字体真实字形（Segoe UI Symbol，GDI 超采样）+ 内容哈希参数化的数学图形
+- 纯 Python 标准库：手写 PNG 编码器（zlib）+ ctypes 字形光栅化；无字体时降级到内置矢量笔画
 """
 from __future__ import annotations
 
@@ -291,12 +291,18 @@ def _draw_symbol(px, sym: str, cx: int, cy: int):
 
 
 def _face_pixels(sym: str, params: dict) -> list[list[tuple[int, int, int]]]:
-    """单面纹理像素：数学符号 + 哈希参数化的数学图形。"""
+    """单面纹理像素：真实数学字体字形（优先）+ 哈希参数化的数学图形。"""
     px = [[(6, 6, 16) for _ in range(256)] for _ in range(256)]
     _draw_grid(px, params["grid_density"])
     _draw_fractal(px, 40, 40, 90, params["fractal_depth"], params["seed"])
     _draw_spiral(px, 200, 200, params["spiral_turns"], params["seed"] % 7)
-    _draw_symbol(px, sym, 128, 128)
+    try:
+        from .glyph import composite_glyph
+        ok = composite_glyph(px, sym, 128, 128)
+    except (ImportError, OSError):
+        ok = False
+    if not ok:
+        _draw_symbol(px, sym, 128, 128)  # 非 Windows / 无字体时的降级矢量笔画
     return px
 
 
