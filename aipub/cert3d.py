@@ -3,19 +3,20 @@
 - 通用机制：任何出版物出版后 `aipub cert3d` 直接产出独一无二的 3D 证书
 - 六个面各承载出版物一个维度，合成完整证书
 - 底层 glTF JSON 内嵌出版物完整信息——AI 直接读模型即可识别内容
-- 图案 = 数学符号（点阵字体）+ 内容哈希参数化的数学图形（分形/螺旋/网格）
-- 纯 Python 标准库：手写 PNG 编码器（zlib）+ 8x8 点阵数学字体
+- 图案 = 数学符号（Cambria Math 校准的矢量笔画 + 亚像素抗锯齿）+ 内容哈希参数化的数学图形
+- 纯 Python 标准库：手写 PNG 编码器（zlib）+ 距离场抗锯齿画笔
 """
 from __future__ import annotations
 
 import base64
 import hashlib
 import json
+import math
 import struct
 import zlib
 from pathlib import Path
 
-# ── 8x8 点阵数学字体（每符号 8 字节，bit7..bit0 = 行0..行7）──
+# ── 符号键名（保留兼容）；实际字形由 _draw_symbol 的矢量笔画绘制 ──
 SYMBOLS = {
     "integral":  [0b00010000, 0b00010000, 0b00010000, 0b00011110, 0b00010000, 0b00010000, 0b00010000, 0b00010000],
     "sigma":     [0b00000000, 0b00011100, 0b00100010, 0b01000001, 0b10000001, 0b11111110, 0b00000000, 0b00000000],
@@ -116,176 +117,177 @@ def _draw_grid(px, density):
         px[k][247] = (0, 170, 220)
 
 
-def _stroke_circle(px, cx, cy, r: int, width: int = 2, gap: float = 0.0):
-    """圆弧（参数方程 + 粗细，gap=弧度缺口，用于 ∈ 等开口符号）。"""
-    import math
-    if gap <= 0:
-        a0, a1 = 0.0, 2 * math.pi
-    else:
-        a0, a1 = gap / 2, 2 * math.pi - gap / 2
-    pts = max(48, int(r * 10))
-    for i in range(pts + 1):
-        t = a0 + (a1 - a0) * i / pts
-        x, y = cx + r * math.cos(t), cy + r * math.sin(t)
-        for dx in range(width):
-            for dy in range(width):
-                xx, yy = int(round(x)) + dx - width // 2, int(round(y)) + dy - width // 2
-                if 0 <= xx < 256 and 0 <= yy < 256:
-                    px[yy][xx] = (255, 220, 100)
-    return True
+class _Ink:
+    """亚像素距离场抗锯齿画笔：圆帽笔刷沿曲线密集采样，纯标准库零依赖。
+
+    旧版用 2x2 硬方块 Bresenham 刷点，斜线/圆弧必然呈像素台阶；
+    这里每个采样点按到笔画中心线的距离给出 0..1 平滑覆盖度并取 max，
+    再与背景 alpha 混合，得到连续流畅的矢量线条。
+    """
+    def __init__(self, size: int, radius: float = 1.55):
+        self.size = size
+        self.r = radius
+        self.cov: dict[int, float] = {}
+
+    def dab(self, x: float, y: float) -> None:
+        r = self.r
+        rr = r + 0.55
+        x0, x1 = max(0, int(x - rr)), min(self.size - 1, int(x + rr))
+        y0, y1 = max(0, int(y - rr)), min(self.size - 1, int(y + rr))
+        for yy in range(y0, y1 + 1):
+            dy = yy + 0.5 - y
+            dy2 = dy * dy
+            base = yy * self.size
+            for xx in range(x0, x1 + 1):
+                dx = xx + 0.5 - x
+                d2 = dx * dx + dy2
+                if d2 < rr * rr:
+                    a = min(1.0, rr - math.sqrt(d2))
+                    k = base + xx
+                    if a > self.cov.get(k, 0.0):
+                        self.cov[k] = a
+
+    def stroke(self, points, radius: float | None = None) -> "_Ink":
+        import math as _m
+        if radius is not None:
+            self.r = radius
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            dist = _m.hypot(x1 - x0, y1 - y0)
+            steps = max(1, int(dist / 0.3))
+            for i in range(steps + 1):
+                t = i / steps
+                self.dab(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+        return self
+
+    def composite(self, px, color: tuple[int, int, int] = (255, 220, 100)) -> None:
+        cr, cg, cb = color
+        for k, a in self.cov.items():
+            y, x = divmod(k, self.size)
+            bg = px[y][x]
+            px[y][x] = (
+                int(bg[0] + (cr - bg[0]) * a),
+                int(bg[1] + (cg - bg[1]) * a),
+                int(bg[2] + (cb - bg[2]) * a),
+            )
+
+
+def _arc(cx: float, cy: float, r: float, a0: float = 0.0,
+         a1: float = 2 * math.pi, n: int = 128) -> list[tuple[float, float]]:
+    """圆弧点列（参数方程）。"""
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / n),
+             cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+
+
+def _bezier(p0, p1, p2, p3, n: int = 32) -> list[tuple[float, float]]:
+    """三次贝塞尔曲线点列。"""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        out.append((
+            u**3 * p0[0] + 3 * u*u*t * p1[0] + 3 * u*t*t * p2[0] + t**3 * p3[0],
+            u**3 * p0[1] + 3 * u*u*t * p1[1] + 3 * u*t*t * p2[1] + t**3 * p3[1],
+        ))
+    return out
+
+
+def _integral_curve(cx: float, cy: float, h: float = 38) -> list[tuple[float, float]]:
+    """标准积分号 ∫ 的连续 S 笔画：上端向右钩、中部近竖直、下端向左钩。"""
+    return (
+        _bezier((cx + 16, cy - h), (cx + 4, cy - h), (cx - 8, cy - h + 4), (cx - 8, cy - h + 15))
+        + _bezier((cx - 8, cy - h + 15), (cx - 5, cy - 10), (cx - 5, cy + 10), (cx - 2, cy + h - 15))[1:]
+        + _bezier((cx - 2, cy + h - 15), (cx - 2, cy + h - 4), (cx - 6, cy + h), (cx - 16, cy + h))[1:]
+    )
 
 
 def _stroke_line(px, x0, y0, x1, y1, width: int = 2,
                  color: tuple[int, int, int] = (255, 220, 100),
                  bounds: int = 256):
-    """Bresenham 粗直线。"""
-    dx, dy = abs(x1 - x0), abs(y1 - y0)
-    sx = 1 if x0 < x1 else -1
-    sy = 1 if y0 < y1 else -1
-    err = dx - dy
-    x, y = x0, y0
-    while True:
-        for ox in range(width):
-            for oy in range(width):
-                xx, yy = x + ox - width // 2, y + oy - width // 2
-                if 0 <= xx < bounds and 0 <= yy < bounds:
-                    px[yy][xx] = color
-        if x == x1 and y == y1:
-            break
-        e2 = 2 * err
-        if e2 > -dy:
-            err -= dy
-            x += sx
-        if e2 < dx:
-            err += dx
-            y += sy
+    """兼容接口：平滑抗锯齿直线（供等轴测棱线等调用）。"""
+    ink = _Ink(bounds, radius=max(0.55, width / 2))
+    ink.stroke([(x0, y0), (x1, y1)])
+    ink.composite(px, color)
     return True
-
-
-def _stroke_polyline(px, points, width: int = 2,
-                     color: tuple[int, int, int] = (255, 220, 100),
-                     bounds: int = 256):
-    """按点列绘制连续折线（分段 Bresenham）。"""
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        _stroke_line(px, int(round(x0)), int(round(y0)),
-                     int(round(x1)), int(round(y1)), width, color, bounds)
-    return True
-
-
-def _stroke_lemniscate(px, cx, cy, r: int, width: int = 2):
-    """完整伯努利双纽线（∞：水平双瓣 + 中心交叉，参数 t=0..2π）。"""
-    import math
-    pts = 200
-    prev = None
-    for i in range(pts + 1):
-        t = 2 * math.pi * i / pts
-        denom = 1 + math.sin(t) ** 2
-        x = cx + r * math.cos(t) / denom
-        y = cy + 1.45 * r * math.sin(t) * math.cos(t) / denom
-        if prev:
-            _stroke_line(px, int(round(prev[0])), int(round(prev[1])),
-                         int(round(x)), int(round(y)), width)
-        prev = (x, y)
-    return True
-
-
-def _stroke_wave(px, cx, cy, amp: float = 5.0, width: int = 2):
-    """正弦波（≈ 的单条波浪）。"""
-    import math
-    pts = []
-    for i in range(49):
-        x = cx - 24 + 48 * i / 48
-        y = cy + amp * math.sin(2 * math.pi * (x - cx) / 24)
-        pts.append((x, y))
-    return _stroke_polyline(px, pts, width)
-
-
-def _integral_spine(px, cx, cy, h: float = 34, amp: float = 14, width: int = 2):
-    """积分号 ∫ 的拉长 S 形主笔画（上左凸、下右凸，两端接钩）。"""
-    import math
-    pts = []
-    for i in range(65):
-        t = -1 + 2 * i / 64
-        pts.append((cx + amp * math.sin(math.pi * t), cy + h * t))
-    return _stroke_polyline(px, pts, width)
 
 
 def _draw_symbol(px, sym: str, cx: int, cy: int):
-    """矢量笔画数学符号（严格按数学字形绘制，替代早期点阵与近似笔画）。"""
+    """标准数学字形（按 Cambria Math 校准）+ 亚像素抗锯齿矢量笔画。"""
+    ink = _Ink(256, radius=1.75)
+    # 统一放大比例，让符号在证书面上呈现徽章级视觉权重
+    def trace(points, radius=None):
+        return ink.stroke(
+            [(cx + (x - cx) * 1.28, cy + (y - cy) * 1.28) for x, y in points],
+            radius,
+        )
     G = {
-        # ∫ integral：拉长 S 形主笔画 + 上右钩 + 下左钩
-        "integral": lambda: (
-            _integral_spine(px, cx, cy)
-            and _stroke_line(px, cx, cy - 34, cx + 12, cy - 34)
-            and _stroke_line(px, cx, cy + 34, cx - 12, cy + 34)
-        ),
-        # ∑ sigma：顶横 + 中间朝右尖折（棱角化 S）+ 底横
-        "sigma": lambda: _stroke_polyline(px, [
+        # ∫ integral：连续 S 主笔画 + 上右钩 + 下左钩
+        "integral": lambda: trace(_integral_curve(cx, cy)),
+        # ∑ sigma：顶横 + 棱角化 S 折线 + 底横
+        "sigma": lambda: trace([
             (cx + 26, cy - 26), (cx - 26, cy - 26),
             (cx + 3, cy), (cx - 26, cy + 26), (cx + 26, cy + 26),
         ]),
-        # ∞ infinity：完整双纽线（不是单条波浪，也不是两个分离圆）
-        "infinity": lambda: _stroke_lemniscate(px, cx, cy, 32),
+        # ∞ infinity：完整伯努利双纽线（水平双瓣 + 中心交叉）
+        "infinity": lambda: trace([
+            (cx + 32 * math.cos(t) / (1 + math.sin(t) ** 2),
+             cy + 46 * math.sin(t) * math.cos(t) / (1 + math.sin(t) ** 2))
+            for t in (2 * math.pi * i / 240 for i in range(241))
+        ]),
         # ∂ partial：手写体 6 形（闭合圆 + 顶部伸出弧）
         "partial": lambda: (
-            _stroke_circle(px, cx, cy + 8, 15)
-            and _stroke_polyline(px, [
-                (cx + 14, cy), (cx + 17, cy - 12), (cx + 21, cy - 26),
-            ])
+            trace(_arc(cx, cy + 8, 15))
+            and trace(_bezier((cx + 13, cy + 1), (cx + 21, cy - 10),
+                              (cx + 22, cy - 20), (cx + 16, cy - 28)))
         ),
         # ∇ nabla：倒三角（顶边水平，尖朝下）
-        "nabla": lambda: _stroke_polyline(px, [
+        "nabla": lambda: trace([
             (cx - 24, cy - 20), (cx + 24, cy - 20),
             (cx, cy + 26), (cx - 24, cy - 20),
         ]),
         # ⊗ tensor：完整圆 + 圆内交叉
         "tensor": lambda: (
-            _stroke_circle(px, cx, cy, 19)
-            and _stroke_line(px, cx - 14, cy - 14, cx + 14, cy + 14)
-            and _stroke_line(px, cx - 14, cy + 14, cx + 14, cy - 14)
+            trace(_arc(cx, cy, 19))
+            and trace([(cx - 13, cy - 13), (cx + 13, cy + 13)])
+            and trace([(cx - 13, cy + 13), (cx + 13, cy - 13)])
         ),
-        # ∮ contour：闭合路径积分号 = ∫ 的上下钩 + 腰部完整圆
+        # ∮ contour：闭合路径积分号 = ∫ 主干贯穿腰部圆环（上右钩、下左钩）
         "contour": lambda: (
-            _stroke_circle(px, cx, cy, 16)
-            and _stroke_polyline(px, [
-                (cx + 14, cy - 34), (cx + 3, cy - 34),
-                (cx - 8, cy - 30), (cx - 12, cy - 24), (cx - 12, cy - 16),
-            ])
-            and _stroke_polyline(px, [
-                (cx + 12, cy + 16), (cx + 12, cy + 24),
-                (cx + 8, cy + 30), (cx - 3, cy + 34), (cx - 14, cy + 34),
-            ])
+            trace(_integral_curve(cx, cy, 40))
+            and trace(_arc(cx - 3, cy, 16))
         ),
         # π pi：顶横 + 两腿
         "pi": lambda: (
-            _stroke_line(px, cx - 18, cy - 18, cx + 18, cy - 18)
-            and _stroke_line(px, cx - 12, cy - 18, cx - 12, cy + 22)
-            and _stroke_line(px, cx + 12, cy - 18, cx + 12, cy + 22)
+            trace([(cx - 18, cy - 18), (cx + 18, cy - 18)])
+            and trace([(cx - 12, cy - 18), (cx - 12, cy + 22)])
+            and trace([(cx + 12, cy - 18), (cx + 12, cy + 22)])
         ),
         # ≈ approx：双正弦波浪
         "approx": lambda: (
-            _stroke_wave(px, cx, cy - 9)
-            and _stroke_wave(px, cx, cy + 9)
+            trace([(cx - 24 + 48 * i / 48, cy - 9 + 5 * math.sin(2 * math.pi * i / 24))
+                   for i in range(49)])
+            and trace([(cx - 24 + 48 * i / 48, cy + 9 + 5 * math.sin(2 * math.pi * i / 24))
+                       for i in range(49)])
         ),
         # ≠ notequal：两条平行横线 + 一条斜杠
         "notequal": lambda: (
-            _stroke_line(px, cx - 22, cy - 14, cx + 22, cy - 14)
-            and _stroke_line(px, cx - 22, cy + 14, cx + 22, cy + 14)
-            and _stroke_line(px, cx + 14, cy - 24, cx - 14, cy + 24)
+            trace([(cx - 22, cy - 14), (cx + 22, cy - 14)])
+            and trace([(cx - 22, cy + 14), (cx + 22, cy + 14)])
+            and trace([(cx + 14, cy - 24), (cx - 14, cy + 24)])
         ),
         # ∈ element：右侧开口的 C 形 + 向右伸出的中横线
         "element": lambda: (
-            _stroke_circle(px, cx - 2, cy, 18, gap=1.1)
-            and _stroke_line(px, cx - 6, cy, cx + 24, cy)
+            trace(_arc(cx - 2, cy, 18, 0.55, 2 * math.pi - 0.55))
+            and trace([(cx - 6, cy), (cx + 24, cy)])
         ),
         # ⊕ oplus：圆 + 十字
         "oplus": lambda: (
-            _stroke_circle(px, cx, cy, 18)
-            and _stroke_line(px, cx - 10, cy, cx + 10, cy)
-            and _stroke_line(px, cx, cy - 10, cx, cy + 10)
+            trace(_arc(cx, cy, 18))
+            and trace([(cx - 10, cy), (cx + 10, cy)])
+            and trace([(cx, cy - 10), (cx, cy + 10)])
         ),
     }
     G[sym]()
+    ink.composite(px)
 
 
 def _face_pixels(sym: str, params: dict) -> list[list[tuple[int, int, int]]]:
