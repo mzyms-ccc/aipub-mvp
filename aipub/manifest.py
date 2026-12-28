@@ -1,0 +1,145 @@
+"""AIPub 清单核心逻辑：校验、编号、版本、引用串。"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+FORMAT = "aipub/1"
+PUBLICATION_TYPES = ("article", "book", "report", "dataset", "code", "artwork")
+STATUSES = ("draft", "reviewed", "published", "retracted")
+SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+ID_RE = re.compile(r"^aipub://([^/]+)/([^/]+)$")
+
+REQUIRED_FIELDS = {
+    "format": str,
+    "id": str,
+    "title": str,
+    "type": str,
+    "version": str,
+    "status": str,
+    "authors": list,
+    "generated": list,
+}
+
+
+class ManifestError(Exception):
+    """清单不符合协议。"""
+
+
+def slugify(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9-]+", "-", str(name).strip().lower()).strip("-")
+    if not SLUG_RE.match(slug):
+        raise ManifestError(f"无效的出版物名称 {name!r}：需为小写字母/数字/连字符组合")
+    return slug
+
+
+def make_id(publisher: str, slug: str) -> str:
+    publisher = (publisher or "").strip()
+    if not publisher or re.search(r"[\s/]", publisher):
+        raise ManifestError(f"无效的出版方 {publisher!r}：不能为空，不能含空格或斜杠")
+    return f"aipub://{publisher}/{slug}"
+
+
+def bump_version(version: str, minor: bool = False, major: bool = False) -> str:
+    if not SEMVER_RE.match(version):
+        raise ManifestError(f"非法版本号: {version}")
+    a, b, c = (int(x) for x in version.split("."))
+    if major:
+        a, b, c = a + 1, 0, 0
+    elif minor:
+        b, c = b + 1, 0
+    else:
+        c += 1
+    return f"{a}.{b}.{c}"
+
+
+def citation(manifest: dict) -> str:
+    """标准引用串：作者 (年). 标题. AIPub v版本. 编号"""
+    generated = manifest.get("generated") or []
+    year = generated[0].get("date", "")[:4] if generated else "n.d."
+    humans = [a["human"] for a in manifest.get("authors", []) if a.get("human")]
+    ais: list[str] = []
+    for a in manifest.get("authors", []):
+        if a.get("ai") and a["ai"] not in ais:
+            ais.append(a["ai"])
+    parts = humans + ais
+    byline = " & ".join(parts) if parts else "匿名"
+    return (
+        f"{byline} ({year}). {manifest['title']}. "
+        f"AIPub v{manifest['version']}. {manifest['id']}"
+    )
+
+
+def csl_json(manifest: dict) -> dict:
+    """CSL-JSON 机器可读引用，可直接进文献管理器。"""
+    return {
+        "id": manifest["id"],
+        "type": "article",
+        "title": manifest["title"],
+        "author": [
+            {"literal": name}
+            for a in manifest.get("authors", [])
+            for name in (a.get("human"), a.get("ai"))
+            if name
+        ],
+        "version": manifest["version"],
+        "URL": manifest["id"],
+    }
+
+
+def load_manifest(path: Path) -> dict:
+    path = Path(path)
+    if not path.is_file():
+        raise ManifestError(f"找不到清单文件: {path}")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ManifestError(f"清单不是合法 JSON: {e}")
+
+
+def validate(manifest: dict, base: Path | None = None) -> list[str]:
+    """返回问题清单；空列表 = 通过。base 提供时校验 id 与目录名一致。"""
+    problems: list[str] = []
+    for field, typ in REQUIRED_FIELDS.items():
+        if field not in manifest:
+            problems.append(f"缺少必填字段: {field}")
+        elif not isinstance(manifest[field], typ):
+            problems.append(f"字段 {field} 类型错误: 应为 {typ.__name__}")
+    if manifest.get("format") != FORMAT:
+        problems.append(f"format 必须为 {FORMAT}，当前为 {manifest.get('format')!r}")
+    if manifest.get("type") not in PUBLICATION_TYPES:
+        problems.append(
+            f"type 非法: {manifest.get('type')!r}（可选: {list(PUBLICATION_TYPES)}）"
+        )
+    if manifest.get("status") not in STATUSES:
+        problems.append(
+            f"status 非法: {manifest.get('status')!r}（可选: {list(STATUSES)}）"
+        )
+    if not SEMVER_RE.match(str(manifest.get("version", ""))):
+        problems.append(
+            f"version 须为 semver（如 0.1.0），当前为 {manifest.get('version')!r}"
+        )
+    for i, a in enumerate(manifest.get("authors") or []):
+        if not isinstance(a, dict):
+            problems.append(f"authors[{i}] 应为对象")
+        elif not a.get("human"):
+            problems.append(f"authors[{i}] 缺少 human（真人责任主体必填）")
+    for i, c in enumerate(manifest.get("certifications") or []):
+        if not isinstance(c, dict) or not c.get("model") or not c.get("identity"):
+            problems.append(f"certifications[{i}] 须含 model 与 identity")
+    power = manifest.get("power", 0)
+    if not isinstance(power, int) or power < 0:
+        problems.append("power 须为非负整数")
+    if base is not None:
+        m = ID_RE.match(str(manifest.get("id", "")))
+        if not m:
+            problems.append(
+                f"id 格式非法: {manifest.get('id')!r}（应为 aipub://出版方/名称）"
+            )
+        elif m.group(2) != base.name:
+            problems.append(
+                f"id 与目录名不一致: id={m.group(2)!r} 目录={base.name!r}"
+            )
+    return problems

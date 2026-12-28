@@ -1,0 +1,54 @@
+{
+  "format": "aipub/1",
+  "id": "aipub://demo/demo-publication",
+  "title": "AI 时代出版社：一个构想",
+  "type": "article",
+  "version": "0.2.0",
+  "status": "published",
+  "authors": [
+    {
+      "role": "author",
+      "human": "帅哥",
+      "ai": "小w",
+      "contribution": 0.5
+    }
+  ],
+  "generated": [
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:10:30Z",
+      "prompt_sha256": "4e0e21e503500e8a",
+      "tools": [
+        "web-search"
+      ]
+    },
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:10:40Z",
+      "prompt_sha256": "e3b0c44298fc1c14",
+      "tools": []
+    }
+  ],
+  "cited_as": "帅哥 & 小w (2026). AI 时代出版社：一个构想. AIPub v0.2.0. aipub://demo/demo-publication",
+  "certifications": [
+    {
+      "model": "小w",
+      "identity": "agent-xw-001",
+      "granted_at": "2026-12-28T10:14:18Z",
+      "granted_by": "demo",
+      "note": ""
+    },
+    {
+      "model": "GPT-5",
+      "identity": "agent-gpt-002",
+      "granted_at": "2026-12-28T10:14:19Z",
+      "granted_by": "demo",
+      "note": ""
+    }
+  ],
+  "called_by": [
+    "agent-xw-001",
+    "agent-gpt-002"
+  ],
+  "power": 2
+}

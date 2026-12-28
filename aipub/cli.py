@@ -1,0 +1,338 @@
+"""aipub CLI — 把 AI 产物出版成 AIPub 格式。"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .manifest import (
+    ID_RE,
+    PUBLICATION_TYPES,
+    ManifestError,
+    bump_version,
+    citation,
+    csl_json,
+    load_manifest,
+    make_id,
+    slugify,
+    validate,
+)
+
+DEFAULT_PUBLISHER = "local"
+
+
+def _write_json(path: Path, data) -> None:
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def _read_lock(root: Path) -> list:
+    lock_path = root / "aipub.lock"
+    if not lock_path.is_file():
+        return []
+    try:
+        data = json.loads(lock_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except json.JSONDecodeError:
+        return []
+
+
+def cmd_init(args) -> int:
+    name = args.name or input("出版物名称（英文 slug）: ").strip() or "untitled"
+    slug = slugify(name)
+    root = Path(args.dir).resolve() / slug
+    if root.exists():
+        print(f"已存在: {root}")
+        return 1
+    (root / "content").mkdir(parents=True)
+    manifest = {
+        "format": "aipub/1",
+        "id": make_id(args.publisher, slug),
+        "title": name,
+        "type": args.type,
+        "version": "0.1.0",
+        "status": "draft",
+        "authors": [
+            {"role": "author", "human": "", "ai": "", "contribution": None}
+        ],
+        "generated": [],
+        "cited_as": "",
+    }
+    _write_json(root / "aipub.json", manifest)
+    _write_json(root / "aipub.lock", [])
+    print(f"已初始化: {root}")
+    print("下一步: 编辑 aipub.json（作者 human 必填）→ aipub publish " + str(root))
+    return 0
+
+
+def cmd_publish(args) -> int:
+    root = Path(args.path).resolve()
+    if not (root / "aipub.json").is_file():
+        raise ManifestError(f"不是出版物目录（缺 aipub.json）: {root}")
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        print("校验未通过:")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
+    lock = _read_lock(root)
+    if args.model:
+        prompt_hash = hashlib.sha256(
+            (args.prompt or "").encode("utf-8")
+        ).hexdigest()[:16]
+        lock.append(
+            {
+                "model": args.model,
+                "date": datetime.now(timezone.utc)
+                .isoformat(timespec="seconds")
+                .replace("+00:00", "Z"),
+                "prompt_sha256": prompt_hash,
+                "tools": args.tools or [],
+            }
+        )
+        manifest.setdefault("generated", []).append(lock[-1])
+        _write_json(root / "aipub.lock", lock)
+    elif not lock:
+        print(
+            "错误: 出版物进入 published 必须有生成溯源记录——"
+            "请用 --model 记录本次生成的模型"
+        )
+        return 1
+    if manifest.get("status") == "published":
+        manifest["version"] = bump_version(
+            manifest["version"], minor=args.minor, major=args.major
+        )
+    manifest["status"] = "published"
+    manifest["cited_as"] = citation(manifest)
+    _write_json(root / "aipub.json", manifest)
+    print(f"已出版: {manifest['id']} v{manifest['version']}")
+    print()
+    print(manifest["cited_as"])
+    return 0
+
+
+def cmd_cite(args) -> int:
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    for p in problems:
+        print(f"警告: {p}", file=sys.stderr)
+    if args.json:
+        print(json.dumps(csl_json(manifest), ensure_ascii=False, indent=2))
+    else:
+        print(manifest.get("cited_as") or citation(manifest))
+    return 0
+
+
+def cmd_verify(args) -> int:
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if manifest.get("status") == "published":
+        if not _read_lock(root):
+            problems.append("status=published 但溯源锁为空")
+        if manifest.get("cited_as") != citation(manifest):
+            problems.append("cited_as 与当前清单不一致（版本已变化）")
+    print(
+        f"校验 {manifest.get('id', '?')} v{manifest.get('version', '?')}"
+        f" [{manifest.get('status', '?')}]"
+    )
+    if problems:
+        print("发现问题:")
+        for p in problems:
+            print(f"  - {p}")
+        return 1
+    print("全部通过")
+    return 0
+
+
+def cmd_index(args) -> int:
+    base = Path(args.path).resolve()
+    rows = []
+    for mf in sorted(base.glob("*/aipub.json")):
+        try:
+            m = load_manifest(mf)
+            rows.append(
+                (
+                    m.get("id", "?"),
+                    m.get("version", "?"),
+                    m.get("status", "?"),
+                    m.get("title", ""),
+                )
+            )
+        except ManifestError:
+            continue
+    if not rows:
+        print("（无出版物）")
+        return 0
+    width = max(len(r[0]) for r in rows)
+    for r in rows:
+        print(f"{r[0]:<{width}}  v{r[1]}  [{r[2]}]  {r[3]}")
+    return 0
+
+
+def cmd_certify(args) -> int:
+    """出版方给模型身份签发访问认证。"""
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        for p in problems:
+            print(f"校验未通过: {p}")
+        return 1
+    certs = manifest.setdefault("certifications", [])
+    for c in certs:
+        if c.get("model") == args.model and c.get("identity") == args.identity:
+            print(f"该模型已获认证: {args.model} / {args.identity}")
+            return 0
+    m = ID_RE.match(manifest["id"])
+    certs.append(
+        {
+            "model": args.model,
+            "identity": args.identity,
+            "granted_at": datetime.now(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z"),
+            "granted_by": m.group(1) if m else "unknown",
+            "note": args.note or "",
+        }
+    )
+    _write_json(root / "aipub.json", manifest)
+    print(f"已认证: {args.model}（身份 {args.identity}）→ {manifest['id']}")
+    return 0
+
+
+def cmd_call(args) -> int:
+    """认证模型调用出版物：每身份首次调用计 1 实力值，重复调用不膨胀。"""
+    root = Path(args.path).resolve()
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        for p in problems:
+            print(f"校验未通过: {p}")
+        return 1
+    certs = manifest.get("certifications") or []
+    if not any(
+        c.get("model") == args.model and c.get("identity") == args.identity
+        for c in certs
+    ):
+        print(
+            f"错误: {args.model}（{args.identity}）未获认证，"
+            f"无法调用 {manifest['id']}"
+        )
+        return 1
+    called = manifest.setdefault("called_by", [])
+    if args.identity in called:
+        print(f"{args.identity} 已贡献过实力值（不重复计值）")
+        return 0
+    called.append(args.identity)
+    manifest["power"] = int(manifest.get("power", 0)) + 1
+    _write_json(root / "aipub.json", manifest)
+    print(f"{args.model}（{args.identity}）调用成功，实力值 → {manifest['power']}")
+    return 0
+
+
+def cmd_rank(args) -> int:
+    """按实力值降序列出出版物。"""
+    base = Path(args.path).resolve()
+    rows = []
+    for mf in sorted(base.glob("*/aipub.json")):
+        try:
+            m = load_manifest(mf)
+            rows.append(
+                (
+                    int(m.get("power", 0)),
+                    m.get("id", "?"),
+                    m.get("version", "?"),
+                    m.get("status", "?"),
+                    m.get("title", ""),
+                )
+            )
+        except ManifestError:
+            continue
+    if not rows:
+        print("（无出版物）")
+        return 0
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    print(f"{'实力值':>4}  {'编号':<34}  v版本  [状态]  标题")
+    for power, pid, ver, status, title in rows:
+        print(f"{power:>4}  {pid:<34}  v{ver}  [{status}]  {title}")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="aipub",
+        description="AIPub — AI 时代出版协议 CLI（把 AI 产物出版成带编号的记录）",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_init = sub.add_parser("init", help="初始化一个新出版物")
+    p_init.add_argument("name", nargs="?", help="出版物名称（英文 slug）")
+    p_init.add_argument("--publisher", default=DEFAULT_PUBLISHER,
+                        help="出版方命名空间（默认 local）")
+    p_init.add_argument("--dir", default=".", help="输出父目录")
+    p_init.add_argument("--type", default="article",
+                        choices=list(PUBLICATION_TYPES))
+    p_init.set_defaults(func=cmd_init)
+
+    p_pub = sub.add_parser("publish", help="出版当前版本（校验+编号+引用）")
+    p_pub.add_argument("path", nargs="?", default=".",
+                       help="出版物目录（默认当前目录）")
+    p_pub.add_argument("--model", help="生成该版本的模型名（写入溯源锁）")
+    p_pub.add_argument("--prompt", help="生成提示词（只存哈希，不存原文）")
+    p_pub.add_argument("--tools", nargs="*", help="生成过程使用的工具")
+    p_pub.add_argument("--minor", action="store_true", help="次版本号 +1")
+    p_pub.add_argument("--major", action="store_true", help="主版本号 +1")
+    p_pub.set_defaults(func=cmd_publish)
+
+    p_cite = sub.add_parser("cite", help="输出引用串")
+    p_cite.add_argument("path", nargs="?", default=".")
+    p_cite.add_argument("--json", action="store_true", help="输出 CSL-JSON")
+    p_cite.set_defaults(func=cmd_cite)
+
+    p_ver = sub.add_parser("verify", help="校验出版物完整性")
+    p_ver.add_argument("path", nargs="?", default=".")
+    p_ver.set_defaults(func=cmd_verify)
+
+    p_idx = sub.add_parser("index", help="列出目录下所有出版物")
+    p_idx.add_argument("path", nargs="?", default=".")
+    p_idx.set_defaults(func=cmd_index)
+
+    p_rank = sub.add_parser("rank", help="按实力值排名列出出版物")
+    p_rank.add_argument("path", nargs="?", default=".")
+    p_rank.set_defaults(func=cmd_rank)
+
+    p_cert = sub.add_parser(
+        "certify", help="给模型身份签发访问认证（出版方动作）"
+    )
+    p_cert.add_argument("path", nargs="?", default=".")
+    p_cert.add_argument("--model", required=True, help="被认证的模型名")
+    p_cert.add_argument("--identity", required=True, help="模型身份标识")
+    p_cert.add_argument("--note", help="备注")
+    p_cert.set_defaults(func=cmd_certify)
+
+    p_call = sub.add_parser(
+        "call",
+        help="模型调用出版物（须先认证；每身份首次调用计 1 实力值）",
+    )
+    p_call.add_argument("path", nargs="?", default=".")
+    p_call.add_argument("--model", required=True)
+    p_call.add_argument("--identity", required=True)
+    p_call.set_defaults(func=cmd_call)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except ManifestError as e:
+        print(f"错误: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
