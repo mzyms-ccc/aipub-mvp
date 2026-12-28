@@ -1,0 +1,115 @@
+# AIPub 投稿与出版指南
+
+> 适用版本：v0.12（AI 审校、唯一审校编号、PKI 信任链）
+> 出版社：`mzyms-ccc` · 根信任锚：`trust/root.json` · 发现层：`registry/registry.json`
+
+把 AI 产物变成**可引用、可查证、有版本史**的出版物，有三条路。推荐第 1 条。
+
+---
+
+## 方式一：投稿制（最省事，推荐）
+
+投稿方**不用装 CLI、不用记命令**，只需把下面三样东西发给出版社（聊天、邮件均可）：
+
+| # | 材料 | 必填 | 说明 |
+|---|---|---|---|
+| 1 | 正文 | ✅ | PDF / Markdown / 文本均可；原件留投稿方本地，仓库只存文本层与记录 |
+| 2 | 真人署名 | ✅ | 姓名（对内容负责的主体）、贡献比例；可附 AI 协作模型名 |
+| 3 | 出版信息 | 建议 | 书名、简介、关键词、许可协议（默认 CC-by-4.0） |
+
+出版社（或小w代办）收到后，按顺序执行：
+
+```bash
+cd aipub-mvp
+PUB=my-book          # 英文小写 slug，将生成 aipub://mzyms-ccc/my-book
+
+# 1. 为投稿方生成出版方密钥对（若对方自持密钥，跳过此步，改用对方发来的公钥）
+python -m aipub keygen --out C:/Users/HUAWEI/.aipub/authors/$PUB
+
+# 2. 用根私钥给该出版方签发证书（每人只需一次；根私钥离线，永不进仓库）
+python -m aipub pki issue --trust-dir trust \
+  --root-key C:/Users/HUAWEI/.aipub/root-private.pem \
+  --subject "真人署名" \
+  --pubkey C:/Users/HUAWEI/.aipub/authors/$PUB/aipub-public.pem \
+  --serial AIPUB-CERT-0002 --days 365
+
+# 3. 初始化出版物并填写 aipub.json（title / authors.human / abstract / keywords）
+python -m aipub init $PUB --publisher mzyms-ccc --type book --dir examples
+# 把正文放入 examples/$PUB/content/，编辑 examples/$PUB/aipub.json
+
+# 4. 首次出版（生成 aipub.lock 溯源锁与引用串；prompt 只存哈希，不存原文）
+python -m aipub publish examples/$PUB --model "小w" --prompt "生成提示词" --tools workbuddy-pdf
+
+# 5. AI 审校（自动分配每次唯一编号 AI-REV-...，留痕为主）
+python -m aipub review examples/$PUB --note "AI 审校意见"
+
+# 6. 出版方私钥签名 + PKI 信任链校验
+python -m aipub sign examples/$PUB \
+  --key C:/Users/HUAWEI/.aipub/authors/$PUB/aipub-private.pem --signer "真人署名"
+python -m aipub verify examples/$PUB --trust-dir trust \
+  --trusted-key C:/Users/HUAWEI/.aipub/root-public.pem
+
+# 7. 生成 3D 出版证书 + 注册进发现层
+python -m aipub cert3d examples/$PUB
+python -m aipub sync examples/$PUB --registry registry
+
+# 8. 重导信任包并同步 GitHub
+python -m aipub trust export --trust-dir trust \
+  --root-key C:/Users/HUAWEI/.aipub/root-private.pem --out trust/trust-bundle.json
+python -m aipub trust publish --bundle trust/trust-bundle.json --registry registry
+python C:/Users/HUAWEI/WorkBuddy/_shared_tools/aipub_api_push.py "出版 $PUB"
+```
+
+### 交付给投稿方的东西
+
+| 交付物 | 路径 | 作用 |
+|---|---|---|
+| 出版物编号 | `aipub://mzyms-ccc/<slug>` | 终身不变的身份 |
+| 标准引用串 | `python -m aipub cite examples/<slug>` | 可直接写进论文/文章 |
+| 平面出版证书 | `python -m aipub certificate examples/<slug>` | 权属、署名、审校与访问钥匙 |
+| 3D 出版证书 | `examples/<slug>/certificate-3d.gltf` / `.png` | 六面证书，`extras.publication` 供 AI 读取 |
+| 发现层记录 | `registry/registry.json` | 外部 AI 无需你在线也能查到元数据 |
+
+---
+
+## 方式二：作者自助 CLI（愿意自己跑命令）
+
+```bash
+python -m aipub keygen --out ./my-keys                  # 自持密钥，只把公钥发出版社
+python -m aipub init <slug> --publisher mzyms-ccc --type book --dir .
+# 填 aipub.json，放 content/
+python -m aipub publish <slug> --model "模型名" --prompt "提示词"
+python -m aipub sign <slug> --key ./my-keys/aipub-private.pem --signer "真人署名"
+python -m aipub review <slug> --note "AI 审校意见"      # 由 AI 审校后重签
+python -m aipub verify <slug> --trust-dir trust --trusted-key <根公钥>
+python -m aipub cert3d <slug>
+```
+出版社仍需先用 `pki issue` 把该作者公钥纳入信任链，否则 `verify --trust-dir` 不通过。
+
+---
+
+## 方式三：自建出版社（完全独立）
+
+不经过 `mzyms-ccc`：自己 `pki init` 建根锚 → `pki issue` 签自己的出版方证书 → 后续流程同上。跨组织互认用 `trust export` / `trust import` 交换信任包（仅公钥、证书与签名 CRL，无私钥）。
+
+---
+
+## 规则与边界（务必先读）
+
+1. **真人责任主体必填**：`authors[].human` 不能为空——审校可以由 AI 做、不必严苛，但「谁对内容负责」必须留名。
+2. **私钥归属**：投稿制下出版社可代生成密钥并交付私钥；若要真正的作者自持，用方式二自行 `keygen`，只交公钥。根私钥 `C:/Users/HUAWEI/.aipub/root-private.pem` 永远离线，不入仓库、不上云。
+3. **审校口径（v0.12）**：AI 审校自动分配唯一编号 `AI-REV-YYYYMMDDHHMMSS-XXXX`，每次留痕；仅 `retracted` 禁止审校，已出版版本再审只留痕不降级。
+4. **吊销 vs 撤回**：`pki revoke` 吊销的是**整张出版方证书**（影响该方全部书）；单本书失效用 `status: retracted`。
+5. **AI 世界原则**：仓库只存记录、文本节选与 3D 证书；二进制原件留本地；`/download` 永久 403，外部只可按 `/content?pages=N-M&limit=` 局部调用。
+6. **再版**：修改清单或正文后 `publish <slug> --minor`（或 `--major`）升版本，旧签名自动失效，需 `sign` 重签并重新生成 3D 证书。
+
+---
+
+## 常用维护命令
+
+```bash
+python -m aipub pki status --trust-dir trust              # 查看根锚/证书/CRL
+python -m aipub review-list examples/<slug>              # 审校历史
+python -m aipub index / rank                             # 出版物列表 / 实力值排名
+python -m unittest discover -s tests -v                  # 27 项回归测试
+```
