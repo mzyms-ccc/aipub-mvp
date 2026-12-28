@@ -1,3 +1,1 @@
-"""AIPub — AI 时代出版协议 CLI（零第三方依赖，Python 3 标准库实现）。"""
-
-__version__ = "0.1.0"
+IiIiQUlQdWIg4oCUIEFJIOaXtuS7o+WHuueJiOWNj+iuriBDTEnvvIjpm7bnrKzkuInmlrnkvp3otZbvvIxQeXRob24gMyDmoIflh4blupPlrp7njrDvvInjgIIiIiIKCl9fdmVyc2lvbl9fID0gIjAuMS4wIgo=
