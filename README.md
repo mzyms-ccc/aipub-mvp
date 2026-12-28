@@ -38,6 +38,8 @@ python -m aipub index .
 | `certify [目录] --model M --identity I` | 给模型身份签发访问认证（出版方动作） |
 | `call [目录] --model M --identity I` | 模型调用出版物（须先认证；每身份首次调用计 1 实力值） |
 | `rank [目录]` | 按实力值排名列出出版物 |
+| `register-identity --model M --owner O` | 登记模型身份到注册表（身份识别） |
+| `serve [目录] [--port N]` | 启动 agent 访问模式（出版物作为可查询知识节点） |
 
 ## 一份出版物长什么样
 

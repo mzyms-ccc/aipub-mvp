@@ -44,11 +44,19 @@
       "granted_at": "2026-12-28T10:14:19Z",
       "granted_by": "demo",
       "note": ""
+    },
+    {
+      "model": "DeepSeek",
+      "identity": "agent-ds-003",
+      "granted_at": "2026-12-28T10:20:41Z",
+      "granted_by": "demo",
+      "note": ""
     }
   ],
   "called_by": [
     "agent-xw-001",
-    "agent-gpt-002"
+    "agent-gpt-002",
+    "agent-ds-003"
   ],
-  "power": 2
+  "power": 3
 }

@@ -20,6 +20,7 @@ from .manifest import (
     slugify,
     validate,
 )
+from .serve import register_identity, run_server
 
 DEFAULT_PUBLISHER = "local"
 
@@ -265,6 +266,31 @@ def cmd_rank(args) -> int:
     return 0
 
 
+def cmd_register_identity(args) -> int:
+    """把模型身份登记进注册表（身份识别 v0.1 形态）。"""
+    try:
+        entry = register_identity(
+            Path(args.workspace), args.model, args.owner
+        )
+    except ValueError as e:
+        print(f"错误: {e}")
+        return 1
+    print(
+        f"已登记模型身份: {entry['model']}（属主 {entry['owner']}）"
+        f" @ {args.workspace}"
+    )
+    return 0
+
+
+def cmd_serve(args) -> int:
+    """启动 agent 访问模式：出版物作为可查询知识节点。"""
+    root = Path(args.path).resolve()
+    if not (root / "aipub.json").is_file():
+        raise ManifestError(f"不是出版物目录（缺 aipub.json）: {root}")
+    run_server(root, Path(args.workspace).resolve(), args.port)
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="aipub",
@@ -325,6 +351,24 @@ def main(argv=None) -> int:
     p_call.add_argument("--model", required=True)
     p_call.add_argument("--identity", required=True)
     p_call.set_defaults(func=cmd_call)
+
+    p_reg = sub.add_parser(
+        "register-identity", help="登记模型身份到注册表（身份识别）"
+    )
+    p_reg.add_argument("--model", required=True, help="模型名")
+    p_reg.add_argument("--owner", required=True, help="属主（真人）")
+    p_reg.add_argument("--workspace", default=".",
+                       help="注册表所在目录（默认当前目录）")
+    p_reg.set_defaults(func=cmd_register_identity)
+
+    p_serve = sub.add_parser(
+        "serve", help="启动 agent 访问模式（出版物作为可查询知识节点）"
+    )
+    p_serve.add_argument("path", nargs="?", default=".")
+    p_serve.add_argument("--workspace", default=".",
+                        help="身份注册表所在目录")
+    p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.set_defaults(func=cmd_serve)
 
     args = parser.parse_args(argv)
     try:
