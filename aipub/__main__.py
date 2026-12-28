@@ -1,1 +1,6 @@
-aW1wb3J0IHN5cwoKZnJvbSAuY2xpIGltcG9ydCBtYWluCgppZiBfX25hbWVfXyA9PSAiX19tYWluX18iOgogICAgc3lzLmV4aXQobWFpbigpKQo=
+import sys
+
+from .cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())

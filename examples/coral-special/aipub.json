@@ -1,1 +1,53 @@
-ew0KICAiZm9ybWF0IjogImFpcHViLzEiLA0KICAiaWQiOiAiYWlwdWI6Ly9tenltcy1jY2MvY29yYWwtc3BlY2lhbCIsDQogICJ0aXRsZSI6ICLnj4rnkZrnibnovpEiLA0KICAidHlwZSI6ICJib29rIiwNCiAgInZlcnNpb24iOiAiMC4xLjAiLA0KICAic3RhdHVzIjogInB1Ymxpc2hlZCIsDQogICJhdXRob3JzIjogWw0KICAgIHsNCiAgICAgICJyb2xlIjogImF1dGhvciIsDQogICAgICAiaHVtYW4iOiAi6ams5biF56ug5LmL6JOJIiwNCiAgICAgICJhaSI6ICLlsI93IiwNCiAgICAgICJjb250cmlidXRpb24iOiAwLjkNCiAgICB9DQogIF0sDQogICJnZW5lcmF0ZWQiOiBbDQogICAgew0KICAgICAgIm1vZGVsIjogIuWwj3ciLA0KICAgICAgImRhdGUiOiAiMjAyNi0xMi0yOFQxMDozMjoyM1oiLA0KICAgICAgInByb21wdF9zaGEyNTYiOiAiYzNmYjE5NDMxZjkyZWVjOSIsDQogICAgICAidG9vbHMiOiBbDQogICAgICAgICJ3b3JrYnVkZHktcGRmIg0KICAgICAgXQ0KICAgIH0NCiAgXSwNCiAgImNpdGVkX2FzIjogIumprOW4heeroOS5i+iTiSAmIOWwj3cgKDIwMjYpLiDnj4rnkZrnibnovpEuIEFJUHViIHYwLjEuMC4gYWlwdWI6Ly9tenltcy1jY2MvY29yYWwtc3BlY2lhbCIsDQogICJhYnN0cmFjdCI6ICLnj4rnkZrnibnovpHvvJrmtbfmtIvnlJ/nianlvanoibLlm77pibTns7vliJfkuYvnj4rnkZrkuJPpopjjgIIiLA0KICAia2V5d29yZHMiOiBbDQogICAgIuePiueRmiIsDQogICAgIua1t+a0i+eUn+eJqSIsDQogICAgIuWbvumJtCINCiAgXSwNCiAgImNlcnRpZmljYXRpb25zIjogWw0KICAgIHsNCiAgICAgICJtb2RlbCI6ICJYaWFvVyIsDQogICAgICAiaWRlbnRpdHkiOiAiYWdlbnQteHctMDAxIiwNCiAgICAgICJncmFudGVkX2F0IjogIjIwMjYtMTItMjhUMTA6MzI6MjRaIiwNCiAgICAgICJncmFudGVkX2J5IjogIm16eW1zLWNjYyIsDQogICAgICAibm90ZSI6ICIiDQogICAgfSwNCiAgICB7DQogICAgICAibW9kZWwiOiAiRGVlcFNlZWsiLA0KICAgICAgImlkZW50aXR5IjogImFnZW50LWRzLTAwMyIsDQogICAgICAiZ3JhbnRlZF9hdCI6ICIyMDI2LTEyLTI4VDEwOjMyOjI1WiIsDQogICAgICAiZ3JhbnRlZF9ieSI6ICJtenltcy1jY2MiLA0KICAgICAgIm5vdGUiOiAiIg0KICAgIH0NCiAgXSwNCiAgImNhbGxlZF9ieSI6IFsNCiAgICAiYWdlbnQteHctMDAxIg0KICBdLA0KICAicG93ZXIiOiAxDQp9DQo=
+{
+  "format": "aipub/1",
+  "id": "aipub://mzyms-ccc/coral-special",
+  "title": "珊瑚特辑",
+  "type": "book",
+  "version": "0.1.0",
+  "status": "published",
+  "authors": [
+    {
+      "role": "author",
+      "human": "马帅章之蓉",
+      "ai": "小w",
+      "contribution": 0.9
+    }
+  ],
+  "generated": [
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:32:23Z",
+      "prompt_sha256": "c3fb19431f92eec9",
+      "tools": [
+        "workbuddy-pdf"
+      ]
+    }
+  ],
+  "cited_as": "马帅章之蓉 & 小w (2026). 珊瑚特辑. AIPub v0.1.0. aipub://mzyms-ccc/coral-special",
+  "abstract": "珊瑚特辑：海洋生物彩色图鉴系列之珊瑚专题。",
+  "keywords": [
+    "珊瑚",
+    "海洋生物",
+    "图鉴"
+  ],
+  "certifications": [
+    {
+      "model": "XiaoW",
+      "identity": "agent-xw-001",
+      "granted_at": "2026-12-28T10:32:24Z",
+      "granted_by": "mzyms-ccc",
+      "note": ""
+    },
+    {
+      "model": "DeepSeek",
+      "identity": "agent-ds-003",
+      "granted_at": "2026-12-28T10:32:25Z",
+      "granted_by": "mzyms-ccc",
+      "note": ""
+    }
+  ],
+  "called_by": [
+    "agent-xw-001"
+  ],
+  "power": 1
+}

@@ -1,1 +1,73 @@
-PCEtLSBQYWdlIDEgLS0+CgpNIEEgUiBJIE4gRSBGIEkgUyBIIEEgVCBMIEEgUwoKIyDmtbcg5rC0IOmxvCDlm74g6Ym0CgrljYEg5LqMIOeroCDlhagg5b2pIOWbviDpibQgwrcgOCA2IDIg56eNIOa1tyDmsLQg6KeCIOi1jyDpsbwKCiMjIyDpqawg5biFIOeroCDkuYsg6JOJIOiRlwoK5rW3IOa0iyDnlJ8g54mpIOW9qSDoibIg5Zu+IOmJtCDns7sg5YiXCgo8IS0tIEltYWdlIG9taXR0ZWQgLS0+CgoKPCEtLSBQYWdlIDIgLS0+Cgrnm64g5b2VIEMgTyBOIFQgRSBOIFQgUwoKMDEg6ZuA6bK35bGeIFBvbWFjZW50cmlkYWUgMTEyIOenjSAxCgowMiDonbbpsbznp5EgQ2hhZXRvZG9udGlkYWUgMTAzIOenjSAxOQoKMDMg6ZqG5aS06bG856eRIExhYnJpZGFlIDkzIOenjSAzNwoKMDQg55uW5Yi66bG856eR77yI5Yi66J226bG856eR77yJIFBvbWFjYW50aGlkYWUgODIg56eNIDUwCgowNSDoh63pg73psbznp5EgU2lnYW5pZGFlIDgwIOenjSA2NQoK5Y+m5ZCrIOesm+myt+enkSDCtyDkuYzlsL7lhqznp5Egwrcg6byg6KGU6bG856eRIMK3IOmyieenkSDCtyDpr5nnp5Egwrcg5rW36b6Z56eRCgowNiDnmq7liaXpsoDnp5HvvIjmibPmnLrpsoDnp5HvvInvvIjps57psoDnp5HvvIkgQmFsaXN0aWRhZSA1MiDnp40gODAKCuWPpuWQqyDljZXmo5jpsoDnp5Egwrcg566x6bKA56eRIMK3IOWbm+m9v+mygOenkSDCtyDkuozpvb/psoDnp5HvvIjmo5jpsoDnp5HvvIkKCjA3IOeyl+earumyt+enke+8iOWIuuWwvumxvOenke+8iSBBY2FudGh1cmlkYWUgNDMg56eNIDkwCgowOCDlh4bpm4Dpsrfnp5EgUHNldWRvY2hyb21pZGFlIDU5IOenjSA5NwoK5Y+m5ZCrIOiZjumxmumxvOenkSDCtyDpubDmlpHpsrfnp5Egwrcg6ZO26bKv56eR77yI55m96bKz56eR77yJIMK3IOi6hOmxvOenkSDCtyDpuablk6Xpsbznp5Egwrcg6aG76bK356eRCgowOSDps5rnp5EgQmxlbm5pZGFlIDQ2IOenjSAxMDcKCuWPpuWQqyDph5Hps57psbznp5Egwrcg5aSp56u66bK356eRCgoxMCDomb7omY7np5EgR29iaWlkYWUgNTUg56eNIDExNAoKMTEg6a6o56eRIMK3IOmyiOenkSBTZXJyYW5pZGFlIMK3IEdyYW1taXN0aWRhZSA1MyDnp40gMTIyCgoxMiDlhbbku5YgMzEg56eNIDEzMQoK6ZmEIOW9lQoK6ZmEIOWtpuWQjeWQjeW9lSAxMzcKCua1tyDmsLQg6bG8IOWbviDpibQg6amsIOW4hSDnq6Ag5LmLIOiTiSDokZcgTSBBIFIgSSBOIEUgRiBJIFMgSCBBVCBMIEEgUwoKCjwhLS0gUGFnZSAzIC0tPgoKMQoKIyMjIOmbgOmyt+WxniBQb21hY2VudHJpZGFlCgrpm4Dpsrfnp5Hpsbznsbvlub/ms5vliIbluIPkuo7lhajkuJbnlYzng63luKbmmpYg5rC05Z+f77yM5piv54+K55Ga56SB6bG857G75Lit5pWw6YeP5pyA5Li65bqe5aSn77yM5YWo5LiWIOeVjOWFseiuoSAyOCDlsZ4gMzQ4IOenjeOAgiDpm4Dpsrfnp5HpsbzppbLlhbvlrrnmmJPvvIzkvZPoibLlpJrlj5jvvIznlJ/mgIHkuaAg5oCn5L6d5LiN5ZCM56eN6Ze05beu5byC5b6I5aSn77yM5pyJ5oiQ576k5bCP6IyD5Zu05beh5ri4IOS6jiDmsLQg5bGCIOS4rSDop4Ug6aOfIOa1riDmuLgg5YqoIOeJqSDkuYsg6LGGIOWomCDpsbwg5bGeIO+8iEFidWRlZmR1Zu+8ie+8m+acieaegeWFt+mihuWfn+aAp++8jOiXu+mjn+aAp+S5i+ecnyDpm4DpsrflsZ7vvIhTdGVnYXN0ZXPvvInvvJvmnInlubPluLjkuo7mnp3nirbnj4rnkZrkuIrop4Ug6aOf5Yqo54mp5rWu5ri455Sf54mp77yM6YGH5pyJ5pWM5oOF5Y2z6Lqy5YWl54+K55Ga5Lib5LitIOS5i+WbrembgOmyt+Wxnu+8iERhc2N5bGx1c++8ie+8m+i/mOacieS4k+S4jua1t+iXu+WFsSDnlJ/kuYvmtbfokbXpsbzlsZ7vvIhBbXBoaXByaW9u77yJ77yM5ryU5YyW5aSa5qC35oCn44CCIOacieS6m+mxvOacieaAp+i9rOWPmOOAguWwkeaVsOiJsuW9qemynOiJs+eahOmxvOenjeS4uuawtCDml4/nrrHkuK3nmoTlhbvmrpblrqDnianvvIzlhbbkuK3ku6XlsI/kuJHpsbzmnIDlj5fmrKIg6L+O44CC5Lq65bel57mB5q6W5bCP5LiR6bG855qE56eN57G75Lmf5pyA5aSa44CC5pyJ55qE6ZuAIOmyt+mxvOmjn+aAp+S4uuadgumjn+aAp++8jOadgumjn+aAp+WPr+WWguWwj+Wei+eUsuWjs+exuyDliqjnianjgIHlsI/lnovmtLvppbXjgIHol7vnsbvjgIHkurrlt6XppbXmlpnjgIHliIfnoo7nmoQg6bG86IKJ6Jm+6IKJ44CC5pyJ55qE6ZuA6bK36bG86aOf5oCn5Li66IKJ6aOf5oCn77yM6IKJ6aOfIOaAp+WPr+aKleWWguWwj+Wei+a1rua4uOWKqOeJqeOAgeaeneiEmuexu+WKqOeJqeOAgeiCieacq+OAgSDomb7mnKvnrYnlhrflhrvpo5/lk4HjgIIKCjHjgIHkupTnur/pm4Dpsrcg5a2m5ZCN77yaQWJ1ZGVmZHVmIHZhaWdpZW5zaXPvvIhTYXhhdGlsaXPvvIkg5YiG5biD77ya5YWo5LiW55WM54Ot5bim44CB5Lqa54Ot5bim5rW35Z+fIOeUn+auluacn+eahOaIkOmxvOaciemFjeWvueWPiumihuWfn+ihjOS4uu+8jOmbjOmxvCDkuqfkuIvnmoTmsonmgKfljbXnlLHpm4TpsbzkuJPogYznnIvmiqTjgILmnYLpo5/mgKfvvIwg6aOf5Yqo54mp44CB5qSN54mp6aW15paZ44CB6Je757G75ZKM5Lq65bel5LiT55So6aW1IOaWmeOAgiAy44CB5YWt57q/6LGG5aiYIOWtpuWQje+8mkFidWRlZmR1ZiBzZXhmYXNjaWF0dXMg5YiG5biD77ya5Y2w5bqm6KW/5aSq5bmz5rSL5rW35Z+fIOatpOmxvOmjn+aAp+S4uuadgumjn+aAp++8jOS7peWKqOeJqeaAp+a1rua4uOeUn+eJqSDlj4rol7vnsbvkuLrpo5/jgIIKCjPjgIHnmb3lsL7pm4Ag5a2m5ZCN77yaQ2hyb21pcyBiaWNvbG9yIOadgumjn+aAp+mxvOexu+OAguWWnOmjn+WKqOeJqeaAp+a1rua4uOeUn+eJqeOAggoKNAoK44CB6buR6aG26ZuA6bK377yI5r6z5rSy5pym55y86ZuA77yJIOWtpuWQje+8mkNocm9taXMgbml0aWRhIOWIhuW4g++8muilv+WkquW5s+a0i+a1t+Wfn+OAgeS4nOa+s+Wkp+Wgoeekgea1t+WfnyDmnKznp43psbzmgKfmg4XmuKnlkozvvIzlrrnmmJPppbLlhbvkvYblhbfpoobln5/mgKfvvIwg5p2C6aOf5oCn5Y+v5oqV5ZaC5Yqo54mp44CB5qSN54mp
+<!-- Page 1 -->
+
+M A R I N E F I S H A T L A S
+
+# 海 水 鱼 图 鉴
+
+十 二 章 全 彩 图 鉴 · 8 6 2 种 海 水 观 赏 鱼
+
+### 马 帅 章 之 蓉 著
+
+海 洋 生 物 彩 色 图 鉴 系 列
+
+<!-- Image omitted -->
+
+
+<!-- Page 2 -->
+
+目 录 C O N T E N T S
+
+01 雀鲷属 Pomacentridae 112 种 1
+
+02 蝶鱼科 Chaetodontidae 103 种 19
+
+03 隆头鱼科 Labridae 93 种 37
+
+04 盖刺鱼科（刺蝶鱼科） Pomacanthidae 82 种 50
+
+05 臭都鱼科 Siganidae 80 种 65
+
+另含 笛鲷科 · 乌尾冬科 · 鼠衔鱼科 · 鲉科 · 鯙科 · 海龙科
+
+06 皮剥鲀科（扳机鲀科）（鳞鲀科） Balistidae 52 种 80
+
+另含 单棘鲀科 · 箱鲀科 · 四齿鲀科 · 二齿鲀科（棘鲀科）
+
+07 粗皮鲷科（刺尾鱼科） Acanthuridae 43 种 90
+
+08 准雀鲷科 Pseudochromidae 59 种 97
+
+另含 虎鱚鱼科 · 鹰斑鲷科 · 银鲯科（白鲳科） · 躄鱼科 · 鹦哥鱼科 · 须鲷科
+
+09 鳚科 Blennidae 46 种 107
+
+另含 金鳞鱼科 · 天竺鲷科
+
+10 虾虎科 Gobiidae 55 种 114
+
+11 鮨科 · 鲈科 Serranidae · Grammistidae 53 种 122
+
+12 其他 31 种 131
+
+附 录
+
+附 学名名录 137
+
+海 水 鱼 图 鉴 马 帅 章 之 蓉 著 M A R I N E F I S H AT L A S
+
+
+<!-- Page 3 -->
+
+1
+
+### 雀鲷属 Pomacentridae
+
+雀鲷科鱼类广泛分布于全世界热带暖 水域，是珊瑚礁鱼类中数量最为庞大，全世 界共计 28 属 348 种。 雀鲷科鱼饲养容易，体色多变，生态习 性依不同种间差异很大，有成群小范围巡游 于 水 层 中 觅 食 浮 游 动 物 之 豆 娘 鱼 属 （Abudefduf）；有极具领域性，藻食性之真 雀鲷属（Stegastes）；有平常于枝状珊瑚上觅 食动物浮游生物，遇有敌情即躲入珊瑚丛中 之园雀鲷属（Dascyllus）；还有专与海藻共 生之海葵鱼属（Amphiprion），演化多样性。 有些鱼有性转变。少数色彩鲜艳的鱼种为水 族箱中的养殖宠物，其中以小丑鱼最受欢 迎。人工繁殖小丑鱼的种类也最多。有的雀 鲷鱼食性为杂食性，杂食性可喂小型甲壳类 动物、小型活饵、藻类、人工饵料、切碎的 鱼肉虾肉。有的雀鲷鱼食性为肉食性，肉食 性可投喂小型浮游动物、枝脚类动物、肉末、 虾末等冷冻食品。
+
+1、五线雀鲷 学名：Abudefduf vaigiensis（Saxatilis） 分布：全世界热带、亚热带海域 生殖期的成鱼有配对及领域行为，雌鱼 产下的沉性卵由雄鱼专职看护。杂食性， 食动物、植物饵料、藻类和人工专用饵 料。 2、六线豆娘 学名：Abudefduf sexfasciatus 分布：印度西太平洋海域 此鱼食性为杂食性，以动物性浮游生物 及藻类为食。
+
+3、白尾雀 学名：Chromis bicolor 杂食性鱼类。喜食动物性浮游生物。
+
+4
+
+、黑顶雀鲷（澳洲朦眼雀） 学名：Chromis nitida 分布：西太平洋海域、东澳大堡礁海域 本种鱼性情温和，容易饲养但具领域性， 杂食性可投喂动物、植物

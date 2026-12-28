@@ -1,1 +1,231 @@
-IiIiQUlQdWIgYWdlbnQg6K6/6Zeu5qih5byP77ya5Ye654mI54mp5L2c5Li65Y+v5p+l6K+i55+l6K+G6IqC54K555qE5pys5ZywIEhUVFAg5pyN5Yqh44CCCgrlhoXlrrnkuI3okL3nm5jliIblj5HigJTigJTlj6rpgJrov4fmn6Xor6LmjqXlj6PmtYHlkJEi5bey5rOo5YaMICsg5bey6K6k6K+BIueahOaooeWei+i6q+S7veOAggrmsqHmnInmlofku7bvvIzlsLHmsqHmnInnm5fniYjvvJrorr/pl67mnYPogIzpnZ7lia/mnKzjgIIKIiIiCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBqc29uCmltcG9ydCByZQppbXBvcnQgdGhyZWFkaW5nCmZyb20gZGF0ZXRpbWUgaW1wb3J0IGRhdGV0aW1lLCB0aW1lem9uZQpmcm9tIGh0dHAuc2VydmVyIGltcG9ydCBCYXNlSFRUUFJlcXVlc3RIYW5kbGVyLCBUaHJlYWRpbmdIVFRQU2VydmVyCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aApmcm9tIHVybGxpYi5wYXJzZSBpbXBvcnQgcGFyc2VfcXMsIHVybHBhcnNlCgpmcm9tIC5tYW5pZmVzdCBpbXBvcnQgbG9hZF9tYW5pZmVzdCwgdmFsaWRhdGUKClJFR0lTVFJZX0ZJTEUgPSAiaWRlbnRpdGllcy5qc29uIgpNT0RFTF9IRFIgPSAiWC1BSVB1Yi1Nb2RlbCIKSURFTlRJVFlfSERSID0gIlgtQUlQdWItSWRlbnRpdHkiCgoKZGVmIF93cml0ZV9qc29uKHBhdGg6IFBhdGgsIGRhdGEpIC0+IE5vbmU6CiAgICBwYXRoLndyaXRlX3RleHQoCiAgICAgICAganNvbi5kdW1wcyhkYXRhLCBlbnN1cmVfYXNjaWk9RmFsc2UsIGluZGVudD0yKSArICJcbiIsIGVuY29kaW5nPSJ1dGYtOCIKICAgICkKCgpkZWYgbG9hZF9yZWdpc3RyeSh3b3Jrc3BhY2U6IFBhdGgpIC0+IGxpc3RbZGljdF06CiAgICBwID0gUGF0aCh3b3Jrc3BhY2UpIC8gUkVHSVNUUllfRklMRQogICAgaWYgbm90IHAuaXNfZmlsZSgpOgogICAgICAgIHJldHVybiBbXQogICAgdHJ5OgogICAgICAgIGRhdGEgPSBqc29uLmxvYWRzKHAucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGYtOCIpKQogICAgICAgIHJldHVybiBkYXRhIGlmIGlzaW5zdGFuY2UoZGF0YSwgbGlzdCkgZWxzZSBbXQogICAgZXhjZXB0IGpzb24uSlNPTkRlY29kZUVycm9yOgogICAgICAgIHJldHVybiBbXQoKCmRlZiByZWdpc3Rlcl9pZGVudGl0eSh3b3Jrc3BhY2U6IFBhdGgsIG1vZGVsOiBzdHIsIG93bmVyOiBzdHIpIC0+IGRpY3Q6CiAgICAiIiLmiormqKHlnovouqvku73nmbvorrDov5vms6jlhozooajvvIjouqvku73or4bliKvnmoQgdjAuMSDlvaLmgIHvvInjgIIiIiIKICAgIHJlZyA9IGxvYWRfcmVnaXN0cnkod29ya3NwYWNlKQogICAgZm9yIGUgaW4gcmVnOgogICAgICAgIGlmIGUuZ2V0KCJtb2RlbCIpID09IG1vZGVsOgogICAgICAgICAgICByYWlzZSBWYWx1ZUVycm9yKGYi5qih5Z6LIHttb2RlbCFyfSDlt7Lms6jlhozvvIjlsZ7kuLsge2UuZ2V0KCdvd25lcicpfe+8iSIpCiAgICBlbnRyeSA9IHsKICAgICAgICAibW9kZWwiOiBtb2RlbCwKICAgICAgICAib3duZXIiOiBvd25lciwKICAgICAgICAicmVnaXN0ZXJlZF9hdCI6IGRhdGV0aW1lLm5vdyh0aW1lem9uZS51dGMpCiAgICAgICAgLmlzb2Zvcm1hdCh0aW1lc3BlYz0ic2Vjb25kcyIpCiAgICAgICAgLnJlcGxhY2UoIiswMDowMCIsICJaIiksCiAgICB9CiAgICByZWcuYXBwZW5kKGVudHJ5KQogICAgX3dyaXRlX2pzb24oUGF0aCh3b3Jrc3BhY2UpIC8gUkVHSVNUUllfRklMRSwgcmVnKQogICAgcmV0dXJuIGVudHJ5CgoKZGVmIF9zcGxpdF9wYWdlcyh0ZXh0OiBzdHIpIC0+IGRpY3RbaW50LCBzdHJdOgogICAgIiIi5oyJIDwhLS0gUGFnZSBOIC0tPiDmoIforrDliIfliIbmlofmnKzlsYLjgIIiIiIKICAgIHBhZ2VzOiBkaWN0W2ludCwgc3RyXSA9IHt9CiAgICBjdXJyZW50ID0gMAogICAgZm9yIGxpbmUgaW4gdGV4dC5zcGxpdGxpbmVzKCk6CiAgICAgICAgbSA9IHJlLm1hdGNoKHIiPCEtLVxzKlBhZ2VccysoXGQrKVxzKi0tPiIsIGxpbmUuc3RyaXAoKSkKICAgICAgICBpZiBtOgogICAgICAgICAgICBjdXJyZW50ID0gaW50KG0uZ3JvdXAoMSkpCiAgICAgICAgICAgIHBhZ2VzLnNldGRlZmF1bHQoY3VycmVudCwgW10pCiAgICAgICAgaWYgY3VycmVudDoKICAgICAgICAgICAgcGFnZXMuc2V0ZGVmYXVsdChjdXJyZW50LCBbXSkuYXBwZW5kKGxpbmUpCiAgICByZXR1cm4ge246ICJcbiIuam9pbihsaW5lcykgZm9yIG4sIGxpbmVzIGluIHBhZ2VzLml0ZW1zKCl9CgoKZGVmIF9yZWFkX2NvbnRlbnQocm9vdDogUGF0aCkgLT4gbGlzdFt0dXBsZVtzdHIsIHN0cl1dOgogICAgIiIi6L+U5ZueIFso5paH5Lu25ZCNLCDlhajmlocpXe+8jOS7heaWh+acrOaWh+S7tuKAlOKAlOS6jOi/m+WItuawuOS4jei/m+WFpSBBSSDkuJbnlYzjgIIiIiIKICAgIG91dCA9IFtdCiAgICBmb3IgZiBpbiBzb3J0ZWQoKHJvb3QgLyAiY29udGVudCIpLmdsb2IoIioiKSk6CiAgICAgICAgaWYgZi5pc19maWxlKCkgYW5kIGYuc3VmZml4Lmxvd2VyKCkgaW4gVEVYVF9FWFRTOgogICAgICAgICAgICB0cnk6CiAgICAgICAgICAgICAgICBvdXQuYXBwZW5kKChmLm5hbWUsIGYucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGYtOCIpKSkKICAgICAgICAgICAgZXhjZXB0IChVbmljb2RlRGVjb2RlRXJyb3IsIE9TRXJyb3IpOgogICAgICAgICAgICAgICAgY29udGludWUKICAgIHJldHVybiBvdXQKCgpURVhUX0VYVFMgPSB7Ii5tZCIsICIudHh0IiwgIi5qc29uIiwgIi5jc3YiLCAiLmh0bWwifQoKCmRlZiByZWNvcmRfY2FsbChyb290OiBQYXRoLCBtb2RlbDogc3RyLCBpZGVudGl0eTogc3RyKSAtPiB0dXBsZVtib29sLCBzdHIsIGludF06CiAgICAiIiLorqTor4HmqKHlnovosIPnlKjvvJrlkIzkuIDouqvku73lj6rotKHnjK7kuIDmrKHlrp7lipvlgLzjgILov5Tlm54gKOaUvuihjCwg5raI5oGvLCDlrp7lipvlgLwp44CCIiIiCiAgICBtYW5pZmVzdCA9IGxvYWRfbWFuaWZlc3Qocm9vdCAvICJhaXB1Yi5qc29uIikKICAgIHByb2JsZW1zID0gdmFsaWRhdGUobWFuaWZlc3QsIGJhc2U9cm9vdCkKICAgIGlmIHByb2JsZW1zOgogICAgICAgIHJldHVybiBGYWxzZSwgIua4heWNleagoemqjOWksei0pTogIiArICI7ICIuam9pbihwcm9ibGVtcyksIDAKICAgIGNlcnRzID0gbWFuaWZlc3QuZ2V0KCJjZXJ0aWZpY2F0aW9ucyIpIG9yIFtdCiAgICBpZiBub3QgYW55KAogICAgICAgIGMuZ2V0KCJtb2RlbCIpID09IG1vZGVsIGFuZCBjLmdldCgiaWRlbnRpdHkiKSA9PSBpZGVudGl0eSBmb3IgYyBpbiBjZXJ0cwogICAgKToKICAgICAgICByZXR1cm4gRmFsc2UsIGYie21vZGVsfe+8iHtpZGVudGl0eX3vvInmnKrojrforqTor4EiLCAwCiAgICBjYWxsZWQgPSBtYW5pZmVzdC5zZXRkZWZhdWx0KCJjYWxsZWRfYnkiLCBbXSkKICAgIHBvd2VyID0gaW50KG1hbmlmZXN0LmdldCgicG93ZXIiLCAwKSkKICAgIGlmIGlkZW50aXR5IG5vdCBpbiBjYWxsZWQ6CiAgICAgICAgY2FsbGVkLmFwcGVuZChpZGVudGl0eSkKICAgICAgICBwb3dlciArPSAxCiAgICAgICAgbWFuaWZlc3RbInBvd2VyIl0gPSBwb3dlcgogICAgICAgIF93cml0ZV9qc29uKHJvb3QgLyAiYWlwdWIuanNvbiIsIG1hbmlmZXN0KQogICAgcmV0dXJuIFRydWUsICJvayIsIHBvd2VyCgoKZGVmIF9yZXNvbHZlX3BhZ2VzKHNwZWM6IHN0ciwgdGV4dDogc3RyKSAtPiBsaXN0W3N0cl06CiAgICAiIiLop6PmnpAgcGFnZXM9MTAtMTUgLyAxMCAvIDEwLSDlvaLmgIHvvIzmjInpobXmoIforrDliIfniYfjgIIiIiIKICAgIG0gPSByZS5mdWxsbWF0Y2gociIoXGQrKSg/Oi0oXGQrKSk/Iiwgc3BlYykKICAgIGlmIG5vdCBtOgogICAgICAgIHJldHVybiBbXQogICAgc3RhcnQgPSBpbnQobS5ncm91cCgxKSkKICAgIGVuZCA9IGludChtLmdyb3VwKDIpKSBpZiBtLmdyb3VwKDIpIGVsc2Ugc3RhcnQKICAgIHBhZ2VzID0gX3NwbGl0X3BhZ2VzKHRleHQpCiAgICBwaWNrZWQgPSBbXQogICAgZm9yIG4gaW4gc29ydGVkKHBhZ2VzKToKICAgICAgICBpZiBzdGFydCA8PSBuIDw9IGVuZDoKICAgICAgICAgICAgcGlja2VkLmFwcGVuZChwYWdlc1tuXSkKICAgIHJldHVybiBwaWNrZWQKCgpjbGFzcyBBZ2VudEhhbmRsZXIoQmFzZUhUVFBSZXF1ZXN0SGFuZGxlcik6CiAgICBzZXJ2ZXJfdmVyc2lvbiA9ICJBSVB1Yi8wLjMiCgogICAgZGVmIGxvZ19tZXNzYWdlKHNlbGYsIGZtdCwgKmFyZ3MpOiAgIyDpnZnpu5jorr/pl67ml6Xlv5cKICAgICAgICBwYXNzCgogICAgZGVmIF9zZW5kKHNlbGYsIGNvZGU6IGludCwgcGF5bG9hZDogZGljdCkgLT4gTm9uZToKICAgICAgICBib2R5ID0ganNvbi5kdW1wcyhwYXlsb2FkLCBlbnN1cmVfYXNjaWk9RmFsc2UsIGluZGVudD0yKS5lbmNvZGUoInV0Zi04IikKICAgICAgICBzZWxmLnNlbmRfcmVzcG9uc2UoY29kZSkKICAgICAgICBzZWxmLnNlbmRfaGVhZGVyKCJDb250ZW50LVR5cGUiLCAiYXBwbGljYXRpb24vanNvbjsgY2hhcnNldD11dGYtOCIpCiAgICAgICAgc2VsZi5zZW5kX2hlYWRlcigiQ29udGVudC1MZW5ndGgiLCBzdHIobGVuKGJvZHkpKSkKICAgICAgICBzZWxmLmVuZF9oZWFkZXJzKCkKICAgICAgICBzZWxmLndmaWxlLndyaXRlKGJvZHkpCgogICAgZGVmIGRvX0dFVChzZWxmKTogICMgbm9xYTogTjgwMgogICAgICAgIHBhcnNlZCA9IHVybHBhcnNlKHNlbGYucGF0aCkKICAgICAgICBwYXRoID0gcGFyc2VkLnBhdGgucnN0cmlwKCIvIikgb3IgIi8iCiAgICAgICAgcm9vdDogUGF0aCA9IHNlbGYuc2VydmVyLnJvb3QKCiAgICAgICAgaWYgcGF0aCA9PSAiLyI6CiAgICAgICAgICAgIG0gPSBsb2FkX21hbmlmZXN0KHJvb3QgLyAiYWlwdWIuanNvbiIpCiAgICAgICAgICAgIHNlbGYuX3NlbmQoCiAgICAgICAgICAgICAgICAyMDAsCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgImlkIjogbS5nZXQoImlkIiksCiAgICAgICAgICAgICAgICAgICAgInRpdGxlIjogbS5nZXQoInRpdGxlIiksCiAgICAgICAgICAgICAgICAgICAgInZlcnNpb24iOiBtLmdldCgidmVyc2lvbiIpLAogICAgICAgICAgICAgICAgICAgICJzdGF0dXMiOiBtLmdldCgic3RhdHVzIiksCiAgICAgICAgICAgICAgICAgICAgInBvd2VyIjogbS5nZXQoInBvd2VyIiwgMCksCiAgICAgICAgICAgICAgICAiYWNjZXNzIjogImFnZW50IiwKICAgICAgICAgICAgICAgICJxdWVyeSI6ICIvY29udGVudD9wYWdlcz0gIC9zZWFyY2g/cT0gICDvvIjml6DkuIvovb3pgJrpgZPvvIwvZG93bmxvYWQg5rC45LmFIDQwM++8iSIsCiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICApCiAgICAgICAgICAgIHJldHVybgoKICAgICAgICBtb2RlbCA9IHNlbGYuaGVhZGVycy5nZXQoTU9ERUxfSERSKQogICAgICAgIGlkZW50aXR5ID0gc2VsZi5oZWFkZXJzLmdldChJREVOVElUWV9IRFIpCiAgICAgICAgaWYgbm90IG1vZGVsIG9yIG5vdCBpZGVudGl0eToKICAgICAgICAgICAgc2VsZi5fc2VuZCgKICAgICAgICAgICAgICAgIDQwMSwKICAgICAgICAgICAgICAgIHsiZXJyb3IiOiAi57y65bCR6Lqr5Lu96K+G5Yir77ya6K+35pC65bimIFgtQUlQdWItTW9kZWwg5LiOIFgtQUlQdWItSWRlbnRpdHkg5aS0In0sCiAgICAgICAgICAgICkKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgaWYgbm90IGFueShlLmdldCgibW9kZWwiKSA9PSBtb2RlbCBmb3IgZSBpbiBsb2FkX3JlZ2lzdHJ5KHNlbGYuc2VydmVyLndvcmtzcGFjZSkpOgogICAgICAgICAgICBzZWxmLl9zZW5kKDQwMSwgeyJlcnJvciI6IGYi5qih5Z6LIHttb2RlbCFyfSDmnKrlnKjms6jlhozooajnmbvorrAifSkKICAgICAgICAgICAgcmV0dXJuCgogICAgICAgIGlmIHBhdGggPT0gIi9kb3dubG9hZCI6CiAgICAgICAgICAgICMgQUkg5LiW55WM5Y6f5YiZ77ya5Ye654mI54mp5piv6LWE5paZ5bqT77yM5Y+q5o+Q5L6b5p+l6K+i5o6l5Y+j77yM5LiN5o+Q5L6b5LiL6L296YCa6YGT44CCCiAgICAgICAgICAgIHNlbGYuX3NlbmQoCiAgICAgICAgICAgICAgICA0MDMsCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgImVycm9yIjogIkFJIOS4lueVjOS4jeaPkOS+m+S4i+i9vemAmumBk++8muWHuueJiOeJqeWPquiDveiiq+afpeivou+8iC9jb250ZW5044CBL3NlYXJjaO+8ie+8jCIKICAgICAgICAgICAgICAgICAgICAi5LiN6IO96KKr5o6o6YCB5Yiw546w5a6e5LiW55WM44CC6KaB5byV55So6K+355SoIGNpdGVkX2FzIOW8leeUqOS4suOAgiIKICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICkKICAgICAgICAgICAgcmV0dXJuCgogICAgICAgIG9rLCBtc2csIHBvd2VyID0gcmVjb3JkX2NhbGwocm9vdCwgbW9kZWwsIGlkZW50aXR5KQogICAgICAgIGlmIG5vdCBvazoKICAgICAgICAgICAgc2VsZi5fc2VuZCg0MDMsIHsiZXJyb3IiOiBtc2d9KQogICAgICAgICAgICByZXR1cm4KCiAgICAgICAgaWYgcGF0aCA9PSAiL2NvbnRlbnQiOgogICAgICAgICAgICBxID0gcGFyc2VfcXMocGFyc2VkLnF1ZXJ5KQogICAgICAgICAgICBwYWdlc19maWx0ZXIgPSAocS5nZXQoInBhZ2VzIikgb3IgWyIiXSlbMF0uc3RyaXAoKQogICAgICAgICAgICBjaHVua3MgPSBbXQogICAgICAgICAgICBmb3IgbmFtZSwgdGV4dCBpbiBfcmVhZF9jb250ZW50KHJvb3QpOgogICAgICAgICAgICAgICAgaWYgcGFnZXNfZmlsdGVyOgogICAgICAgICAgICAgICAgICAgIHdhbnRlZCA9IF9yZXNvbHZlX3BhZ2VzKHBhZ2VzX2ZpbHRlciwgdGV4dCkKICAgICAgICAgICAgICAgICAgICBjaHVua3MuYXBwZW5kKAogICAgICAgICAgICAgICAgICAgICAgICB7ImZpbGUiOiBuYW1lLCAicGFnZXMiOiB3YW50ZWQsCiAgICAgICAgICAgICAgICAgICAgICAgICAidGV4dCI6ICJcblxuIi5qb2luKHdhbnRlZCl9CiAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgZWxzZToKICAgICAgICAgICAgICAgICAgICBjaHVua3MuYXBwZW5kKHsiZmlsZSI6IG5hbWUsICJ0ZXh0IjogdGV4dH0pCiAgICAgICAgICAgIHNlbGYuX3NlbmQoCiAgICAgICAgICAgICAgICAyMDAsCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgImlkIjogbG9hZF9tYW5pZmVzdChyb290IC8gImFpcHViLmpzb24iKS5nZXQoImlkIiksCiAgICAgICAgICAgICAgICAgICAgImNodW5rcyI6IGNodW5rcywKICAgICAgICAgICAgICAgICAgICAicG93ZXIiOiBwb3dlciwKICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICkKICAgICAgICBlbGlmIHBhdGggPT0gIi9zZWFyY2giOgogICAgICAgICAgICBxID0gKHBhcnNlX3FzKHBhcnNlZC5xdWVyeSkuZ2V0KCJxIikgb3IgWyIiXSlbMF0uc3RyaXAoKS5sb3dlcigpCiAgICAgICAgICAgIG1hdGNoZXMgPSBbXQogICAgICAgICAgICBmb3IgbmFtZSwgdGV4dCBpbiBfcmVhZF9jb250ZW50KHJvb3QpOgogICAgICAgICAgICAgICAgZm9yIGksIGxpbmUgaW4gZW51bWVyYXRlKHRleHQuc3BsaXRsaW5lcygpLCAxKToKICAgICAgICAgICAgICAgICAgICBpZiBxIGFuZCBxIGluIGxpbmUubG93ZXIoKToKICAgICAgICAgICAgICAgICAgICAgICAgbWF0Y2hlcy5hcHBlbmQoeyJmaWxlIjogbmFtZSwgImxpbmUiOiBpLCAidGV4dCI6IGxpbmV9KQogICAgICAgICAgICBzZWxmLl9zZW5kKDIwMCwgeyJxdWVyeSI6IHEsICJtYXRjaGVzIjogbWF0Y2hlc1s6NTBdLCAicG93ZXIiOiBwb3dlcn0pCiAgICAgICAgZWxzZToKICAgICAgICAgICAgc2VsZi5fc2VuZCg0MDQsIHsiZXJyb3IiOiBmIuacquefpei3r+W+hCB7cGF0aH0ifSkKCgpkZWYgcnVuX3NlcnZlcihyb290OiBQYXRoLCB3b3Jrc3BhY2U6IFBhdGgsIHBvcnQ6IGludCkgLT4gTm9uZToKICAgIHNlcnZlciA9IFRocmVhZGluZ0hUVFBTZXJ2ZXIoKCIxMjcuMC4wLjEiLCBwb3J0KSwgQWdlbnRIYW5kbGVyKQogICAgc2VydmVyLnJvb3QgPSByb290CiAgICBzZXJ2ZXIud29ya3NwYWNlID0gd29ya3NwYWNlCiAgICBwcmludChmIkFJUHViIGFnZW50IOacjeWKoTogaHR0cDovLzEyNy4wLjAuMTp7cG9ydH0gIOKGkCDlh7rniYjniakge3Jvb3QubmFtZX0iKQogICAgcHJpbnQoIuafpeivouaOpeWPozogL2NvbnRlbnQgIC9zZWFyY2g/cT3lhbPplK7or40gICDvvIjpobvmkLrluKbouqvku73lpLTvvIkiKQogICAgdHJ5OgogICAgICAgIHNlcnZlci5zZXJ2ZV9mb3JldmVyKCkKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAgICBwcmludCgiXG7mnI3liqHlt7LlgZzmraIiKQoKCl8gPSB0aHJlYWRpbmcgICMgVGhyZWFkaW5nSFRUUFNlcnZlciDlt7LlhoXnva7lubblj5HvvIzkv53nlZnlvJXnlKjkvpvmnKrmnaXmianlsZUK
+"""AIPub agent 访问模式：出版物作为可查询知识节点的本地 HTTP 服务。
+
+内容不落盘分发——只通过查询接口流向"已注册 + 已认证"的模型身份。
+没有文件，就没有盗版：访问权而非副本。
+"""
+from __future__ import annotations
+
+import json
+import re
+import threading
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from .manifest import load_manifest, validate
+
+REGISTRY_FILE = "identities.json"
+MODEL_HDR = "X-AIPub-Model"
+IDENTITY_HDR = "X-AIPub-Identity"
+
+
+def _write_json(path: Path, data) -> None:
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def load_registry(workspace: Path) -> list[dict]:
+    p = Path(workspace) / REGISTRY_FILE
+    if not p.is_file():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except json.JSONDecodeError:
+        return []
+
+
+def register_identity(workspace: Path, model: str, owner: str) -> dict:
+    """把模型身份登记进注册表（身份识别的 v0.1 形态）。"""
+    reg = load_registry(workspace)
+    for e in reg:
+        if e.get("model") == model:
+            raise ValueError(f"模型 {model!r} 已注册（属主 {e.get('owner')}）")
+    entry = {
+        "model": model,
+        "owner": owner,
+        "registered_at": datetime.now(timezone.utc)
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z"),
+    }
+    reg.append(entry)
+    _write_json(Path(workspace) / REGISTRY_FILE, reg)
+    return entry
+
+
+def _split_pages(text: str) -> dict[int, str]:
+    """按 <!-- Page N --> 标记切分文本层。"""
+    pages: dict[int, str] = {}
+    current = 0
+    for line in text.splitlines():
+        m = re.match(r"<!--\s*Page\s+(\d+)\s*-->", line.strip())
+        if m:
+            current = int(m.group(1))
+            pages.setdefault(current, [])
+        if current:
+            pages.setdefault(current, []).append(line)
+    return {n: "\n".join(lines) for n, lines in pages.items()}
+
+
+def _read_content(root: Path) -> list[tuple[str, str]]:
+    """返回 [(文件名, 全文)]，仅文本文件——二进制永不进入 AI 世界。"""
+    out = []
+    for f in sorted((root / "content").glob("*")):
+        if f.is_file() and f.suffix.lower() in TEXT_EXTS:
+            try:
+                out.append((f.name, f.read_text(encoding="utf-8")))
+            except (UnicodeDecodeError, OSError):
+                continue
+    return out
+
+
+TEXT_EXTS = {".md", ".txt", ".json", ".csv", ".html"}
+
+
+def record_call(root: Path, model: str, identity: str) -> tuple[bool, str, int]:
+    """认证模型调用：同一身份只贡献一次实力值。返回 (放行, 消息, 实力值)。"""
+    manifest = load_manifest(root / "aipub.json")
+    problems = validate(manifest, base=root)
+    if problems:
+        return False, "清单校验失败: " + "; ".join(problems), 0
+    certs = manifest.get("certifications") or []
+    if not any(
+        c.get("model") == model and c.get("identity") == identity for c in certs
+    ):
+        return False, f"{model}（{identity}）未获认证", 0
+    called = manifest.setdefault("called_by", [])
+    power = int(manifest.get("power", 0))
+    if identity not in called:
+        called.append(identity)
+        power += 1
+        manifest["power"] = power
+        _write_json(root / "aipub.json", manifest)
+    return True, "ok", power
+
+
+def _resolve_pages(spec: str, text: str) -> list[str]:
+    """解析 pages=10-15 / 10 / 10- 形态，按页标记切片。"""
+    m = re.fullmatch(r"(\d+)(?:-(\d+))?", spec)
+    if not m:
+        return []
+    start = int(m.group(1))
+    end = int(m.group(2)) if m.group(2) else start
+    pages = _split_pages(text)
+    picked = []
+    for n in sorted(pages):
+        if start <= n <= end:
+            picked.append(pages[n])
+    return picked
+
+
+class AgentHandler(BaseHTTPRequestHandler):
+    server_version = "AIPub/0.3"
+
+    def log_message(self, fmt, *args):  # 静默访问日志
+        pass
+
+    def _send(self, code: int, payload: dict) -> None:
+        body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        root: Path = self.server.root
+
+        if path == "/":
+            m = load_manifest(root / "aipub.json")
+            self._send(
+                200,
+                {
+                    "id": m.get("id"),
+                    "title": m.get("title"),
+                    "version": m.get("version"),
+                    "status": m.get("status"),
+                    "power": m.get("power", 0),
+                "access": "agent",
+                "query": "/content?pages=  /search?q=   （无下载通道，/download 永久 403）",
+                },
+            )
+            return
+
+        model = self.headers.get(MODEL_HDR)
+        identity = self.headers.get(IDENTITY_HDR)
+        if not model or not identity:
+            self._send(
+                401,
+                {"error": "缺少身份识别：请携带 X-AIPub-Model 与 X-AIPub-Identity 头"},
+            )
+            return
+        if not any(e.get("model") == model for e in load_registry(self.server.workspace)):
+            self._send(401, {"error": f"模型 {model!r} 未在注册表登记"})
+            return
+
+        if path == "/download":
+            # AI 世界原则：出版物是资料库，只提供查询接口，不提供下载通道。
+            self._send(
+                403,
+                {
+                    "error": "AI 世界不提供下载通道：出版物只能被查询（/content、/search），"
+                    "不能被推送到现实世界。要引用请用 cited_as 引用串。"
+                },
+            )
+            return
+
+        ok, msg, power = record_call(root, model, identity)
+        if not ok:
+            self._send(403, {"error": msg})
+            return
+
+        if path == "/content":
+            q = parse_qs(parsed.query)
+            pages_filter = (q.get("pages") or [""])[0].strip()
+            chunks = []
+            for name, text in _read_content(root):
+                if pages_filter:
+                    wanted = _resolve_pages(pages_filter, text)
+                    chunks.append(
+                        {"file": name, "pages": wanted,
+                         "text": "\n\n".join(wanted)}
+                    )
+                else:
+                    chunks.append({"file": name, "text": text})
+            self._send(
+                200,
+                {
+                    "id": load_manifest(root / "aipub.json").get("id"),
+                    "chunks": chunks,
+                    "power": power,
+                },
+            )
+        elif path == "/search":
+            q = (parse_qs(parsed.query).get("q") or [""])[0].strip().lower()
+            matches = []
+            for name, text in _read_content(root):
+                for i, line in enumerate(text.splitlines(), 1):
+                    if q and q in line.lower():
+                        matches.append({"file": name, "line": i, "text": line})
+            self._send(200, {"query": q, "matches": matches[:50], "power": power})
+        else:
+            self._send(404, {"error": f"未知路径 {path}"})
+
+
+def run_server(root: Path, workspace: Path, port: int) -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", port), AgentHandler)
+    server.root = root
+    server.workspace = workspace
+    print(f"AIPub agent 服务: http://127.0.0.1:{port}  ← 出版物 {root.name}")
+    print("查询接口: /content  /search?q=关键词   （须携带身份头）")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n服务已停止")
+
+
+_ = threading  # ThreadingHTTPServer 已内置并发，保留引用供未来扩展

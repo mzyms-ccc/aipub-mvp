@@ -1,1 +1,4 @@
-Y29udGVudC8g5Lit55qE5LqM6L+b5Yi25Y6f5Lu277yI54+K55Ga54m56L6RLnBkZu+8jDgzLjggTULvvInvvJrnlZnlnKjmnKzlnLDvvIzkuI3ov5sgZ2l0IOe0ouW8leKAlOKAlApHaXRIdWIgUkVTVCBBUEkg5Y2V5qyh5LiK5Lyg5pyJ5aSn5bCP5LiK6ZmQ77yINDIy77yJ77yM5LiU5Y2P6K6u5Y6f5YiZ77ya5LqM6L+b5Yi25Y6f5Lu25LiN6L+b5Lit5b+D5YyW6YCa6YGT44CCCkFJIOS4lueVjOiwg+eUqOeahOaYr+aWh+acrOWxgu+8iOaPkOWPluWQjueahOWPr+ajgOe0oiBtYXJrZG93bu+8ie+8jOWOn+S7tueUseWHuueJiOaWueacrOWcsOaMgeacieOAggrmlofmnKzlsYLmj5Dlj5bkvp3otZYgd29ya2J1ZGR5LXBkZiBDTEnvvIxDTEkg5oGi5aSN5ZCO6L+Q6KGM5o+Q5Y+W5Y2z6KGl6b2Q44CCCg==
+content/ 中的二进制原件（珊瑚特辑.pdf，83.8 MB）：留在本地，不进 git 索引——
+GitHub REST API 单次上传有大小上限（422），且协议原则：二进制原件不进中心化通道。
+AI 世界调用的是文本层（提取后的可检索 markdown），原件由出版方本地持有。
+文本层提取依赖 workbuddy-pdf CLI，CLI 恢复后运行提取即补齐。

@@ -1,1 +1,33 @@
-ew0KICAiZm9ybWF0IjogImFpcHViLzEiLA0KICAiaWQiOiAiYWlwdWI6Ly9tenltcy1jY2MvY29yYWwtcGFydC0yIiwNCiAgInRpdGxlIjogIuePiueRmueJuei+kcK357utIiwNCiAgInR5cGUiOiAiYm9vayIsDQogICJ2ZXJzaW9uIjogIjAuMS4wIiwNCiAgInN0YXR1cyI6ICJwdWJsaXNoZWQiLA0KICAiYXV0aG9ycyI6IFsNCiAgICB7DQogICAgICAicm9sZSI6ICJhdXRob3IiLA0KICAgICAgImh1bWFuIjogIumprOW4heeroOS5i+iTiSIsDQogICAgICAiYWkiOiAi5bCPdyIsDQogICAgICAiY29udHJpYnV0aW9uIjogMC45DQogICAgfQ0KICBdLA0KICAiZ2VuZXJhdGVkIjogWw0KICAgIHsNCiAgICAgICJtb2RlbCI6ICLlsI93IiwNCiAgICAgICJkYXRlIjogIjIwMjYtMTItMjhUMTA6NDE6MjFaIiwNCiAgICAgICJwcm9tcHRfc2hhMjU2IjogIjEwNWRkM2Y1MzBiODkzZGYiLA0KICAgICAgInRvb2xzIjogW10NCiAgICB9DQogIF0sDQogICJjaXRlZF9hcyI6ICLpqazluIXnq6DkuYvok4kgJiDlsI93ICgyMDI2KS4g54+K55Ga54m56L6Rwrfnu60uIEFJUHViIHYwLjEuMC4gYWlwdWI6Ly9tenltcy1jY2MvY29yYWwtcGFydC0yIiwNCiAgInJldmlld3MiOiBbDQogICAgew0KICAgICAgImVkaXRvciI6ICLmnY7lm5siLA0KICAgICAgImRhdGUiOiAiMjAyNi0xMi0yOFQxMDo0MToxNFoiLA0KICAgICAgIm5vdGUiOiAi54mp56eN5ouJ5LiB5ZCN5qC45a+55peg6K+vIiwNCiAgICAgICJkZWNpc2lvbiI6ICJhcHByb3ZlZCINCiAgICB9DQogIF0NCn0NCg==
+{
+  "format": "aipub/1",
+  "id": "aipub://mzyms-ccc/coral-part-2",
+  "title": "珊瑚特辑·续",
+  "type": "book",
+  "version": "0.1.0",
+  "status": "published",
+  "authors": [
+    {
+      "role": "author",
+      "human": "马帅章之蓉",
+      "ai": "小w",
+      "contribution": 0.9
+    }
+  ],
+  "generated": [
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:41:21Z",
+      "prompt_sha256": "105dd3f530b893df",
+      "tools": []
+    }
+  ],
+  "cited_as": "马帅章之蓉 & 小w (2026). 珊瑚特辑·续. AIPub v0.1.0. aipub://mzyms-ccc/coral-part-2",
+  "reviews": [
+    {
+      "editor": "李四",
+      "date": "2026-12-28T10:41:14Z",
+      "note": "物种拉丁名核对无误",
+      "decision": "approved"
+    }
+  ]
+}

@@ -1,1 +1,31 @@
-IyBBSVB1YiDlh7rniYjor4HkuaYNCg0KKirnvJblj7cqKu+8mmFpcHViOi8vbXp5bXMtY2NjL2NvcmFsLXBhcnQtMg0KKirmoIfpopgqKu+8muePiueRmueJuei+kcK357utDQoqKuexu+Weiyoq77yaYm9vaw0KKirniYjmnKwqKu+8mnYwLjEuMA0KKirnirbmgIEqKu+8mnB1Ymxpc2hlZA0KKirlh7rniYjml6XmnJ8qKu+8mjIwMjYtMTItMjgNCg0KIyMg572y5ZCNDQoNCi0gKirpqazluIXnq6DkuYvok4kqKu+8iOecn+S6uui0o+S7u+S4u+S9k++8iSYgKirlsI93KirvvIhBSSDlkIjokZfogIXvvInvvIjotKHnjK4gOTAl77yJDQoNCiMjIOagh+WHhuW8leeUqA0KDQo+IOmprOW4heeroOS5i+iTiSAmIOWwj3cgKDIwMjYpLiDnj4rnkZrnibnovpHCt+e7rS4gQUlQdWIgdjAuMS4wLiBhaXB1YjovL216eW1zLWNjYy9jb3JhbC1wYXJ0LTINCg0KIyMg5oqK5YWz6K6w5b2VDQoNCuKchSDmnY7lm5sg5a6h5qChYXBwcm92ZWTvvIgyMDI2LTEyLTI477yJ54mp56eN5ouJ5LiB5ZCN5qC45a+55peg6K+vDQoNCiMjIOiupOivgeaooeWeiw0KDQrvvIjmmoLml6DorqTor4HmqKHlnovvvIkNCg0KIyMg5a6e5Yqb5YC877yaMCDmrKHorqTor4HmqKHlnovosIPnlKgNCg0KLS0tDQrmnKzor4HkuabnlLEgQUlQdWIg5Y2P6K6u6Ieq5Yqo55Sf5oiQ77yM6K+B5piO6K+l5Ye654mI54mp5bey5oyJ5Y2P6K6u5q2j5byP5Ye654mI77yaDQrmsLjkuYXnvJblj7fjgIHniYjmnKzlj7LjgIHkurrmnLrnvbLlkI3jgIHnlJ/miJDmuq/mupDjgIHmoIflh4blvJXnlKjjgIINCuW8leeUqOacrOWHuueJiOeJqeivt+S9v+eUqOS4iui/sOW8leeUqOS4su+8m0FJIOS4lueVjOiwg+eUqOivt+aQuuW4puiupOivgei6q+S7veOAgg0K
+# AIPub 出版证书
+
+**编号**：aipub://mzyms-ccc/coral-part-2
+**标题**：珊瑚特辑·续
+**类型**：book
+**版本**：v0.1.0
+**状态**：published
+**出版日期**：2026-12-28
+
+## 署名
+
+- **马帅章之蓉**（真人责任主体）& **小w**（AI 合著者）（贡献 90%）
+
+## 标准引用
+
+> 马帅章之蓉 & 小w (2026). 珊瑚特辑·续. AIPub v0.1.0. aipub://mzyms-ccc/coral-part-2
+
+## 把关记录
+
+✅ 李四 审校approved（2026-12-28）物种拉丁名核对无误
+
+## 认证模型
+
+（暂无认证模型）
+
+## 实力值：0 次认证模型调用
+
+---
+本证书由 AIPub 协议自动生成，证明该出版物已按协议正式出版：
+永久编号、版本史、人机署名、生成溯源、标准引用。
+引用本出版物请使用上述引用串；AI 世界调用请携带认证身份。

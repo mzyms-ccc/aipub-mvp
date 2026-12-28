@@ -1,1 +1,9 @@
-IyBBSSDml7bku6Plh7rniYjnpL7vvJrkuIDkuKrmnoTmg7MKCuWunuS9k+WHuueJiOekvueahOS7t+WAvOS7juadpeS4jeaYr+WNsOWIt++8jOiAjOaYr+aKiuWFs+OAgeadg+WogeOAgeWtmOaho+S4juWPkeihjOOAggpBSSDorqnnlJ/miJDmiJDmnKzotovov5Hkuo7pm7blkI7vvIzmgbDmgbDmmK/ov5nlh6Dku7bkuovpm4bkvZPlpLHlrojigJTigJTlhoXlrrnmtbfph4/vvIzkvYbkuI3lj6/kv6HjgIHkuI3lj6/lvJXnlKjjgIHkuI3lj6/ov73muq/jgIIKCkFJUHViIOivleWbvue7mSBBSSDkuqfniankuIDkuKoi5Ye654mIIuWKqOS9nO+8muawuOS5hee8luWPt+OAgeeJiOacrOWPsuOAgeS6uuacuuWNj+S9nOe9suWQjeOAgeeUn+aIkOa6r+a6kOOAgeagh+WHhuW8leeUqOOAggrmsqHmnInmlofku7blsLHmsqHmnInnm5fniYjigJTigJTlh7rniYjnianlrZjlnKjkuo4gQUkg5LiW55WM5Lit77yM5Lul5Y+v5p+l6K+i55qE55+l6K+G6IqC54K56KKr6ZiF6K+744CCCgrmnKzljY/orq4gdjAuMSDlj6rlrprkuYnmnIDlsI/moLzlvI/kuI4gQ0xJ77yb5bmz5Y+w5piv5rC05Yiw5rig5oiQ55qE5LqL44CCCg==
+# AI 时代出版社：一个构想
+
+实体出版社的价值从来不是印刷，而是把关、权威、存档与发行。
+AI 让生成成本趋近于零后，恰恰是这几件事集体失守——内容海量，但不可信、不可引用、不可追溯。
+
+AIPub 试图给 AI 产物一个"出版"动作：永久编号、版本史、人机协作署名、生成溯源、标准引用。
+没有文件就没有盗版——出版物存在于 AI 世界中，以可查询的知识节点被阅读。
+
+本协议 v0.1 只定义最小格式与 CLI；平台是水到渠成的事。

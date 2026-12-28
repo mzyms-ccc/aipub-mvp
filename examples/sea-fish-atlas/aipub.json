@@ -1,1 +1,62 @@
-ew0KICAiZm9ybWF0IjogImFpcHViLzEiLA0KICAiaWQiOiAiYWlwdWI6Ly9tenltcy1jY2Mvc2VhLWZpc2gtYXRsYXMiLA0KICAidGl0bGUiOiAi5rW35rC06bG85Zu+6Ym0IiwNCiAgInR5cGUiOiAiYm9vayIsDQogICJ2ZXJzaW9uIjogIjAuMS4wIiwNCiAgInN0YXR1cyI6ICJwdWJsaXNoZWQiLA0KICAiYXV0aG9ycyI6IFsNCiAgICB7DQogICAgICAicm9sZSI6ICJhdXRob3IiLA0KICAgICAgImh1bWFuIjogIumprOW4heeroOS5i+iTiSIsDQogICAgICAiYWkiOiAi5bCPdyIsDQogICAgICAiY29udHJpYnV0aW9uIjogMC45DQogICAgfQ0KICBdLA0KICAiZ2VuZXJhdGVkIjogWw0KICAgIHsNCiAgICAgICJtb2RlbCI6ICLlsI93IiwNCiAgICAgICJkYXRlIjogIjIwMjYtMTItMjhUMTA6MjM6MTlaIiwNCiAgICAgICJwcm9tcHRfc2hhMjU2IjogIjM2ZTZhMjY3NjNiMmRlZDMiLA0KICAgICAgInRvb2xzIjogWw0KICAgICAgICAid29ya2J1ZGR5LXBkZiINCiAgICAgIF0NCiAgICB9DQogIF0sDQogICJjaXRlZF9hcyI6ICLpqazluIXnq6DkuYvok4kgJiDlsI93ICgyMDI2KS4g5rW35rC06bG85Zu+6Ym0LiBBSVB1YiB2MC4xLjAuIGFpcHViOi8vbXp5bXMtY2NjL3NlYS1maXNoLWF0bGFzIiwNCiAgImFic3RyYWN0IjogIuWNgeS6jOeroOWFqOW9qeWbvumJtCDCtyA4NjIg56eN5rW35rC06KeC6LWP6bG844CC6KaG55uW6ZuA6bK344CB6J226bG844CB6ZqG5aS06bG844CB55uW5Yi66bG844CB5Yi65bC+6bG844CB6Jm+6JmO44CB6a6o56eR562J5Y2B5LqM5aSn57G777yM6ZmE5a2m5ZCN5ZCN5b2V44CCIiwNCiAgImtleXdvcmRzIjogWw0KICAgICLmtbfmsLTpsbwiLA0KICAgICLop4LotY/psbwiLA0KICAgICLlm77pibQiLA0KICAgICLmtbfmtIvnlJ/niakiDQogIF0sDQogICJjZXJ0aWZpY2F0aW9ucyI6IFsNCiAgICB7DQogICAgICAibW9kZWwiOiAiRGVlcFNlZWsiLA0KICAgICAgImlkZW50aXR5IjogImFnZW50LWRzLTAwMyIsDQogICAgICAiZ3JhbnRlZF9hdCI6ICIyMDI2LTEyLTI4VDEwOjIzOjI1WiIsDQogICAgICAiZ3JhbnRlZF9ieSI6ICJtenltcy1jY2MiLA0KICAgICAgIm5vdGUiOiAiIg0KICAgIH0sDQogICAgew0KICAgICAgIm1vZGVsIjogIuWwj3ciLA0KICAgICAgImlkZW50aXR5IjogImFnZW50LXh3LTAwMSIsDQogICAgICAiZ3JhbnRlZF9hdCI6ICIyMDI2LTEyLTI4VDEwOjIzOjI2WiIsDQogICAgICAiZ3JhbnRlZF9ieSI6ICJtenltcy1jY2MiLA0KICAgICAgIm5vdGUiOiAiIg0KICAgIH0sDQogICAgew0KICAgICAgIm1vZGVsIjogIlhpYW9XIiwNCiAgICAgICJpZGVudGl0eSI6ICJhZ2VudC14dy0wMDEiLA0KICAgICAgImdyYW50ZWRfYXQiOiAiMjAyNi0xMi0yOFQxMDoyNDoyMFoiLA0KICAgICAgImdyYW50ZWRfYnkiOiAibXp5bXMtY2NjIiwNCiAgICAgICJub3RlIjogIiINCiAgICB9DQogIF0sDQogICJjYWxsZWRfYnkiOiBbDQogICAgImFnZW50LWRzLTAwMyIsDQogICAgImFnZW50LXh3LTAwMSINCiAgXSwNCiAgInBvd2VyIjogMg0KfQ0K
+{
+  "format": "aipub/1",
+  "id": "aipub://mzyms-ccc/sea-fish-atlas",
+  "title": "海水鱼图鉴",
+  "type": "book",
+  "version": "0.1.0",
+  "status": "published",
+  "authors": [
+    {
+      "role": "author",
+      "human": "马帅章之蓉",
+      "ai": "小w",
+      "contribution": 0.9
+    }
+  ],
+  "generated": [
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:23:19Z",
+      "prompt_sha256": "36e6a26763b2ded3",
+      "tools": [
+        "workbuddy-pdf"
+      ]
+    }
+  ],
+  "cited_as": "马帅章之蓉 & 小w (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://mzyms-ccc/sea-fish-atlas",
+  "abstract": "十二章全彩图鉴 · 862 种海水观赏鱼。覆盖雀鲷、蝶鱼、隆头鱼、盖刺鱼、刺尾鱼、虾虎、鮨科等十二大类，附学名名录。",
+  "keywords": [
+    "海水鱼",
+    "观赏鱼",
+    "图鉴",
+    "海洋生物"
+  ],
+  "certifications": [
+    {
+      "model": "DeepSeek",
+      "identity": "agent-ds-003",
+      "granted_at": "2026-12-28T10:23:25Z",
+      "granted_by": "mzyms-ccc",
+      "note": ""
+    },
+    {
+      "model": "小w",
+      "identity": "agent-xw-001",
+      "granted_at": "2026-12-28T10:23:26Z",
+      "granted_by": "mzyms-ccc",
+      "note": ""
+    },
+    {
+      "model": "XiaoW",
+      "identity": "agent-xw-001",
+      "granted_at": "2026-12-28T10:24:20Z",
+      "granted_by": "mzyms-ccc",
+      "note": ""
+    }
+  ],
+  "called_by": [
+    "agent-ds-003",
+    "agent-xw-001"
+  ],
+  "power": 2
+}

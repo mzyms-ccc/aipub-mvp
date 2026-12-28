@@ -1,1 +1,1 @@
-Y29udGVudC8g5Lit55qE5LqM6L+b5Yi25Y6f5Lu277yIUERGIOetie+8ieS4jeWFpeW6k++8mui2hei/hyBHaXRIdWIgMTAwTUIg6ZmQ5Yi277yM5LiU5Y2P6K6u5LuT5bqT5a2Y6K6w5b2V5LiN5a2Y6LWE5Lqn44CC5Y6f5Lu255Sx5Ye654mI5pa55pys5Zyw5oyB5pyJ44CCCg==
+content/ 中的二进制原件（PDF 等）不入库：超过 GitHub 100MB 限制，且协议仓库存记录不存资产。原件由出版方本地持有。

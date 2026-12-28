@@ -1,1 +1,62 @@
-ew0KICAiZm9ybWF0IjogImFpcHViLzEiLA0KICAiaWQiOiAiYWlwdWI6Ly9kZW1vL2RlbW8tcHVibGljYXRpb24iLA0KICAidGl0bGUiOiAiQUkg5pe25Luj5Ye654mI56S+77ya5LiA5Liq5p6E5oOzIiwNCiAgInR5cGUiOiAiYXJ0aWNsZSIsDQogICJ2ZXJzaW9uIjogIjAuMi4wIiwNCiAgInN0YXR1cyI6ICJwdWJsaXNoZWQiLA0KICAiYXV0aG9ycyI6IFsNCiAgICB7DQogICAgICAicm9sZSI6ICJhdXRob3IiLA0KICAgICAgImh1bWFuIjogIuW4heWTpSIsDQogICAgICAiYWkiOiAi5bCPdyIsDQogICAgICAiY29udHJpYnV0aW9uIjogMC41DQogICAgfQ0KICBdLA0KICAiZ2VuZXJhdGVkIjogWw0KICAgIHsNCiAgICAgICJtb2RlbCI6ICLlsI93IiwNCiAgICAgICJkYXRlIjogIjIwMjYtMTItMjhUMTA6MTA6MzBaIiwNCiAgICAgICJwcm9tcHRfc2hhMjU2IjogIjRlMGUyMWU1MDM1MDBlOGEiLA0KICAgICAgInRvb2xzIjogWw0KICAgICAgICAid2ViLXNlYXJjaCINCiAgICAgIF0NCiAgICB9LA0KICAgIHsNCiAgICAgICJtb2RlbCI6ICLlsI93IiwNCiAgICAgICJkYXRlIjogIjIwMjYtMTItMjhUMTA6MTA6NDBaIiwNCiAgICAgICJwcm9tcHRfc2hhMjU2IjogImUzYjBjNDQyOThmYzFjMTQiLA0KICAgICAgInRvb2xzIjogW10NCiAgICB9DQogIF0sDQogICJjaXRlZF9hcyI6ICLluIXlk6UgJiDlsI93ICgyMDI2KS4gQUkg5pe25Luj5Ye654mI56S+77ya5LiA5Liq5p6E5oOzLiBBSVB1YiB2MC4yLjAuIGFpcHViOi8vZGVtby9kZW1vLXB1YmxpY2F0aW9uIiwNCiAgImNlcnRpZmljYXRpb25zIjogWw0KICAgIHsNCiAgICAgICJtb2RlbCI6ICLlsI93IiwNCiAgICAgICJpZGVudGl0eSI6ICJhZ2VudC14dy0wMDEiLA0KICAgICAgImdyYW50ZWRfYXQiOiAiMjAyNi0xMi0yOFQxMDoxNDoxOFoiLA0KICAgICAgImdyYW50ZWRfYnkiOiAiZGVtbyIsDQogICAgICAibm90ZSI6ICIiDQogICAgfSwNCiAgICB7DQogICAgICAibW9kZWwiOiAiR1BULTUiLA0KICAgICAgImlkZW50aXR5IjogImFnZW50LWdwdC0wMDIiLA0KICAgICAgImdyYW50ZWRfYXQiOiAiMjAyNi0xMi0yOFQxMDoxNDoxOVoiLA0KICAgICAgImdyYW50ZWRfYnkiOiAiZGVtbyIsDQogICAgICAibm90ZSI6ICIiDQogICAgfSwNCiAgICB7DQogICAgICAibW9kZWwiOiAiRGVlcFNlZWsiLA0KICAgICAgImlkZW50aXR5IjogImFnZW50LWRzLTAwMyIsDQogICAgICAiZ3JhbnRlZF9hdCI6ICIyMDI2LTEyLTI4VDEwOjIwOjQxWiIsDQogICAgICAiZ3JhbnRlZF9ieSI6ICJkZW1vIiwNCiAgICAgICJub3RlIjogIiINCiAgICB9DQogIF0sDQogICJjYWxsZWRfYnkiOiBbDQogICAgImFnZW50LXh3LTAwMSIsDQogICAgImFnZW50LWdwdC0wMDIiLA0KICAgICJhZ2VudC1kcy0wMDMiDQogIF0sDQogICJwb3dlciI6IDMNCn0NCg==
+{
+  "format": "aipub/1",
+  "id": "aipub://demo/demo-publication",
+  "title": "AI 时代出版社：一个构想",
+  "type": "article",
+  "version": "0.2.0",
+  "status": "published",
+  "authors": [
+    {
+      "role": "author",
+      "human": "帅哥",
+      "ai": "小w",
+      "contribution": 0.5
+    }
+  ],
+  "generated": [
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:10:30Z",
+      "prompt_sha256": "4e0e21e503500e8a",
+      "tools": [
+        "web-search"
+      ]
+    },
+    {
+      "model": "小w",
+      "date": "2026-12-28T10:10:40Z",
+      "prompt_sha256": "e3b0c44298fc1c14",
+      "tools": []
+    }
+  ],
+  "cited_as": "帅哥 & 小w (2026). AI 时代出版社：一个构想. AIPub v0.2.0. aipub://demo/demo-publication",
+  "certifications": [
+    {
+      "model": "小w",
+      "identity": "agent-xw-001",
+      "granted_at": "2026-12-28T10:14:18Z",
+      "granted_by": "demo",
+      "note": ""
+    },
+    {
+      "model": "GPT-5",
+      "identity": "agent-gpt-002",
+      "granted_at": "2026-12-28T10:14:19Z",
+      "granted_by": "demo",
+      "note": ""
+    },
+    {
+      "model": "DeepSeek",
+      "identity": "agent-ds-003",
+      "granted_at": "2026-12-28T10:20:41Z",
+      "granted_by": "demo",
+      "note": ""
+    }
+  ],
+  "called_by": [
+    "agent-xw-001",
+    "agent-gpt-002",
+    "agent-ds-003"
+  ],
+  "power": 3
+}
