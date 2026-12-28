@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>AIPub 3D 证书预览</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060d; overflow: hidden;
+               font: 15px/1.7 system-ui; color: #cfe; }
+  #hint { position: fixed; top: 12px; left: 14px; color: #7fdfff; z-index: 10;
+          pointer-events: none; }
+  #sel { position: fixed; bottom: 14px; left: 14px; z-index: 10;
+         background: #0d1224; border: 1px solid #2a4a6a; padding: 8px 12px;
+         border-radius: 8px; }
+  #sel select { background: #0d1224; color: #cfe; border: 1px solid #2a4a6a;
+                padding: 4px 8px; border-radius: 6px; }
+  #status { position: fixed; top: 40%; left: 50%; transform: translateX(-50%);
+            color: #ff5566; font-size: 18px; text-align: center; z-index: 20;
+            background: #1a0d12; border: 1px solid #ff5566; padding: 14px 24px;
+            border-radius: 10px; max-width: 80%; white-space: pre-wrap; }
+  #stage { position: absolute; inset: 0; perspective: 900px;
+           display: flex; align-items: center; justify-content: center; }
+  #cube { position: relative; width: 300px; height: 300px;
+          transform-style: preserve-3d; cursor: grab; }
+  .face { position: absolute; inset: 0; border: 1px solid rgba(0,200,255,.35);
+          background-size: cover; background-position: center;
+          box-shadow: 0 0 24px rgba(0,150,255,.25) inset; }
+    .face .info { position: absolute; bottom: 10px; left: 10px; right: 10px;
+                color: #e8f4ff; font-size: 13px; line-height: 1.5;
+                text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  .face .info b { color: #ffd966; }
+</style>
+</head>
+<body>
+<div id="hint">拖动旋转 · 滚轮缩放 · 六面证书（正面 = 著作人收到的展示面）</div>
+<div id="status" style="display:none"></div>
+<div id="sel">证书：<select id="pick"></select></div>
+<div id="stage"><div id="cube"></div></div>
+<script>
+const CERTS = [
+  ['海水鱼图鉴', 'examples/sea-fish-atlas/certificate-3d.gltf'],
+  ['珊瑚特辑', 'examples/coral-special/certificate-3d.gltf'],
+];
+const FACE_DESC = {
+  front: '正面·编号指纹', back: '背面·标题', left: '左面·署名',
+  right: '右面·溯源', top: '顶面·引用钥匙', bottom: '底面·实力值',
+};
+const pick = document.getElementById('pick');
+CERTS.forEach(([name, f], i) => {
+  const o = document.createElement('option');
+  o.value = i; o.textContent = name;
+  pick.appendChild(o);
+});
+
+function fail(msg) {
+  document.getElementById('status').style.display = 'block';
+  document.getElementById('status').textContent = '⚠ ' + msg;
+}
+
+function b64ToUrl(b64) {
+  const bin = atob(b64);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([buf], { type: 'image/png' }));
+}
+
+const FACE_TRANSFORM = {
+  front:  'rotateY(0deg) translateZ(150px)',
+  back:   'rotateY(180deg) translateZ(150px)',
+  right:  'rotateY(90deg) translateZ(150px)',
+  left:   'rotateY(-90deg) translateZ(150px)',
+  top:    'rotateX(90deg) translateZ(150px)',
+  bottom: 'rotateX(-90deg) translateZ(150px)',
+};
+
+function faceInfo(pub, face, params) {
+  const authors = (pub.authors || []).map(a =>
+    (a.human || '?') + (a.ai ? ' × ' + a.ai : '')).join('、');
+  const gen = (pub.generated || [{}])[0] || {};
+  const rev = (pub.reviews || []).map(r =>
+    r.editor + (r.decision === 'approved' ? '✔' : '✘')).join('、');
+  const map = {
+    front: `<b>编号</b><br>${pub.id}<br><b>图案种子</b><br>${params.seed || ''}`,
+    back: `<b>${pub.title}</b><br>类型：${pub.type} · v${pub.version}<br>状态：${pub.status}`,
+    left: `<b>著作人</b><br>${authors}`,
+    right: `<b>溯源</b><br>${gen.model || '?'} @ ${(gen.date || '?').slice(0, 10)}<br><b>把关</b><br>${rev || '未审校'}`,
+    top: `<b>引用串</b><br>${pub.cited_as || ''}`,
+    bottom: `<b>实力值</b><br>${pub.power || 0} 次认证模型调用<br><b>授权</b><br>${pub.license || 'CC-by-4.0'}`,
+  };
+  return map[face] || '';
+}
+
+async function load(i) {
+  const [name, f] = CERTS[i];
+  const cube = document.getElementById('cube');
+  cube.innerHTML = '';
+  try {
+    const res = await fetch(f);
+    const gltf = await res.json();
+    const ext = gltf.meshes[0].extras;
+    const pub = ext.publication;
+    const faces = ext.faces;
+    const imgs = gltf.images || [];
+    faces.forEach((fc, idx) => {
+      const div = document.createElement('div');
+      div.className = 'face';
+      div.style.transform = FACE_TRANSFORM[fc.face];
+      const uri = (imgs[idx] && imgs[idx].uri) || '';
+      if (uri.startsWith('data:image/png;base64,')) {
+        div.style.backgroundImage = `url(${b64ToUrl(uri.split(',')[1])})`;
+      }
+      const info = document.createElement('div');
+      info.className = 'info';
+      info.innerHTML = faceInfo(pub, fc.face, ext.params);
+      div.appendChild(info);
+      cube.appendChild(div);
+    });
+    document.getElementById('sel').textContent =
+      '已加载：' + name + '（' + pub.title + '）拖动旋转';
+  } catch (e) {
+    fail('加载失败：' + (e.message || e));
+  }
+}
+pick.addEventListener('change', () => load(pick.value));
+load(0);
+
+const cube = document.getElementById('cube');
+let rx = -18, ry = 32, dragging = false, lx = 0, ly = 0;
+cube.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  ry += (e.clientX - lx) * 0.5;
+  rx -= (e.clientY - ly) * 0.5;
+  lx = e.clientX; ly = e.clientY;
+  cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+});
+addEventListener('pointerup', () => { dragging = false; });
+cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+</script>
+</body>
+</html>

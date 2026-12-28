@@ -49,5 +49,13 @@
   "called_by": [
     "agent-xw-001"
   ],
-  "power": 1
+  "power": 1,
+  "reviews": [
+    {
+      "editor": "REVIEW-qc-2026-001",
+      "date": "2026-12-28T11:55:00Z",
+      "note": "出版方自动审校（QC 编号）",
+      "decision": "approved"
+    }
+  ]
 }
