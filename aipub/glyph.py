@@ -37,6 +37,7 @@ FONT_FAMILY = "Segoe UI Symbol"  # GDI 下完整覆盖数学运算符（Cambria 
 FONT_PREFERENCE = {
     "nabla": ("Arial Unicode MS", FONT_FAMILY),
 }
+_FONT_WEIGHT = 600     # Semibold：笔画更饱满，避免细线降采样后发虚
 _SUPER = 1024          # 超采样画布边长
 _FONT_PX = 700         # 逻辑字号（像素）
 _TARGET_RATIO = 0.44   # 符号高度占纹理边长比例
@@ -57,7 +58,8 @@ class _BITMAPINFO(ctypes.Structure):
     _fields_ = [("bmiHeader", _BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
 
 
-def _raster_super(char: str, font_name: str) -> tuple[bytes, int] | None:
+def _raster_super(char: str, font_name: str,
+                  weight: int = _FONT_WEIGHT) -> tuple[bytes, int] | None:
     """在 _SUPER×_SUPER 32bpp DIB 上以白色绘制字符，返回 BGRA 原始字节。"""
     try:
         gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
@@ -110,7 +112,7 @@ def _raster_super(char: str, font_name: str) -> tuple[bytes, int] | None:
         return None
     old_bmp = gdi32.SelectObject(memdc, hbmp)
     font = gdi32.CreateFontW(
-        -_FONT_PX, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 4, 0, font_name
+        -_FONT_PX, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 4, 0, font_name
     )  # ANTIALIASED_QUALITY=4（灰度 AA，避免 ClearType 子像素色边）
     if not font:
         gdi32.SelectObject(memdc, old_bmp)
@@ -158,25 +160,29 @@ def _coverage_for_font(sym: str, size: int,
     dw, dh = bw * scale, bh * scale
     ox, oy = (size - dw) / 2, (size - dh) / 2
     out = [[0.0] * size for _ in range(size)]
+    # 1024→256 为 4× 缩小：每个目标像素覆盖 4×4 源区域，须 16 点完整盒式平均。
+    # 旧版仅采 2×2（漏采 75%），细笔画被平均变淡、边缘发虚。
+    taps = (0.125, 0.375, 0.625, 0.875)
     for y in range(size):
         sy0 = y0 + (y - oy) / scale
         sy1 = y0 + (y + 1 - oy) / scale
         for x in range(size):
             sx0 = x0 + (x - ox) / scale
             sx1 = x0 + (x + 1 - ox) / scale
-            # 盒式超采样：每个目标像素对源区域 2×2 采样平均
             acc = 0.0
-            for ky in (0.25, 0.75):
+            for ky in taps:
                 iy = int(sy0 + (sy1 - sy0) * ky)
                 if iy < 0 or iy >= s:
                     continue
                 row = iy * s
-                for kx in (0.25, 0.75):
+                for kx in taps:
                     ix = int(sx0 + (sx1 - sx0) * kx)
                     if 0 <= ix < s:
                         acc += lum[row + ix]
             if acc:
-                out[y][x] = acc / (255.0 * 4)
+                a = acc / (255.0 * 16)
+                # 收紧低覆盖度雾化边缘，保留抗锯齿但笔画更利落
+                out[y][x] = min(1.0, max(0.0, (a - 0.06) / 0.86))
     return out
 
 

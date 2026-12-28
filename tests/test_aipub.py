@@ -334,26 +334,30 @@ class TestRateLimiter(unittest.TestCase):
 
 class TestCertificateGeometry(unittest.TestCase):
     def test_grid_cells_are_equal_and_frame_is_square(self):
-        """面内网格须严格等距（边缘格 = 内部格），内框 240×240 正方形。"""
+        """面内网格须严格等距（边缘格 = 内部格），内框正方形。"""
+        T, m, e = cert3d.TEX, cert3d.GRID_MARGIN, cert3d.GRID_MARGIN + cert3d.GRID_SPAN
+        frame, grid = (0, 170, 220), (0, 120, 160)
         for density in range(3, 8):
-            px = [[(0, 0, 0) for _ in range(256)] for _ in range(256)]
+            px = [[(0, 0, 0) for _ in range(T)] for _ in range(T)]
             cert3d._draw_grid(px, density)
-            frame = (0, 170, 220)
-            grid = (0, 120, 160)
-            # y=9 / x=9 紧贴内框且不会落在网格线上（最小格宽 24px）
-            lines = [i for i in range(256) if px[9][i] == frame]
-            rows = [j for j in range(256) if px[j][9] == frame]
-            self.assertEqual(lines, [8, 247], f"density={density} 竖框异常")
-            self.assertEqual(rows, [8, 247], f"density={density} 横框异常")
-            xs = [i for i in range(9, 247) if px[9][i] == grid]
-            ys = [j for j in range(9, 247) if px[j][9] == grid]
+            probe = m + 1  # 紧贴内框，不会落在网格线上（最小格宽 28px）
+            lines = [i for i in range(T) if px[probe][i] == frame]
+            rows = [j for j in range(T) if px[j][probe] == frame]
+            self.assertEqual(lines, [m, e - 1], f"density={density} 竖框异常")
+            self.assertEqual(rows, [m, e - 1], f"density={density} 横框异常")
+            xs = [i for i in range(m + 1, e - 1) if px[probe][i] == grid]
+            ys = [j for j in range(m + 1, e - 1) if px[j][probe] == grid]
             self.assertTrue(xs and ys)
-            # 内框占索引 8..247（共 240 像素），右/下边界坐标为 248
-            gaps_x = [b - a for a, b in zip([8] + xs + [248], xs + [248])]
-            gaps_y = [b - a for a, b in zip([8] + ys + [248], ys + [248])]
+            gaps_x = [b - a for a, b in zip([m] + xs + [e], xs + [e])]
+            gaps_y = [b - a for a, b in zip([m] + ys + [e], ys + [e])]
             self.assertEqual(len(set(gaps_x)), 1, f"density={density} 横向格宽不等: {gaps_x}")
             self.assertEqual(len(set(gaps_y)), 1, f"density={density} 纵向格高不等: {gaps_y}")
             self.assertEqual(gaps_x, gaps_y)
+
+    def test_texture_matches_viewer_face_size(self):
+        """纹理边长须与查看器 .face 尺寸一致（1:1，避免插值发糊）。"""
+        html = (Path(__file__).resolve().parents[1] / "cert-viewer.html").read_text(encoding="utf-8")
+        self.assertIn(f"width: {cert3d.TEX}px; height: {cert3d.TEX}px;", html)
 
 
 if __name__ == "__main__":

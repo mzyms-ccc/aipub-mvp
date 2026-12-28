@@ -84,7 +84,7 @@ def _draw_fractal(px, cx, cy, size, depth, seed):
     for i in range(0, size, max(1, size // 4)):
         for j in range(0, size, max(1, size // 4)):
             x, y = cx + i, cy + j
-            if 0 <= x < 256 and 0 <= y < 256:
+            if 0 <= x < len(px) and 0 <= y < len(px):
                 px[y][x] = (0, 200, 255)
     step = max(1, size // 3)
     _draw_fractal(px, cx, cy, size - step * 2, depth - 1, seed + 1)
@@ -98,30 +98,37 @@ def _draw_spiral(px, cx, cy, turns, seed):
         t = i / pts * turns * 2 * math.pi
         r = 4 + t * 5
         x, y = int(cx + r * math.cos(t + seed)), int(cy + r * math.sin(t + seed))
-        if 0 <= x < 256 and 0 <= y < 256:
+        if 0 <= x < len(px) and 0 <= y < len(px):
             px[y][x] = (255, 0, 200)
 
 
+# 面纹理边长与查看器 .face 的 300px 严格 1:1，避免 CSS 放大插值让符号发糊
+TEX = 300
+GRID_MARGIN = 10
+GRID_SPAN = TEX - 2 * GRID_MARGIN  # 280px 内框正方形
+
+
 def _draw_grid(px, density):
-    """数学网格：内框严格 240×240 正方形，内部按 240 的整数约数等距均分。
+    """数学网格：内框严格 280×280 正方形，内部按 280 的整数约数等距均分。
 
     旧版 step = max(16, 256 // density) 从 step 起画、又在 8..248 处截断，
-    导致边缘格宽度 = step-8 ≠ 内部格宽度 step（大小不一）。这里取 240 的约数
-    作格数，从 8 起每 step 一条，所有小方格严格等宽等高。
+    导致边缘格宽度 = step-8 ≠ 内部格宽度 step（大小不一）。这里取 280 的约数
+    作格数，从 GRID_MARGIN 起每 step 一条，所有小方格严格等宽等高。
     """
-    divisors = (4, 5, 6, 8, 10)  # 240 的约数 → 格宽 60/48/40/30/24 px
+    m, e = GRID_MARGIN, GRID_MARGIN + GRID_SPAN
+    divisors = (4, 5, 7, 8, 10)  # 280 的约数 → 格宽 70/56/40/35/28 px
     n = divisors[max(0, min(len(divisors) - 1, int(density) - 3))]
-    step = 240 // n
-    for i in range(8 + step, 248, step):
-        for j in range(8, 248):
+    step = GRID_SPAN // n
+    for i in range(m + step, e, step):
+        for j in range(m, e):
             px[j][i] = (0, 120, 160)
-        for x in range(8, 248):
+        for x in range(m, e):
             px[i][x] = (0, 120, 160)
-    for k in range(8, 248):
-        px[8][k] = (0, 170, 220)
-        px[247][k] = (0, 170, 220)
-        px[k][8] = (0, 170, 220)
-        px[k][247] = (0, 170, 220)
+    for k in range(m, e):
+        px[m][k] = (0, 170, 220)
+        px[e - 1][k] = (0, 170, 220)
+        px[k][m] = (0, 170, 220)
+        px[k][e - 1] = (0, 170, 220)
 
 
 class _Ink:
@@ -209,9 +216,9 @@ def _integral_curve(cx: float, cy: float, h: float = 38) -> list[tuple[float, fl
 
 def _stroke_line(px, x0, y0, x1, y1, width: int = 2,
                  color: tuple[int, int, int] = (255, 220, 100),
-                 bounds: int = 256):
+                 bounds: int | None = None):
     """兼容接口：平滑抗锯齿直线（供等轴测棱线等调用）。"""
-    ink = _Ink(bounds, radius=max(0.55, width / 2))
+    ink = _Ink(bounds or len(px), radius=max(0.55, width / 2))
     ink.stroke([(x0, y0), (x1, y1)])
     ink.composite(px, color)
     return True
@@ -219,11 +226,12 @@ def _stroke_line(px, x0, y0, x1, y1, width: int = 2,
 
 def _draw_symbol(px, sym: str, cx: int, cy: int):
     """标准数学字形（按 Cambria Math 校准）+ 亚像素抗锯齿矢量笔画。"""
-    ink = _Ink(256, radius=1.75)
+    k = len(px) / 256.0
+    ink = _Ink(len(px), radius=1.75 * k)
     # 统一放大比例，让符号在证书面上呈现徽章级视觉权重
     def trace(points, radius=None):
         return ink.stroke(
-            [(cx + (x - cx) * 1.28, cy + (y - cy) * 1.28) for x, y in points],
+            [(cx + (x - cx) * 1.28 * k, cy + (y - cy) * 1.28 * k) for x, y in points],
             radius,
         )
     G = {
@@ -299,22 +307,26 @@ def _draw_symbol(px, sym: str, cx: int, cy: int):
 
 def _face_pixels(sym: str, params: dict) -> list[list[tuple[int, int, int]]]:
     """单面纹理像素：真实数学字体字形（优先）+ 哈希参数化的数学图形。"""
-    px = [[(6, 6, 16) for _ in range(256)] for _ in range(256)]
+    px = [[(6, 6, 16) for _ in range(TEX)] for _ in range(TEX)]
+    k = TEX / 256.0
+    c = TEX // 2
     _draw_grid(px, params["grid_density"])
-    _draw_fractal(px, 40, 40, 90, params["fractal_depth"], params["seed"])
-    _draw_spiral(px, 200, 200, params["spiral_turns"], params["seed"] % 7)
+    _draw_fractal(px, int(40 * k), int(40 * k), int(90 * k),
+                  params["fractal_depth"], params["seed"])
+    _draw_spiral(px, int(200 * k), int(200 * k), params["spiral_turns"],
+                 params["seed"] % 7)
     try:
         from .glyph import composite_glyph
-        ok = composite_glyph(px, sym, 128, 128)
+        ok = composite_glyph(px, sym, c, c)
     except (ImportError, OSError):
         ok = False
     if not ok:
-        _draw_symbol(px, sym, 128, 128)  # 非 Windows / 无字体时的降级矢量笔画
+        _draw_symbol(px, sym, c, c)  # 非 Windows / 无字体时的降级矢量笔画
     return px
 
 
 def _face_texture(sym: str, kind: str, params: dict) -> bytes:
-    return _png(256, 256, _face_pixels(sym, params))
+    return _png(TEX, TEX, _face_pixels(sym, params))
 
 
 def _glb(manifest: dict, params: dict) -> bytes:
@@ -472,7 +484,7 @@ def render_preview(params: dict) -> bytes:
                 u = (dx * e2[1] - dy * e2[0]) / det
                 v = (dy * e1[0] - dx * e1[1]) / det
                 if 0 <= u < 1 and 0 <= v < 1:
-                    px[y][x] = tex[int(v * 255)][int(u * 255)]
+                    px[y][x] = tex[int(v * (len(tex) - 1))][int(u * (len(tex[0]) - 1))]
     # 外轮廓与棱线（青色高光）
     edge = (0, 210, 255)
     for a, b in [(O, R), (O, L), (L, F), (F, R), (R, R2),
