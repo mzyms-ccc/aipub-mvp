@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIPub 投稿台 · AI 时代出版社</title>
+<style>
+:root{
+  --bg:#05060d; --panel:rgba(13,20,38,.78); --line:rgba(120,190,255,.18);
+  --cyan:#7fd4ff; --gold:#ffd966; --violet:#b28cff; --text:#dbe9ff;
+  --muted:#7f93b5; --ok:#69e6b0; --err:#ff6b81;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background-image:radial-gradient(circle at 18% 8%,rgba(45,110,200,.16),transparent 42%),
+  radial-gradient(circle at 86% 92%,rgba(140,90,220,.12),transparent 40%);padding-bottom:48px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+header{border-bottom:1px solid var(--line);padding:26px 0 20px;margin-bottom:28px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:24px;font-weight:650;letter-spacing:.06em;color:#eef6ff}
+.brand .tag{font-size:11px;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase}
+.glyphs{color:var(--gold);opacity:.72;font-size:19px;letter-spacing:.34em;margin-left:auto}
+.sub{margin-top:8px;color:var(--muted);font-size:13px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.meta b{color:var(--cyan);font-weight:500;font-family:Consolas,monospace}
+.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:22px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:22px 24px;backdrop-filter:blur(6px);box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.card h2{margin:0 0 4px;font-size:16px;font-weight:600;color:#eef6ff;display:flex;align-items:center;gap:9px}
+.card h2 .ic{color:var(--gold);font-family:Georgia,serif;font-size:18px}
+.card .hint{color:var(--muted);font-size:12px;margin:0 0 18px}
+label{display:block;margin:13px 0 5px;font-size:12px;color:#a9c3e6;letter-spacing:.02em}
+label em{color:var(--gold);font-style:normal}
+input,textarea,select{width:100%;background:rgba(4,8,18,.72);border:1px solid var(--line);
+  border-radius:8px;color:var(--text);padding:9px 12px;font:inherit;outline:none;transition:border .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(127,212,255,.09)}
+textarea{resize:vertical;min-height:70px}
+textarea#content{min-height:190px;line-height:1.8}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);
+  background:rgba(20,36,64,.7);color:var(--text);padding:8px 14px;transition:.2s}
+button:hover{border-color:var(--cyan);background:rgba(30,56,96,.85)}
+button.primary{background:linear-gradient(135deg,#1d6fb8,#2b4fa8);border-color:rgba(150,215,255,.45);
+  color:#fff;font-weight:600;width:100%;padding:12px;margin-top:20px;letter-spacing:.08em}
+button.primary:hover{filter:brightness(1.14)}
+button.primary:disabled{opacity:.55;cursor:wait}
+button.mini{padding:4px 10px;font-size:11px}
+.btnline{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{margin-top:14px;padding:10px 13px;border-radius:8px;font-size:12px;display:none;
+  border:1px solid var(--line);background:rgba(6,12,24,.6);white-space:pre-wrap}
+.status.show{display:block}
+.status.ok{border-color:rgba(105,230,176,.4);color:var(--ok)}
+.status.err{border-color:rgba(255,107,129,.45);color:var(--err)}
+.status.info{border-color:rgba(127,212,255,.35);color:var(--cyan)}
+.steps{display:flex;flex-direction:column;gap:0;margin:6px 0 18px}
+.step{display:flex;align-items:center;gap:11px;padding:7px 0;color:var(--muted);font-size:13px}
+.step .dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);
+  display:grid;place-items:center;font-size:11px;flex:none}
+.step.active{color:var(--cyan)}.step.active .dot{border-color:var(--cyan);background:rgba(127,212,255,.12)}
+.step.done{color:var(--ok)}.step.done .dot{border-color:var(--ok);background:rgba(105,230,176,.12)}
+.keybox{background:rgba(4,8,18,.65);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:12px}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:11px;color:var(--cyan);overflow-wrap:anywhere}
+.keybox .lbl{color:var(--muted);margin-bottom:4px}
+.deliver{margin-top:16px;display:none;border-top:1px solid var(--line);padding-top:14px}
+.deliver.show{display:block}
+.deliver h3{margin:0 0 8px;font-size:13px;color:var(--gold)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(120,190,255,.07)}
+.kv span:first-child{color:var(--muted);flex:none}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.catalog{margin-top:26px}
+.catalog ul{list-style:none;margin:12px 0 0;padding:0;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.catalog li{border:1px solid var(--line);border-radius:9px;padding:10px 13px;background:rgba(8,14,28,.55)}
+.catalog li b{color:#eef6ff;font-weight:600}
+.catalog li .id{font-size:11px;color:var(--muted);font-family:Consolas,monospace}
+.catalog li .cite{font-size:11px;color:#9fb8dc;margin-top:3px}
+footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <h1>AIPub 投稿台</h1>
+    <span class="tag">AI-Era Publishing House</span>
+    <span class="glyphs">∮ ∑ ∫ ∇ ⊗ ∞</span>
+  </div>
+  <div class="sub">你持有私钥，我们完成审校、编号、签发与 3D 出证——出版物可引用、可查证、不可盗版。</div>
+  <div class="meta">
+    <span>出版社 <b id="pub">mzyms-ccc</b></span>
+    <span>根锚指纹 <b id="rootfp">…</b></span>
+    <span>信任链 <b id="certs">…</b></span>
+    <span>在版 <b id="count">0</b> 部</span>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- 投稿表单 -->
+  <section class="card">
+    <h2><span class="ic">∮</span> 提交出版物</h2>
+    <p class="hint">带 <em>*</em> 为必填。正文与原件只走授权通道，仓库仅存记录与文本层。</p>
+    <form id="form">
+      <div class="row">
+        <div><label>书名 <em>*</em></label><input id="title" required placeholder="例如：深海鱼类图谱"></div>
+        <div><label>英文编号 slug <em>*</em></label><input id="slug" required pattern="[a-z0-9][a-z0-9-]{0,48}" placeholder="deep-sea-atlas"></div>
+      </div>
+      <div class="row">
+        <div><label>类型 <em>*</em></label>
+          <select id="type"><option value="book">book · 图书</option><option value="article">article · 文章</option>
+          <option value="report">report · 报告</option><option value="dataset">dataset · 数据集</option>
+          <option value="code">code · 代码</option><option value="artwork">artwork · 作品</option></select>
+        </div>
+        <div><label>真人署名 <em>*</em>（对内容负责）</label><input id="human" required placeholder="例如：马帅"></div>
+      </div>
+      <div class="row">
+        <div><label>AI 协作模型</label><input id="ai" value="小w"></div>
+        <div><label>签署人 <em>*</em>（须与私钥对应）</label><input id="signer" required placeholder="同上真人署名"></div>
+      </div>
+      <label>简介</label><textarea id="abstract" placeholder="一句话概括出版物内容"></textarea>
+      <label>关键词（逗号分隔）</label><input id="keywords" placeholder="海洋生物, 图鉴, 珊瑚">
+      <label>生成提示词（可选，只存 SHA-256 哈希，不存原文）</label><input id="prompt" placeholder="用于生成该作品的提示词摘要">
+      <label>正文内容 <em>*</em> <span style="color:var(--muted)">（可粘贴或读取本地 .md / .txt）</span></label>
+      <textarea id="content" required placeholder="# 第一章&#10;&#10;在此粘贴正文……"></textarea>
+      <div class="btnline"><button type="button" class="mini" id="pick">读取本地文本…</button>
+        <input type="file" id="file" accept=".md,.txt,.markdown" hidden></div>
+      <button class="primary" id="submit" type="submit">∮ 提交出版 · AI 审校并签发 3D 证书</button>
+      <div class="status" id="msg"></div>
+    </form>
+  </section>
+
+  <!-- 密钥与流水线 -->
+  <section class="card">
+    <h2><span class="ic">⊗</span> 你的密钥 · 客户端自持</h2>
+    <p class="hint">私钥只存在你的浏览器，出版社服务器永远拿不到，也无法冒用你的署名。</p>
+    <div class="keybox">
+      <div class="lbl">公钥指纹（SHA-256 前 16 位）</div>
+      <div class="mono" id="keytag">生成中…</div>
+      <div class="btnline">
+        <button type="button" class="mini" id="backup">下载私钥备份</button>
+        <button type="button" class="mini" id="importBtn">导入已有私钥</button>
+        <button type="button" class="mini" id="reset">重置密钥</button>
+        <input type="file" id="keyfile" accept=".pem,.txt" hidden>
+      </div>
+    </div>
+
+    <h2 style="margin-top:22px"><span class="ic">∇</span> 出版流水线</h2>
+    <div class="steps">
+      <div class="step" id="s1"><div class="dot">1</div>提交内容与公钥</div>
+      <div class="step" id="s2"><div class="dot">2</div>AI 审校 · 唯一编号留痕</div>
+      <div class="step" id="s3"><div class="dot">3</div>浏览器本地签名（私钥不出本机）</div>
+      <div class="step" id="s4"><div class="dot">4</div>PKI 签发 · 3D 证书 · 发现层</div>
+    </div>
+
+    <div class="deliver" id="deliver">
+      <h3>∞ 出版完成 · 交付物</h3>
+      <div class="kv"><span>出版物编号</span><span class="mono" id="d_id"></span></div>
+      <div class="kv"><span>AI 审校编号</span><span class="mono" id="d_review"></span></div>
+      <div class="kv"><span>清单指纹</span><span class="mono" id="d_fp"></span></div>
+      <div class="kv"><span>标准引用串</span><span id="d_cite"></span></div>
+      <div class="btnline">
+        <button type="button" class="mini" id="copyCite">复制引用串</button>
+        <a id="d_viewer" href="#" target="_blank"><button type="button" class="mini">查看 3D 证书 →</button></a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="card catalog">
+  <h2><span class="ic">∑</span> 本社在版书目</h2>
+  <p class="hint">出版物只能查询与局部调用，永久不提供下载。</p>
+  <ul id="catalog"></ul>
+</section>
+
+<footer>AIPub v0.12 · 客户自持密钥 · AI 审校留痕 · 零第三方依赖</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let keyPair = null, privPem = "", pubPem = "";
+
+function setStep(i, state) {
+  const el = $("s" + i);
+  el.className = "step" + (state ? " " + state : "");
+  el.querySelector(".dot").textContent = state === "done" ? "✓" : String(i);
+}
+function resetSteps() { [1,2,3,4].forEach(i => setStep(i, "")); }
+function msg(text, kind = "info") {
+  const el = $("msg");
+  el.textContent = text;
+  el.className = "status show " + kind;
+}
+function b64(bytes) {
+  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+function fromB64(str) {
+  const s = atob(str); const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function pem(tag, bytes) {
+  const body = b64(bytes).match(/.{1,64}/g).join("\n");
+  return `-----BEGIN ${tag}-----\n${body}\n-----END ${tag}-----\n`;
+}
+function unpem(text, tag) {
+  const m = text.match(new RegExp(`-----BEGIN ${tag}-----([\\s\\S]*?)-----END ${tag}-----`));
+  if (!m) throw new Error("缺少 PEM 边界: " + tag);
+  return fromB64(m[1].replace(/\s+/g, ""));
+}
+function tlv(buf, pos) {
+  const tag = buf[pos++]; let n = buf[pos++], len = n;
+  if (n & 0x80) { const k = n & 0x7f; len = 0; for (let i = 0; i < k; i++) len = len * 256 + buf[pos++]; }
+  return { tag, start: pos, end: pos + len, next: pos + len };
+}
+function derLen(n) {
+  if (n < 0x80) return [n];
+  const b = []; while (n) { b.unshift(n & 255); n >>= 8; }
+  return [0x80 | b.length, ...b];
+}
+function derSeq(body) { return new Uint8Array([0x30, ...derLen(body.length), ...body]); }
+function derInt(buf, a, b) {
+  let i = a; while (i < b - 1 && buf[i] === 0) i++;
+  const z = (buf[i] & 0x80) ? [0] : [];
+  return new Uint8Array([0x02, ...derLen(b - i + z.length), ...z, ...buf.slice(i, b)]);
+}
+function spkiFromPkcs8(text) {
+  const d = unpem(text, "PRIVATE KEY");
+  const o = tlv(d, 0), v = tlv(d, o.start), alg = tlv(d, v.next), oct = tlv(d, alg.next);
+  const pk = d.slice(oct.start, oct.end);
+  const ro = tlv(pk, 0), rv = tlv(pk, ro.start), n = tlv(pk, rv.next), e = tlv(pk, n.next);
+  const rsa = derSeq([...derInt(pk, n.start, n.end), ...derInt(pk, e.start, e.end)]);
+  const algId = new Uint8Array([0x30,0x0d,0x06,0x09,0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x01,0x05,0x00]);
+  const bit = new Uint8Array([0x00, ...rsa]);
+  return pem("PUBLIC KEY", derSeq([...algId, 0x03, ...derLen(bit.length), ...bit]));
+}
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function makeKeys() {
+  keyPair = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true, ["sign", "verify"]);
+  pubPem = pem("PUBLIC KEY", new Uint8Array(await crypto.subtle.exportKey("spki", keyPair.publicKey)));
+  privPem = pem("PRIVATE KEY", new Uint8Array(await crypto.subtle.exportKey("pkcs8", keyPair.privateKey)));
+  localStorage.setItem("aipub_keys", JSON.stringify({ pubPem, privPem }));
+  await showKey();
+}
+async function loadKeys() {
+  const saved = localStorage.getItem("aipub_keys");
+  if (saved) {
+    try {
+      const o = JSON.parse(saved);
+      keyPair = {
+        privateKey: await crypto.subtle.importKey("pkcs8", unpem(o.privPem, "PRIVATE KEY"),
+          { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["sign"]),
+        publicKey: await crypto.subtle.importKey("spki", unpem(o.pubPem, "PUBLIC KEY"),
+          { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["verify"]),
+      };
+      privPem = o.privPem; pubPem = o.pubPem;
+      await showKey();
+      return;
+    } catch (_) {}
+  }
+  await makeKeys();
+}
+async function showKey() {
+  $("keytag").textContent = (await sha256Hex(pubPem)).slice(0, 16) + "…  (RSA-2048 · 已就绪)";
+}
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+async function config() {
+  try {
+    const c = await api("/api/config");
+    $("pub").textContent = c.publisher || "mzyms-ccc";
+    $("rootfp").textContent = (c.root_fingerprint || "?").slice(0, 16) + "…";
+    $("certs").textContent = `${c.valid_certs} 张有效 / ${c.revoked} 张吊销`;
+    $("count").textContent = String((c.catalog || []).length);
+    $("catalog").innerHTML = (c.catalog || []).map(e =>
+      `<li><b>${esc(e.title)}</b><div class="id">${esc(e.id)} · v${esc(e.version || "0.1.0")}</div>
+       <div class="cite">${esc(e.cited_as || "")}</div></li>`).join("") ||
+      '<li style="color:var(--muted)">尚无出版物</li>';
+  } catch (e) { $("rootfp").textContent = "连接失败"; }
+}
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+$("human").addEventListener("input", () => {
+  if (!$("signer").value) $("signer").value = $("human").value;
+});
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("content").value = await f.text();
+  if (!$("title").value) $("title").value = f.name.replace(/\.[^.]+$/, "");
+});
+$("backup").addEventListener("click", () => {
+  const blob = new Blob([privPem], { type: "application/x-pem-file" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "aipub-private-key.pem"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("importBtn").addEventListener("click", () => $("keyfile").click());
+$("keyfile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const p = await f.text();
+    keyPair = { privateKey: await crypto.subtle.importKey("pkcs8", unpem(p, "PRIVATE KEY"),
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["sign"]), publicKey: null };
+    privPem = p;
+    pubPem = spkiFromPkcs8(p);
+    keyPair.publicKey = await crypto.subtle.importKey("spki", unpem(pubPem, "PUBLIC KEY"),
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["verify"]);
+    localStorage.setItem("aipub_keys", JSON.stringify({ pubPem, privPem }));
+    await showKey();
+  } catch (err) { msg("导入失败：" + err.message, "err"); }
+});
+$("reset").addEventListener("click", async () => { await makeKeys(); msg("已生成本机新密钥对", "ok"); });
+$("copyCite").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("d_cite").textContent);
+  msg("引用串已复制", "ok");
+});
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  resetSteps(); $("deliver").className = "deliver";
+  const btn = $("submit"); btn.disabled = true;
+  try {
+    if (!keyPair) throw new Error("密钥尚未就绪");
+    setStep(1, "active");
+    const payload = {
+      slug: $("slug").value.trim(), title: $("title").value.trim(),
+      type: $("type").value,
+      authors: [{ human: $("human").value.trim(),
+                  ai: $("ai").value.trim() || undefined, contribution: 0.8 }],
+      abstract: $("abstract").value.trim(),
+      keywords: $("keywords").value.trim(),
+      prompt: $("prompt").value.trim(),
+      content_text: $("content").value,
+      generated_model: $("ai").value.trim() || "小w",
+      public_key_pem: pubPem, signer: $("signer").value.trim(),
+    };
+    const r1 = await api("/api/submit", payload);
+    setStep(1, "done"); setStep(2, "done"); setStep(3, "active");
+    msg(`已入站 · AI 审校编号 ${r1.review_id}\n正在用你的本机私钥签署最终清单…`, "info");
+
+    // 服务端给出规范化载荷，浏览器仅对这段字节签名，避免序列化差异
+    const sig = new Uint8Array(await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5", keyPair.privateKey,
+      new TextEncoder().encode(r1.canonical)));
+    const r2 = await api("/api/sign", {
+      job_id: r1.job_id, public_key: pubPem, signer: payload.signer,
+      signature: b64(sig), fingerprint: r1.fingerprint,
+    });
+    setStep(3, "done"); setStep(4, "done");
+    $("d_id").textContent = r2.id;
+    $("d_review").textContent = r2.review_id;
+    $("d_fp").textContent = (r2.fingerprint || "").slice(0, 24) + "…";
+    $("d_cite").textContent = r2.cited_as;
+    $("d_viewer").href = r2.viewer;
+    $("deliver").className = "deliver show";
+    msg("出版完成：编号、引用串与 3D 证书已生成，并同步至发现层", "ok");
+    config();
+  } catch (err) {
+    resetSteps(); msg("出版失败：" + err.message, "err");
+  } finally { btn.disabled = false; }
+});
+
+loadKeys(); config();
+</script>
+</body>
+</html>

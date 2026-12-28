@@ -506,6 +506,25 @@ def cmd_audit(args) -> int:
     return 0
 
 
+def cmd_portal(args) -> int:
+    """启动 Web 投稿台（客户浏览器自持密钥，两阶段签名）。"""
+    from .web import run_portal
+    srv = run_portal(
+        workspace=Path(args.workspace).resolve(),
+        trust_dir=Path(args.trust_dir).resolve(),
+        root_priv=Path(args.root_key).resolve(),
+        port=args.port, host=args.host, publisher=args.publisher,
+        tls_cert=args.tls_cert, tls_key=args.tls_key,
+    )
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\n投稿台已停止")
+    finally:
+        srv.server_close()
+    return 0
+
+
 def new_review_id(existing: set[str] | None = None) -> str:
     """AI 审校编号：每次唯一，格式 AI-REV-YYYYMMDDHHMMSS-XXXX。"""
     existing = existing or set()
@@ -995,6 +1014,18 @@ def main(argv=None) -> int:
     p_aud.add_argument("path", nargs="?", default=".")
     p_aud.add_argument("--log", help="审计日志路径（默认 <path>/audit.jsonl）")
     p_aud.set_defaults(func=cmd_audit)
+
+    p_port = sub.add_parser("portal", help="启动 Web 投稿台（客户自持密钥 + AI 审校）")
+    p_port.add_argument("--host", default="127.0.0.1")
+    p_port.add_argument("--port", type=int, default=8788)
+    p_port.add_argument("--workspace", default=".", help="出版物/registry 所在目录")
+    p_port.add_argument("--trust-dir", default="trust", help="PKI 信任目录")
+    p_port.add_argument("--root-key", default=str(Path.home() / ".aipub" / "root-private.pem"),
+                        help="根私钥 PEM（仅用于签发出版方证书，不进仓库）")
+    p_port.add_argument("--publisher", default="mzyms-ccc", help="出版社命名空间")
+    p_port.add_argument("--tls-cert", help="TLS 证书 PEM（非本机监听必填）")
+    p_port.add_argument("--tls-key", help="TLS 私钥 PEM（非本机监听必填）")
+    p_port.set_defaults(func=cmd_portal)
 
     args = parser.parse_args(argv)
     try:

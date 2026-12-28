@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import ssl
 import struct
@@ -17,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aipub import audit, cert3d, cli, manifest, pki, serve, sign, tls  # noqa: E402
+from aipub import audit, cert3d, cli, manifest, pki, serve, sign, tls, web  # noqa: E402
 
 
 def sample_manifest(pid="aipub://demo/test-work") -> dict:
@@ -558,6 +559,141 @@ class TestAIReview(unittest.TestCase):
                                  note="", reject=False))
         self.assertEqual(rc, 1)
         self.assertEqual(len(manifest.load_manifest(root / "aipub.json")["reviews"]), 1)
+
+
+def spki_pem(pkcs1_pub: str) -> str:
+    """构造浏览器 WebCrypto 导出的 SPKI 公钥 PEM（用于互操作测试）。"""
+    n, e = sign.parse_public_key(pkcs1_pub)
+    alg = bytes.fromhex("300d06092a864886f70d0101010500")
+    rsa = sign._der_seq(sign._der_int(n), sign._der_int(e))
+    bit = bytes([0x00]) + rsa
+    return sign._pem("PUBLIC KEY", sign._der_seq(
+        alg, bytes([0x03]) + sign._der_len(len(bit)) + bit))
+
+
+class TestWebPortal(unittest.TestCase):
+    """Web 投稿台：客户自持密钥、两阶段签名、AI 审校、PKI 与HTTP 边界。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.trust = self.base / "trust"
+        self.trust.mkdir()
+        self.root_priv, _ = sign.keygen(2048)
+        pki.pki_init(self.trust, self.root_priv, "AIPub Portal Test Root")
+        (self.base / "root-private.pem").write_text(self.root_priv, encoding="utf-8")
+        self.portal = web.Portal(self.base, self.trust, self.base / "root-private.pem")
+        self.cpriv, self.cpub = sign.keygen(2048)
+        self.spki = spki_pem(self.cpub)
+        self.payload = {
+            "slug": "portal-book", "title": "投稿台测试书", "type": "book",
+            "authors": [{"human": "马帅", "ai": "小w", "contribution": 0.8}],
+            "abstract": "投稿台端到端测试", "keywords": ["AIPub", "投稿"],
+            "content_text": "# 第一章\n\n" + "正文用于验证投稿台的端到端出版流程与审校留痕。" * 8,
+            "generated_model": "小w", "public_key_pem": self.spki, "signer": "马帅",
+        }
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _finish(self, r1):
+        digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
+        sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
+        return self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
+                                 "signature": sig, "signer": "马帅",
+                                 "fingerprint": r1["fingerprint"]})
+
+    def test_spki_public_key_interop(self):
+        n, e = sign.parse_public_key(self.spki)
+        self.assertEqual((n, e), sign.parse_public_key(self.cpub))
+        d = hashlib.sha256(b"hello").digest()
+        self.assertTrue(sign.verify_digest(d, sign.sign_digest(d, self.cpriv), self.spki))
+
+    def test_submit_sign_end_to_end(self):
+        r1 = self.portal.submit(self.payload)
+        self.assertEqual(r1["status"], "awaiting_signature")
+        self.assertRegex(r1["review_id"], r"^AI-REV-")
+        self.assertEqual(r1["fingerprint"], sign.fingerprint(r1["manifest"]))
+        r2 = self._finish(r1)
+        self.assertEqual(r2["status"], "published")
+        self.assertEqual(r2["id"], "aipub://mzyms-ccc/portal-book")
+        m = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
+        self.assertFalse(manifest.validate(m))
+        self.assertFalse(sign.verify_manifest(m))
+        self.assertFalse(pki.verify_publication(m, self.trust))
+        self.assertTrue((self.base / "examples" / "portal-book" / "certificate-3d.gltf").is_file())
+        self.assertEqual(len(self.portal.config()["catalog"]), 1)
+        self.assertEqual(len(pki.load_certs(self.trust)), 1)
+        ok, _, problems, _ = audit.verify(self.portal.audit_log)
+        self.assertTrue(ok, problems)
+
+    def test_rejects_bad_input_and_forged_signature(self):
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "slug": "../escape"})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "content_text": "  "})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "public_key_pem": "-----BEGIN PUBLIC KEY-----bad"})
+        r1 = self.portal.submit(self.payload)
+        with self.assertRaises(web.PortalError):
+            self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
+                              "signature": base64.b64encode(b"\x00" * 256).decode()})
+        with self.assertRaises(web.PortalError):
+            self.portal.status("nonexistent")
+        with self.assertRaises(web.PortalError):
+            self.portal.certificate("../escape")
+
+    def test_http_api_and_download_403(self):
+        srv = web.run_portal(self.base, self.trust, self.base / "root-private.pem", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_port}"
+            with urllib.request.urlopen(base + "/") as r:
+                self.assertIn("AIPub 投稿台", r.read().decode("utf-8"))
+            with urllib.request.urlopen(base + "/api/config") as r:
+                self.assertEqual(json.loads(r.read())["publisher"], "mzyms-ccc")
+            try:
+                urllib.request.urlopen(base + "/download")
+                self.fail("/download 应永久 403")
+            except urllib.error.HTTPError as e:
+                self.assertEqual(e.code, 403)
+
+            def post(path, obj):
+                req = urllib.request.Request(base + path,
+                    data=json.dumps(obj).encode("utf-8"),
+                    headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req) as r:
+                    return json.loads(r.read())
+
+            r1 = post("/api/submit", self.payload)
+            digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
+            sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
+            r2 = post("/api/sign", {"job_id": r1["job_id"], "public_key": self.spki,
+                                    "signature": sig, "signer": "马帅",
+                                    "fingerprint": r1["fingerprint"]})
+            self.assertEqual(r2["status"], "published")
+            with urllib.request.urlopen(base + "/api/certificate/portal-book") as r:
+                g = json.loads(r.read())
+                self.assertEqual(g["meshes"][0]["extras"]["publication"]["id"],
+                                 "aipub://mzyms-ccc/portal-book")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_non_loopback_requires_tls(self):
+        with self.assertRaises(ValueError):
+            web.run_portal(self.base, self.trust, self.base / "root-private.pem",
+                           host="0.0.0.0", port=0)
+
+    def test_portal_ui_self_contained(self):
+        html = web.PORTAL_HTML.read_text(encoding="utf-8")
+        self.assertNotIn("http://", html)
+        self.assertNotIn("https://", html)
+        self.assertIn("crypto.subtle.generateKey", html)
+        self.assertIn("RSASSA-PKCS1-v1_5", html)
+        self.assertIn("/api/submit", html)
+        self.assertIn("/api/sign", html)
 
 
 if __name__ == "__main__":

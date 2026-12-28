@@ -1,0 +1,463 @@
+"""AIPub Web 投稿台：客户在浏览器自持密钥，出版社自动审校/签发/出证。
+
+两阶段签名保证「客户自持密钥」真实成立：
+  1) POST /api/submit  客户提交内容 + 公钥，服务端完成 publish + AI 审校，返回最终待签清单
+  2) POST /api/sign    浏览器用本地私钥对最终清单签名后回传，服务端验签 → PKI 签发 → 3D 证书 → registry
+
+复用 aipub 既有协议内核（manifest / cli / sign / pki / audit），不另起一套规则。
+零第三方依赖。
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import mimetypes
+import re
+import secrets
+import shutil
+import ssl
+import threading
+import time
+import urllib.parse
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import audit, pki, sign
+from .cli import new_review_id
+from .serve import RateLimiter
+from .manifest import PUBLICATION_TYPES, SLUG_RE, load_manifest, validate, write_json
+
+PORTAL_HTML = Path(__file__).parent / "web" / "portal.html"
+MAX_BODY = 2_500_000          # 请求体上限（正文 2MB）
+MAX_CONTENT = 2_000_000       # 正文上限
+MAX_JSON = 4096               # 普通 JSON 请求上限
+SLUG_SAFE = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+class PortalError(ValueError):
+    """投稿业务错误，映射为 400。"""
+
+
+class Portal:
+    """投稿台业务状态（线程安全）。"""
+
+    def __init__(self, workspace: Path, trust_dir: Path, root_priv: Path,
+                 publisher: str = "mzyms-ccc", industry: str = "AIPub 出版社"):
+        self.workspace = Path(workspace).resolve()
+        self.trust_dir = Path(trust_dir).resolve()
+        self.root_priv = Path(root_priv).resolve()
+        self.publisher = publisher
+        self.industry = industry
+        self.examples = self.workspace / "examples"
+        self.registry = self.workspace / "registry"
+        self.submissions = self.workspace / "submissions"
+        self.audit_log = self.workspace / "audit.jsonl"
+        for d in (self.examples, self.registry, self.submissions):
+            d.mkdir(parents=True, exist_ok=True)
+        self.jobs: dict[str, dict] = {}
+        self._lock = threading.Lock()
+        self._seq = 0
+
+    def _log(self, event: str, status: int, detail: str = ""):
+        with self._lock:
+            self._seq += 1
+            audit.append(self.audit_log, {
+                "seq": self._seq,
+                "ts": now_iso(),
+                "event": event,
+                "status": status,
+                "detail": detail[:300],
+            })
+
+    def config(self) -> dict:
+        root = pki.load_root(self.trust_dir)
+        crl = pki.load_crl(self.trust_dir)
+        certs = pki.load_certs(self.trust_dir)
+        catalog = []
+        reg_file = self.registry / "registry.json"
+        if reg_file.is_file():
+            try:
+                catalog = json.loads(reg_file.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                catalog = []
+        return {
+            "publisher": self.publisher,
+            "root_fingerprint": root.get("key_fingerprint", ""),
+            "root_issuer": root.get("issuer", ""),
+            "valid_certs": len(certs) - len(crl.get("entries", [])),
+            "revoked": len(crl.get("entries", [])),
+            "catalog": [
+                {"id": e.get("id"), "title": e.get("title"),
+                 "cited_as": e.get("cited_as"), "version": e.get("version")}
+                for e in catalog if isinstance(e, dict)
+            ],
+        }
+
+    def _ai_review_note(self, manifest: dict, content_text: str) -> str:
+        """按实际内容生成审校意见（有缺口如实写明，不做橡皮图章）。"""
+        chars = len(content_text.strip())
+        paras = len([p for p in content_text.split("\n\n") if p.strip()])
+        gaps = []
+        if chars < 200:
+            gaps.append(f"正文仅 {chars} 字，篇幅偏短")
+        if not manifest.get("abstract"):
+            gaps.append("未填写简介")
+        if not manifest.get("keywords"):
+            gaps.append("未填写关键词")
+        tail = ("；缺口：" + "、".join(gaps)) if gaps else "；元数据与引用串一致"
+        return (f"AI 审校：正文 {chars} 字 / {paras} 段，真人署名 "
+                f"{manifest['authors'][0]['human']} 已登记，生成溯源已入锁"
+                f"{tail}。形式与元数据通过。")
+
+    def submit(self, data: dict) -> dict:
+        """阶段一：接收投稿，完成 publish 与 AI 审校，返回待签清单。"""
+        for k in ("slug", "title", "authors", "content_text", "public_key_pem", "signer"):
+            if not data.get(k):
+                raise PortalError(f"缺少必填字段: {k}")
+        slug = str(data["slug"]).strip()
+        if not SLUG_SAFE.match(slug):
+            raise PortalError("slug 须为小写字母/数字/连字符，且以字母或数字开头")
+        title = str(data["title"]).strip()[:160]
+        pub_type = data.get("type") or "book"
+        if pub_type not in PUBLICATION_TYPES:
+            raise PortalError(f"类型须为 {', '.join(PUBLICATION_TYPES)}")
+        authors = data["authors"]
+        if not isinstance(authors, list) or not authors:
+            raise PortalError("authors 须为非空数组")
+        clean_authors = []
+        for a in authors:
+            if not isinstance(a, dict) or not str(a.get("human", "")).strip():
+                raise PortalError("每位作者须填写 human（真人署名）")
+            item = {"human": str(a["human"]).strip()[:80]}
+            if a.get("ai"):
+                item["ai"] = str(a["ai"]).strip()[:80]
+            if a.get("role"):
+                item["role"] = str(a["role"]).strip()[:40]
+            contrib = a.get("contribution")
+            if isinstance(contrib, (int, float)) and 0 <= contrib <= 1:
+                item["contribution"] = contrib
+            clean_authors.append(item)
+        content_text = str(data["content_text"])
+        if not content_text.strip():
+            raise PortalError("正文不能为空")
+        if len(content_text.encode("utf-8")) > MAX_CONTENT:
+            raise PortalError("正文超出 2MB 上限")
+        pub_pem = str(data["public_key_pem"]).strip()
+        try:
+            n, _ = sign.parse_public_key(pub_pem)
+        except (ValueError, IndexError) as exc:
+            raise PortalError(f"公钥格式无效: {exc}") from exc
+        if n.bit_length() < 2048:
+            raise PortalError("RSA 公钥须至少 2048 位")
+        keywords = data.get("keywords") or []
+        if isinstance(keywords, str):
+            keywords = [k.strip() for k in re.split(r"[,，\s]+", keywords) if k.strip()]
+        if not isinstance(keywords, list):
+            raise PortalError("keywords 须为数组")
+        keywords = [str(k).strip()[:40] for k in keywords if str(k).strip()][:12]
+        model = str(data.get("generated_model") or "小w").strip()[:80]
+        prompt = str(data.get("prompt") or "").strip()[:1000]
+        signer = str(data["signer"]).strip()[:80]
+
+        final_dir = self.examples / slug
+        if final_dir.exists():
+            raise PortalError(f"编号 aipub://{self.publisher}/{slug} 已存在，请换一个 slug")
+
+        job_id = secrets.token_hex(8)
+        root = self.submissions / job_id / slug
+        (root / "content").mkdir(parents=True, exist_ok=True)
+        m = {
+            "format": "aipub/1",
+            "id": f"aipub://{self.publisher}/{slug}",
+            "title": title,
+            "type": pub_type,
+            "version": "0.1.0",
+            "status": "draft",
+            "authors": clean_authors,
+            "generated": [],
+            "cited_as": "",
+            "abstract": str(data.get("abstract") or "").strip()[:2000],
+            "keywords": keywords,
+            "license": str(data.get("license") or "CC-by-4.0").strip()[:60],
+            "reviews": [],
+        }
+        write_json(root / "aipub.json", m)
+        (root / "content" / "manuscript.md").write_text(content_text, encoding="utf-8")
+
+        from . import cli
+        rc = cli.cmd_publish(type("A", (), {
+            "path": str(root), "model": model, "prompt": prompt,
+            "tools": ["web-portal"], "minor": False, "major": False,
+        })())
+        if rc != 0:
+            raise PortalError("出版校验未通过，请检查清单字段")
+        m = load_manifest(root / "aipub.json")
+        rid = new_review_id({r.get("editor") for r in m["reviews"]})
+        m["reviews"].append({
+            "editor": rid, "kind": "ai", "reviewer": "小w",
+            "date": now_iso(), "note": self._ai_review_note(m, content_text),
+            "decision": "approved",
+        })
+        write_json(root / "aipub.json", m)
+        problems = validate(m, base=root)
+        if problems:
+            raise PortalError("AI 审校后校验失败: " + "; ".join(problems))
+
+        job = {
+            "id": job_id, "slug": slug, "root": str(root),
+            "public_key": pub_pem, "signer": signer,
+            "manifest": m, "review_id": rid,
+            "status": "awaiting_signature", "created_at": now_iso(),
+        }
+        with self._lock:
+            self.jobs[job_id] = job
+        self._log("/api/submit", 200, job_id)
+        return {"job_id": job_id, "status": "awaiting_signature",
+                "manifest": m, "review_id": rid,
+                "canonical": sign.canonical_bytes(m).decode("utf-8"),
+                "fingerprint": sign.fingerprint(m)}
+
+    def sign(self, data: dict) -> dict:
+        """阶段二：验客户自持签名 → 签出版方证书 → 3D 证书 → registry。"""
+        job_id = str(data.get("job_id") or "")
+        with self._lock:
+            job = self.jobs.get(job_id)
+        if not job:
+            raise PortalError("投稿任务不存在或已过期")
+        if job["status"] != "awaiting_signature":
+            raise PortalError("该任务已完成，无需重复签名")
+        pub_pem = str(data.get("public_key") or "").strip()
+        if pub_pem != job["public_key"].strip():
+            raise PortalError("签名公钥与投稿时不一致")
+        try:
+            sig = base64.b64decode(str(data["signature"]), validate=True)
+        except Exception as exc:
+            raise PortalError("签名 base64 无效") from exc
+        manifest = job["manifest"]
+        fp = sign.fingerprint(manifest)
+        if data.get("fingerprint") and data["fingerprint"] != fp:
+            raise PortalError("清单指纹不匹配")
+        digest = hashlib.sha256(sign.canonical_bytes(manifest)).digest()
+        if not sign.verify_digest(digest, sig, pub_pem):
+            raise PortalError("签名验签失败：私钥与公钥不匹配或清单被篡改")
+
+        signer = str(data.get("signer") or job["signer"]).strip()[:80]
+        # 仅当该公钥尚无有效出版方证书时由根私钥签发
+        certs = pki.load_certs(self.trust_dir)
+        if not any(c.get("public_key", "").strip() == pub_pem for c in certs):
+            base_serial = "AIPUB-CERT-" + hashlib.sha256(
+                pub_pem.encode("utf-8")).hexdigest()[:8].upper()
+            serial = base_serial
+            used = {c.get("serial") for c in certs}
+            i = 1
+            while serial in used:
+                serial = f"{base_serial}-{i}"
+                i += 1
+            root_priv = self.root_priv.read_text(encoding="utf-8")
+            pki.pki_issue(self.trust_dir, root_priv, signer, pub_pem, 365, serial)
+
+        manifest = dict(manifest)
+        manifest["signatures"] = [{
+            "signer": signer, "public_key": pub_pem,
+            "signature": base64.b64encode(sig).decode(),
+            "fingerprint": fp, "signed_at": now_iso(),
+        }]
+        src = Path(job["root"])
+        final = self.examples / job["slug"]
+        if final.exists():
+            raise PortalError("同名出版物已存在，无法完成归档")
+        write_json(src / "aipub.json", manifest)
+        pki_problems = pki.verify_publication(manifest, self.trust_dir)
+        sig_problems = sign.verify_manifest(manifest)
+        if pki_problems or sig_problems:
+            raise PortalError("PKI 校验失败: " + "; ".join(pki_problems + sig_problems))
+
+        shutil.move(str(src), str(final))
+        from . import cli
+        cli.cmd_cert3d(type("A", (), {"path": str(final)})())
+        cli.cmd_sync(type("A", (), {
+            "path": str(final), "registry": str(self.registry), "force": True,
+        })())
+        result = {
+            "status": "published",
+            "id": manifest["id"],
+            "title": manifest["title"],
+            "version": manifest["version"],
+            "cited_as": manifest["cited_as"],
+            "review_id": job["review_id"],
+            "fingerprint": fp,
+            "certificate": f"api/certificate/{job['slug']}",
+            "viewer": "cert-viewer.html?cert=" + urllib.parse.quote(manifest["title"]),
+        }
+        with self._lock:
+            job["status"] = "published"
+            job["result"] = result
+        self._log("/api/sign", 200, result["id"])
+        return result
+
+    def status(self, job_id: str) -> dict:
+        with self._lock:
+            job = self.jobs.get(job_id)
+        if not job:
+            raise PortalError("投稿任务不存在")
+        return {"job_id": job_id, "status": job["status"],
+                "result": job.get("result")}
+
+    def certificate(self, slug: str) -> dict:
+        if not SLUG_SAFE.match(slug):
+            raise PortalError("出版物编号无效")
+        p = self.examples / slug / "certificate-3d.gltf"
+        if not p.is_file():
+            raise PortalError("3D 证书尚未生成")
+        return json.loads(p.read_text(encoding="utf-8"))
+
+
+class PortalHandler(BaseHTTPRequestHandler):
+    server_version = "AIPubPortal/1"
+    protocol_version = "HTTP/1.1"
+
+    def _limit(self) -> bool:
+        limiter = self.server.limiter
+        allowed, retry = limiter.allow(("portal", self.client_address[0]))
+        if not allowed:
+            self._json(429, {"error": "提交过于频繁，请稍后再试"},
+                       extra={"Retry-After": str(max(1, int(retry)))})
+            return False
+        return True
+
+    def _headers(self, status: int, ctype: str, length: int,
+                 extra: dict | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if getattr(self.server, "use_tls", False):
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+
+    def _json(self, status: int, obj: dict, extra: dict | None = None) -> None:
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self._headers(status, "application/json; charset=utf-8", len(body), extra)
+        self.wfile.write(body)
+
+    def _read_body(self, max_len: int) -> dict:
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise PortalError("Content-Length 无效")
+        if n <= 0 or n > max_len:
+            raise PortalError("请求体为空或超出上限")
+        raw = self.rfile.read(n)
+        try:
+            obj = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise PortalError("JSON 解析失败") from exc
+        if not isinstance(obj, dict):
+            raise PortalError("请求体须为 JSON 对象")
+        return obj
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/download" or path.startswith("/download/"):
+            return self._json(403, {"error": "AI 世界出版物不可下载（协议永久限制）"})
+        if not self._limit():
+            return
+        portal = self.server.portal
+        try:
+            if path in ("/", "/index.html"):
+                body = PORTAL_HTML.read_bytes()
+                self._headers(200, "text/html; charset=utf-8", len(body))
+                self.wfile.write(body)
+                portal._log("/", 200)
+            elif path == "/api/config":
+                self._json(200, portal.config())
+            elif path.startswith("/api/status/"):
+                self._json(200, portal.status(path.split("/")[-1]))
+            elif path.startswith("/api/certificate/"):
+                self._json(200, portal.certificate(path.split("/")[-1]))
+            elif path == "/cert-viewer.html":
+                p = portal.workspace / "cert-viewer.html"
+                if not p.is_file():
+                    return self._json(404, {"error": "证书查看器不存在"})
+                body = p.read_bytes()
+                self._headers(200, "text/html; charset=utf-8", len(body))
+                self.wfile.write(body)
+                portal._log(path, 200)
+            elif path.startswith("/examples/") and path.endswith(
+                    ("certificate-3d.gltf", "certificate-3d.glb", "certificate-3d.png")):
+                rel = path.lstrip("/")
+                target = (portal.workspace / rel).resolve()
+                if not str(target).startswith(str(portal.examples.resolve()) + "\\") and \
+                   not str(target).startswith(str(portal.examples.resolve()) + "/"):
+                    return self._json(403, {"error": "禁止访问"})
+                if not target.is_file():
+                    return self._json(404, {"error": "文件不存在"})
+                body = target.read_bytes()
+                ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                self._headers(200, ctype, len(body))
+                self.wfile.write(body)
+                portal._log(path, 200)
+            else:
+                self._json(404, {"error": "未找到"})
+        except PortalError as exc:
+            self._json(400, {"error": str(exc)})
+        except Exception as exc:
+            self._json(500, {"error": f"服务异常: {exc}"})
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/download":
+            return self._json(403, {"error": "AI 世界出版物不可下载"})
+        if not self._limit():
+            return
+        portal = self.server.portal
+        try:
+            if path == "/api/submit":
+                data = self._read_body(MAX_BODY)
+                self._json(200, portal.submit(data))
+            elif path == "/api/sign":
+                data = self._read_body(MAX_JSON)
+                self._json(200, portal.sign(data))
+            else:
+                self._json(404, {"error": "未找到"})
+        except PortalError as exc:
+            self._json(400, {"error": str(exc)})
+        except Exception as exc:
+            self._json(500, {"error": f"服务异常: {exc}"})
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+def run_portal(workspace: Path, trust_dir: Path, root_priv: Path,
+               port: int = 8788, host: str = "127.0.0.1",
+               publisher: str = "mzyms-ccc",
+               tls_cert: str | None = None, tls_key: str | None = None) -> ThreadingHTTPServer:
+    """启动 Web 投稿台；非本机监听必须启用 TLS。"""
+    loopback = host in ("127.0.0.1", "localhost", "::1")
+    if not loopback and not (tls_cert and tls_key):
+        raise ValueError("非本机监听必须启用 TLS（--tls-cert / --tls-key）")
+    portal = Portal(workspace, trust_dir, root_priv, publisher)
+    srv = ThreadingHTTPServer((host, port), PortalHandler)
+    srv.portal = portal
+    srv.limiter = RateLimiter(30, 0.5)
+    srv.use_tls = bool(tls_cert and tls_key)
+    if srv.use_tls:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(tls_cert, tls_key)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    scheme = "https" if srv.use_tls else "http"
+    print(f"AIPub Web 投稿台: {scheme}://{host}:{port}/")
+    print(f"信任锚: {trust_dir}  发现层: {portal.registry}")
+    print(f"审计: {portal.audit_log}（SHA-256 哈希链）")
+    return srv

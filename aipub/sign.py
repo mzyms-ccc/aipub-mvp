@@ -78,6 +78,25 @@ def _read_int(der: bytes, pos: int) -> tuple[int, int]:
 
 
 def parse_public_key(pem: str) -> tuple[int, int]:
+    """支持 PKCS#1（RSA PUBLIC KEY）与 SPKI（PUBLIC KEY，浏览器 WebCrypto 导出）。"""
+    if "-----BEGIN PUBLIC KEY-----" in pem:
+        der = _unpem(pem, "PUBLIC KEY")
+        tag, a, b = _read_tlv(der, 0)
+        if tag != 0x30 or b != len(der):
+            raise ValueError("SPKI 公钥 DER 格式错误")
+        alg_tag, _, alg_end = _read_tlv(der, a)
+        if alg_tag != 0x30:
+            raise ValueError("SPKI 缺少 AlgorithmIdentifier")
+        bit_tag, bit_start, bit_end = _read_tlv(der, alg_end)
+        if bit_tag != 0x03 or bit_end - bit_start < 2 or der[bit_start] != 0:
+            raise ValueError("SPKI 缺少有效的 subjectPublicKey BIT STRING")
+        inner = der[bit_start + 1:bit_end]
+        tag, ia, ib = _read_tlv(inner, 0)
+        if tag != 0x30 or ib != len(inner):
+            raise ValueError("SPKI 内嵌 RSA 公钥 DER 格式错误")
+        n, pos = _read_int(inner, ia)
+        e, _ = _read_int(inner, pos)
+        return n, e
     der = _unpem(pem, "RSA PUBLIC KEY")
     tag, a, b = _read_tlv(der, 0)
     if tag != 0x30 or b != len(der):

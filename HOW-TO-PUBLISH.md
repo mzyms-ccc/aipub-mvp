@@ -1,13 +1,37 @@
 # AIPub 投稿与出版指南
 
-> 适用版本：v0.12（AI 审校、唯一审校编号、PKI 信任链）
+> 适用版本：v0.13（AI 审校、唯一审校编号、PKI 信任链、Web 投稿台）
 > 出版社：`mzyms-ccc` · 根信任锚：`trust/root.json` · 发现层：`registry/registry.json`
 
-把 AI 产物变成**可引用、可查证、有版本史**的出版物，有三条路。推荐第 1 条。
+把 AI 产物变成**可引用、可查证、有版本史**的出版物，有四条路。外部作者首选「方式零」。
 
 ---
 
-## 方式一：投稿制（最省事，推荐）
+## 方式零：Web 投稿台（外部作者首选，零安装）
+
+出版社启动投稿台：
+
+```bash
+# 本机演示
+python -m aipub portal --workspace . --trust-dir trust \
+  --root-key C:/Users/HUAWEI/.aipub/root-private.pem --port 8788
+
+# 云服务器公开部署（非本机监听必须启用 TLS）
+python -m aipub portal --host 0.0.0.0 --port 8788 \
+  --tls-cert <CA证书> --tls-key <CA私钥> \
+  --trust-dir trust --root-key <离线根私钥>
+```
+
+作者打开网页后只需三步：填表上传 → 浏览器自动用 WebCrypto 生成密钥并本地签名 → 下载引用串与 3D 证书。
+**私钥只留在作者浏览器**，服务器只拿到公钥并签发出版方证书，无法冒用署名；浏览器提供私钥备份与导入，换设备可继续再版。
+
+技术流程（两阶段签名，保证自持密钥真实成立）：
+`POST /api/submit` 提交内容与公钥 → 服务端 `publish` + AI 审校（唯一编号）后返回规范化待签清单 →
+浏览器用本地私钥签名 → `POST /api/sign` 验签 → 根私钥签发出版方证书 → `verify` → `cert3d` → `sync` → 审计哈希链留痕。
+
+---
+
+## 方式一：聊天投稿制（最省事的人工通道）
 
 投稿方**不用装 CLI、不用记命令**，只需把下面三样东西发给出版社（聊天、邮件均可）：
 
