@@ -21,8 +21,10 @@ from .manifest import (
     validate,
     write_json,
 )
+from . import audit, pki
 from .serve import register_identity, run_server
 from .sign import derive_public_key, keygen, sign_manifest, verify_manifest
+from .tls import self_signed_cert
 
 DEFAULT_PUBLISHER = "local"
 
@@ -158,7 +160,15 @@ def cmd_verify(args) -> int:
     trusted = None
     if getattr(args, "trusted_key", None):
         trusted = Path(args.trusted_key).read_text(encoding="utf-8")
-    sig_problems = verify_manifest(manifest, trusted)
+    trust_dir = getattr(args, "trust_dir", None)
+    # 有 PKI 信任链时，可信公钥由根签发的证书决定，不再与出版方公钥直接比对
+    sig_problems = verify_manifest(manifest, None if trust_dir else trusted)
+    pki_problems: list[str] = []
+    if trust_dir:
+        root = pki.load_root(Path(trust_dir))
+        if trusted and root["public_key"].strip() != trusted.strip():
+            pki_problems.append("--trusted-key 与 --trust-dir 的根公钥不一致")
+        pki_problems.extend(pki.verify_publication(manifest, Path(trust_dir)))
     print(
         f"校验 {manifest.get('id', '?')} v{manifest.get('version', '?')}"
         f" [{manifest.get('status', '?')}]"
@@ -169,7 +179,11 @@ def cmd_verify(args) -> int:
               ("（全部有效）" if not sig_problems else "（存在无效签名）"))
     else:
         print("非对称签名: 无（仅本地清单/注册表级信任链，建议 keygen + sign）")
+    if trust_dir:
+        print("PKI 信任链: " + ("有效（根签发且未吊销）" if not pki_problems
+                            else "存在无效/吊销证书"))
     problems.extend(sig_problems)
+    problems.extend(pki_problems)
     if problems:
         print("发现问题:")
         for p in problems:
@@ -363,7 +377,131 @@ def cmd_serve(args) -> int:
     root = Path(args.path).resolve()
     if not (root / "aipub.json").is_file():
         raise ManifestError(f"不是出版物目录（缺 aipub.json）: {root}")
-    run_server(root, Path(args.workspace).resolve(), args.port)
+    try:
+        run_server(
+            root, Path(args.workspace).resolve(), args.port,
+            host=args.host, tls_cert=args.tls_cert, tls_key=args.tls_key,
+            audit_log=Path(args.audit_log).resolve() if args.audit_log else None,
+            trust_dir=Path(args.trust_dir).resolve() if args.trust_dir else None,
+        )
+    except (ValueError, OSError) as exc:
+        print(f"错误: {exc}")
+        return 1
+    return 0
+
+
+# ── PKI / 信任分发 / TLS / 审计 ──
+def cmd_pki(args) -> int:
+    td = Path(args.trust_dir).resolve()
+    root_priv = (Path(args.root_key).read_text(encoding="utf-8")
+                 if getattr(args, "root_key", None) else "")
+    try:
+        if args.pki_cmd == "init":
+            root = pki.pki_init(td, root_priv, args.issuer, args.days, args.force)
+            print(f"已建立根信任锚: {root['issuer']}  指纹 {root['key_fingerprint'][:16]}…")
+            print(f"  信任目录: {td}")
+        elif args.pki_cmd == "issue":
+            pub = Path(args.pubkey).read_text(encoding="utf-8")
+            cert = pki.pki_issue(td, root_priv, args.subject, pub, args.days, args.serial)
+            print(f"已签发出版方证书: {cert['serial']}  {cert['subject']}"
+                  f"  有效期至 {cert['not_after'][:10]}")
+        elif args.pki_cmd == "revoke":
+            crl = pki.pki_revoke(td, root_priv, args.serial, args.reason or "未说明")
+            print(f"已吊销 {args.serial}；CRL 现有 {len(crl['entries'])} 条，已由根私钥重签")
+        elif args.pki_cmd == "status":
+            root = pki.load_root(td)
+            crl = pki.load_crl(td)
+            certs = pki.load_certs(td)
+            root_ok = pki._verify_obj(pki._body(root), root.get("signature", ""), root["public_key"])
+            crl_ok = pki._verify_obj(pki._body(crl), crl.get("signature", ""), root["public_key"])
+            print(f"根锚: {root['issuer']}  指纹 {root['key_fingerprint'][:16]}…  "
+                  f"自签{'有效' if root_ok else '无效'}")
+            print(f"CRL : {len(crl['entries'])} 条吊销  "
+                  f"签名{'有效' if crl_ok else '无效'}")
+            for c in certs:
+                ok = pki._verify_obj(pki._body(c), c.get("signature", ""), root["public_key"])
+                revoked = any(e.get("serial") == c.get("serial") for e in crl["entries"])
+                print(f"  证书 {c.get('serial')}  {c.get('subject')}  "
+                      f"签发{'有效' if ok else '无效'}  "
+                      f"{'已吊销' if revoked else '正常'}")
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"错误: {exc}")
+        return 1
+    return 0
+
+
+def cmd_trust(args) -> int:
+    try:
+        if args.trust_cmd == "export":
+            bundle = pki.export_bundle(
+                Path(args.trust_dir).resolve(),
+                Path(args.root_key).read_text(encoding="utf-8"),
+            )
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            write_json(out, bundle)
+            print(f"已导出信任包: {out}（{len(bundle['certs'])} 张证书，"
+                  f"{len(bundle['crl']['entries'])} 条吊销，不含任何私钥）")
+        elif args.trust_cmd == "import":
+            bundle = json.loads(Path(args.bundle).read_text(encoding="utf-8"))
+            root_pub = Path(args.root_pub).read_text(encoding="utf-8")
+            problems = pki.import_bundle(bundle, Path(args.trust_dir).resolve(), root_pub)
+            if problems:
+                print("信任包校验失败:")
+                for p in problems:
+                    print(f"  - {p}")
+                return 1
+            print(f"已导入信任包到 {args.trust_dir}（根签名 / CRL / 证书全部验签通过）")
+        elif args.trust_cmd == "publish":
+            reg = Path(args.registry).resolve()
+            reg.mkdir(parents=True, exist_ok=True)
+            dst = reg / pki.BUNDLE_FILE
+            dst.write_bytes(Path(args.bundle).read_bytes())
+            print(f"信任包已随 registry 发布: {dst}")
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        print(f"错误: {exc}")
+        return 1
+    return 0
+
+
+def cmd_tls_cert(args) -> int:
+    """生成自签 TLS 证书（纯标准库 DER + RSA）。"""
+    import os
+    out = Path(args.out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    key_path, crt_path = out / "server.key", out / "server.crt"
+    if (key_path.exists() or crt_path.exists()) and not args.force:
+        print("错误: server.key / server.crt 已存在（--force 覆盖）")
+        return 1
+    priv_pem, _ = keygen(args.bits)
+    cert_pem = self_signed_cert(priv_pem, cn=args.cn, days=args.days,
+                                sans=tuple(args.san))
+    key_path.write_text(priv_pem, encoding="utf-8")
+    crt_path.write_text(cert_pem, encoding="utf-8")
+    try:
+        os.chmod(key_path, 0o600)
+    except OSError:
+        pass
+    print(f"已生成自签 TLS 证书: {crt_path}")
+    print(f"  私钥（保密）: {key_path}")
+    print(f"  SAN: {', '.join(args.san)}  有效期 {args.days} 天")
+    print("  自签证书仅供私有部署/测试；公网部署请换 CA 签发的证书")
+    return 0
+
+
+def cmd_audit(args) -> int:
+    log = Path(args.log).resolve() if args.log else (Path(args.path).resolve() / "audit.jsonl")
+    ok, count, problems, stats = audit.verify(log)
+    print(f"审计日志: {log}")
+    print(f"  事件数: {count}  哈希链: {'完整' if ok else '损坏'}")
+    if count:
+        print(f"  时间范围: {stats['first_ts']} → {stats['last_ts']}")
+        print("  状态分布: " + ", ".join(f"{k}={v}" for k, v in sorted(stats["statuses"].items())))
+    if problems:
+        print("发现问题:")
+        for p in problems[:20]:
+            print(f"  - {p}")
+        return 1
     return 0
 
 
@@ -672,9 +810,10 @@ def main(argv=None) -> int:
     p_cite.add_argument("--json", action="store_true", help="输出 CSL-JSON")
     p_cite.set_defaults(func=cmd_cite)
 
-    p_ver = sub.add_parser("verify", help="校验出版物完整性（含非对称签名）")
+    p_ver = sub.add_parser("verify", help="校验出版物完整性（含签名与 PKI 信任链）")
     p_ver.add_argument("path", nargs="?", default=".")
     p_ver.add_argument("--trusted-key", help="只接受该公钥 PEM 的签名（信任锚）")
+    p_ver.add_argument("--trust-dir", help="PKI 信任目录（校验签发链、有效期与吊销）")
     p_ver.set_defaults(func=cmd_verify)
 
     p_key = sub.add_parser("keygen", help="生成出版方 RSA 密钥对")
@@ -772,7 +911,71 @@ def main(argv=None) -> int:
     p_serve.add_argument("--workspace", default=".",
                         help="身份注册表所在目录")
     p_serve.add_argument("--port", type=int, default=8765)
+    p_serve.add_argument("--host", default="127.0.0.1",
+                        help="监听地址（非本机地址必须启用 TLS）")
+    p_serve.add_argument("--tls-cert", help="TLS 证书 PEM 路径")
+    p_serve.add_argument("--tls-key", help="TLS 私钥 PEM 路径")
+    p_serve.add_argument("--audit-log", help="审计日志路径（默认 workspace/audit.jsonl）")
+    p_serve.add_argument("--trust-dir", help="PKI 信任目录（实时校验证书与吊销）")
     p_serve.set_defaults(func=cmd_serve)
+
+    p_pki = sub.add_parser("pki", help="根信任锚 / 出版方证书签发与吊销")
+    pki_sub = p_pki.add_subparsers(dest="pki_cmd", required=True)
+    p_pki_init = pki_sub.add_parser("init", help="建立根信任锚与空吊销列表")
+    p_pki_init.add_argument("--trust-dir", required=True)
+    p_pki_init.add_argument("--root-key", required=True, help="根私钥 PEM")
+    p_pki_init.add_argument("--issuer", required=True, help="根签发者名称")
+    p_pki_init.add_argument("--days", type=int, default=3650)
+    p_pki_init.add_argument("--force", action="store_true")
+    p_pki_init.set_defaults(func=cmd_pki)
+    p_pki_issue = pki_sub.add_parser("issue", help="用根私钥签发出版方公钥证书")
+    p_pki_issue.add_argument("--trust-dir", required=True)
+    p_pki_issue.add_argument("--root-key", required=True)
+    p_pki_issue.add_argument("--subject", required=True, help="出版方/真人名称")
+    p_pki_issue.add_argument("--pubkey", required=True, help="出版方公钥 PEM")
+    p_pki_issue.add_argument("--days", type=int, default=365)
+    p_pki_issue.add_argument("--serial", help="指定证书序列号")
+    p_pki_issue.set_defaults(func=cmd_pki)
+    p_pki_rev = pki_sub.add_parser("revoke", help="吊销出版方证书并重签 CRL")
+    p_pki_rev.add_argument("--trust-dir", required=True)
+    p_pki_rev.add_argument("--root-key", required=True)
+    p_pki_rev.add_argument("--serial", required=True)
+    p_pki_rev.add_argument("--reason", required=True)
+    p_pki_rev.set_defaults(func=cmd_pki)
+    p_pki_st = pki_sub.add_parser("status", help="查看根锚、证书与吊销状态")
+    p_pki_st.add_argument("--trust-dir", required=True)
+    p_pki_st.set_defaults(func=cmd_pki)
+
+    p_trust = sub.add_parser("trust", help="跨组织信任包分发（仅公钥与 CRL）")
+    trust_sub = p_trust.add_subparsers(dest="trust_cmd", required=True)
+    p_t_exp = trust_sub.add_parser("export", help="导出带根签名的信任包")
+    p_t_exp.add_argument("--trust-dir", required=True)
+    p_t_exp.add_argument("--root-key", required=True)
+    p_t_exp.add_argument("--out", required=True)
+    p_t_exp.set_defaults(func=cmd_trust)
+    p_t_imp = trust_sub.add_parser("import", help="验签并导入外部信任包")
+    p_t_imp.add_argument("--bundle", required=True)
+    p_t_imp.add_argument("--trust-dir", required=True)
+    p_t_imp.add_argument("--root-pub", required=True, help="本地固定的根公钥 PEM")
+    p_t_imp.set_defaults(func=cmd_trust)
+    p_t_pub = trust_sub.add_parser("publish", help="把信任包发布到 registry 目录")
+    p_t_pub.add_argument("--bundle", required=True)
+    p_t_pub.add_argument("--registry", default="registry")
+    p_t_pub.set_defaults(func=cmd_trust)
+
+    p_tls = sub.add_parser("tls-cert", help="生成纯标准库自签 X.509 v3 TLS 证书")
+    p_tls.add_argument("--out-dir", required=True)
+    p_tls.add_argument("--cn", default="localhost")
+    p_tls.add_argument("--days", type=int, default=365)
+    p_tls.add_argument("--bits", type=int, default=2048)
+    p_tls.add_argument("--san", nargs="*", default=["localhost", "127.0.0.1"])
+    p_tls.add_argument("--force", action="store_true")
+    p_tls.set_defaults(func=cmd_tls_cert)
+
+    p_aud = sub.add_parser("audit", help="校验 agent 服务审计日志哈希链")
+    p_aud.add_argument("path", nargs="?", default=".")
+    p_aud.add_argument("--log", help="审计日志路径（默认 <path>/audit.jsonl）")
+    p_aud.set_defaults(func=cmd_audit)
 
     args = parser.parse_args(argv)
     try:

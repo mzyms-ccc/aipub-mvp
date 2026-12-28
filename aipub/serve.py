@@ -6,10 +6,13 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
 import os
 import re
+import socket
+import ssl
 import threading
 import time
 from datetime import datetime, timezone
@@ -17,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from . import audit, pki
 from .manifest import load_manifest, validate, write_json
 
 REGISTRY_FILE = "identities.json"
@@ -192,9 +196,9 @@ def _int_param(q: dict, key: str, default: int, lo: int, hi: int) -> int:
 
 
 class AgentHandler(BaseHTTPRequestHandler):
-    server_version = "AIPub/0.8"
+    server_version = "AIPub/0.11"
 
-    def log_message(self, fmt, *args):  # 静默访问日志
+    def log_message(self, fmt, *args):  # 访问记录走哈希链审计日志
         pass
 
     def _send(self, code: int, payload: dict,
@@ -203,10 +207,29 @@ class AgentHandler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if getattr(self.server, "tls_enabled", False):
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         for k, v in (headers or {}).items():
             self.send_header(k, str(v))
         self.end_headers()
         self.wfile.write(body)
+        log_path = getattr(self.server, "audit_log", None)
+        if log_path:
+            try:
+                audit.append(log_path, {
+                    "method": self.command,
+                    "path": urlparse(self.path).path,
+                    "status": code,
+                    "model": self.headers.get(MODEL_HDR, ""),
+                    "identity": self.headers.get(IDENTITY_HDR, ""),
+                    "client": self.client_address[0] if self.client_address else "",
+                    "error": str(payload.get("error", ""))[:200],
+                })
+            except OSError:
+                pass  # 审计落盘失败不阻断服务，但应监控
 
     def do_GET(self):  # noqa: N802
         parsed = urlparse(self.path)
@@ -255,6 +278,15 @@ class AgentHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+
+        trust_dir = getattr(self.server, "trust_dir", None)
+        if trust_dir is not None:
+            problems = pki.verify_publication(
+                load_manifest(root / "aipub.json"), Path(trust_dir)
+            )
+            if problems:
+                self._send(403, {"error": "PKI 信任链校验失败: " + "; ".join(problems)})
+                return
 
         limiter: RateLimiter | None = getattr(self.server, "rate_limiter", None)
         if limiter is not None:
@@ -325,16 +357,51 @@ class AgentHandler(BaseHTTPRequestHandler):
             self._send(404, {"error": f"未知路径 {path}"})
 
 
-def run_server(root: Path, workspace: Path, port: int) -> None:
-    server = ThreadingHTTPServer(("127.0.0.1", port), AgentHandler)
+def _is_loopback(host: str) -> bool:
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def run_server(root: Path, workspace: Path, port: int,
+               host: str = "127.0.0.1",
+               tls_cert: str | None = None,
+               tls_key: str | None = None,
+               audit_log: Path | None = None,
+               trust_dir: Path | None = None) -> None:
+    """启动 agent 服务。非本机监听强制 TLS；每请求写哈希链审计日志。"""
+    if (tls_cert is None) != (tls_key is None):
+        raise ValueError("TLS 须同时提供 --tls-cert 与 --tls-key")
+    if not _is_loopback(host) and (tls_cert is None or tls_key is None):
+        raise ValueError("非本机监听（--host 非 loopback）必须启用 TLS，禁止明文暴露出版物")
+    server = ThreadingHTTPServer((host, port), AgentHandler)
     server.root = root
     server.workspace = workspace
     server.rate_limiter = _env_limiter()
-    print(f"AIPub agent 服务: http://127.0.0.1:{port}  ← 出版物 {root.name}")
+    server.audit_log = Path(audit_log) if audit_log else (workspace / "audit.jsonl")
+    server.trust_dir = Path(trust_dir) if trust_dir else None
+    server.tls_enabled = False
+    scheme = "http"
+    if tls_cert and tls_key:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain(certfile=tls_cert, keyfile=tls_key)
+        server.socket = ctx.wrap_socket(server.socket, server_side=True)
+        server.tls_enabled = True
+        scheme = "https"
+    print(f"AIPub agent 服务: {scheme}://{host}:{port}  ← 出版物 {root.name}")
     print("查询接口: /content?pages=N-M&limit=  /search?q=关键词   （须携带身份头）")
     print(f"限流: 每身份容量 {server.rate_limiter.capacity:.0f}，"
           f"回填 {server.rate_limiter.refill:g}/秒（超限 429 + Retry-After）")
+    print(f"审计: {server.audit_log}（SHA-256 哈希链）")
+    if server.trust_dir:
+        print(f"PKI 信任锚: {server.trust_dir}（证书/吊销实时校验）")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n服务已停止")
+    finally:
+        server.server_close()

@@ -336,7 +336,22 @@ v0.10 用纯标准库补齐两条安全边界：
 | 签名失效 | 任何非 sign 命令改动清单（publish/certify/call/review）自动移除旧签名并提示重签 | `_write_manifest` 统一守卫 |
 | 速率限制 | 按 `(model, identity)` 令牌桶，防单身份高频刷取内容；超限返回 429 + `Retry-After` | `AIPUB_RATE_CAPACITY`（默认 60）、`AIPUB_RATE_REFILL`（默认 1/秒） |
 
-**仍属边界**：无中心化 PKI / 证书吊销、无 TLS 传输层（serve 仅绑定 127.0.0.1）、
-无跨组织密钥分发；公开部署仍需引入信任锚分发与审计日志。
+**v0.11 已补齐剩余三项边界**：见 §20。
 
-协议跑通了，平台是水到渠成的事。下一步候选：跨仓库引用、版本 diff、信任锚分发（L2 协议扩展）。
+---
+
+## 20. v0.11 公开部署安全边界（2026-12-28）
+
+| 原边界 | 落地模块 | 机制 |
+|---|---|---|
+| 无中心化 PKI / 证书吊销 | `aipub/pki.py` | 根信任锚 `trust/root.json`（根公钥自签）→ 根私钥签发出版方证书 `trust/certs/<serial>.json`（含有效期、签发者指纹、根签名）→ 吊销列表 `trust/revoked.json`（根私钥重签）。`verify --trust-dir` 与 `serve --trust-dir` 实时校验签发链、有效期与吊销状态，命中 CRL 立即 403 |
+| serve 仅绑定 127.0.0.1 无 TLS | `aipub/tls.py`、`serve.py` | 纯标准库 DER 编码自签 X.509 v3（SAN + BasicConstraints + KeyUsage，复用 RSA-2048/SHA-256）；`serve --host/--tls-cert/--tls-key` 启用 TLS 1.2+；**非 loopback 监听未带 TLS 直接拒绝启动**；补 HSTS / nosniff / no-store / no-referrer 安全头 |
+| 无跨组织密钥分发与审计日志 | `pki.export_bundle/import_bundle`、`aipub/audit.py` | 信任包（`aipub-trust-bundle/1`）仅含公钥、证书与签名 CRL，带内容哈希与根签名，可随 registry 发布；接收方用本地固定的根公钥验签导入。审计日志 `audit.jsonl` append-only，每条含 `seq/prev_hash/hash` 构成 SHA-256 哈希链，记录所有 200/401/403/429 响应，`audit` 命令校验断链与篡改 |
+
+**信任模型**：根私钥离线保管，永不出本地；跨组织传递的只有公钥材料与签名吊销列表。
+自签证书适用于私有部署；公网部署应替换为 CA 证书并另行建立 CA 互认。
+
+**查看器**：`cert-viewer.html` 去掉全部常驻提示与控件（无常驻 UI），仅保留纯立方体；
+切换证书走 URL 参数 `?cert=1` 或 `?cert=名称`，不再提供缩放/拉伸。
+
+协议跑通了，平台是水到渠成的事。下一步候选：跨仓库引用、版本 diff、中心化 CA 互认（L2 协议扩展）。

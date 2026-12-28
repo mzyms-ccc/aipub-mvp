@@ -1,0 +1,12 @@
+{
+  "serial": "AIPUB-CERT-MZYMS-001",
+  "subject": "马帅",
+  "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
+  "key_fingerprint": "b52bb51804deeeff4d52e3738d2628f91e5bcf8bab6d1d2f58d7d700b71ddcf7",
+  "issuer": "AIPub Root (mzyms-ccc)",
+  "issuer_fingerprint": "e562bdce10b3b539c854cf6210797183786c47a979cdc52d60c9990fe34861e4",
+  "issued_at": "2026-12-28T13:04:31Z",
+  "not_before": "2026-12-28T12:59:31Z",
+  "not_after": "2036-12-25T13:04:31Z",
+  "signature": "fyagGI4Fmy8+FV/TywPqlsVJnPgok104e9ZdYCg+lntXcFGChz80zI1uDfuhnLhDrWAzzir6wpReU1/edyz4uLVJcZ/SwB+9Jw2i/u1Z/05T6ttQatyp7p2eiCc8EpwudEyxc1Zbe74hv14JQNcMzSIh1Ds+BFBX9GcKokvHTFeHWOqmfAQI69OUrXf7+Cu8Cyz3GPR3+IQ6eWRWXw7pbYOz31Q4dKXiOW4Fv1l/0gK4V7+nBo/TvNCpboszubHKlTiNE/Hmm0whlOyfpQ+FGC50gf8zmgSKwUaaGaRuVgVCwuAwoP3KPlN2jVULUJZqrS+pXgpj+/NHlPKaN4fnyQ=="
+}

@@ -6,15 +6,6 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05060d; overflow: hidden;
                font: 15px/1.7 system-ui; color: #cfe; }
-  #hint { position: fixed; top: 12px; left: 14px; right: 14px; color: #7fdfff;
-          z-index: 10; pointer-events: none; font-size: 13px; }
-  #sel { position: fixed; bottom: 14px; left: 14px; z-index: 10;
-         display: flex; align-items: center; gap: 8px; white-space: nowrap;
-         background: #0d1224; border: 1px solid #2a4a6a; padding: 8px 12px;
-         border-radius: 8px; font-size: 13px; }
-  #sel select { background: #0d1224; color: #cfe; border: 1px solid #2a4a6a;
-                padding: 4px 8px; border-radius: 6px; }
-  #loaded { color: #9fd9c8; font-size: 12px; }
   #status { position: fixed; top: 40%; left: 50%; transform: translateX(-50%);
             color: #ff5566; font-size: 18px; text-align: center; z-index: 20;
             background: #1a0d12; border: 1px solid #ff5566; padding: 14px 24px;
@@ -37,26 +28,13 @@
 </style>
 </head>
 <body>
-<div id="hint">拖动旋转 · 固定正方体六面证书（正面 = 著作人收到的展示面）</div>
 <div id="status" style="display:none"></div>
-<div id="sel">证书：<select id="pick"></select><span id="loaded"></span></div>
 <div id="stage"><div id="cube"></div></div>
 <script>
 const CERTS = [
   ['海水鱼图鉴', 'examples/sea-fish-atlas/certificate-3d.gltf'],
   ['珊瑚特辑', 'examples/coral-special/certificate-3d.gltf'],
 ];
-const FACE_DESC = {
-  front: '正面·编号指纹', back: '背面·标题', left: '左面·署名',
-  right: '右面·溯源', top: '顶面·引用钥匙', bottom: '底面·实力值',
-};
-const pick = document.getElementById('pick');
-CERTS.forEach(([name, f], i) => {
-  const o = document.createElement('option');
-  o.value = i; o.textContent = name;
-  pick.appendChild(o);
-});
-
 function fail(msg) {
   document.getElementById('status').style.display = 'block';
   document.getElementById('status').textContent = '⚠ ' + msg;
@@ -125,12 +103,10 @@ async function load(i) {
       div.appendChild(info);
       cube.appendChild(div);
     });
-    document.getElementById('loaded').textContent = '固定正方体 · 拖动旋转查看六面';
   } catch (e) {
     fail('加载失败：' + (e.message || e));
   }
 }
-pick.addEventListener('change', () => load(pick.value));
 
 const cube = document.getElementById('cube');
 let rx = -18, ry = 32, dragging = false, lx = 0, ly = 0;
@@ -148,7 +124,13 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', () => { dragging = false; });
 renderCube();
-load(0);
+// 切换证书走 URL 参数，页面不显示任何常驻控件：?cert=1 或 ?cert=珊瑚特辑
+(function () {
+  const q = new URLSearchParams(location.search).get('cert') || '0';
+  let i = CERTS.findIndex(([name]) => name === q);
+  if (i < 0) i = /^\d+$/.test(q) ? Number(q) : 0;
+  load(i >= 0 && i < CERTS.length ? i : 0);
+})();
 </script>
 </body>
 </html>

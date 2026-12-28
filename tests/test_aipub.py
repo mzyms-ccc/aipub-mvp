@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import ssl
 import struct
 import sys
 import tempfile
@@ -16,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aipub import cert3d, cli, manifest, serve, sign  # noqa: E402
+from aipub import audit, cert3d, cli, manifest, pki, serve, sign, tls  # noqa: E402
 
 
 def sample_manifest(pid="aipub://demo/test-work") -> dict:
@@ -358,6 +359,127 @@ class TestCertificateGeometry(unittest.TestCase):
         """纹理边长须与查看器 .face 尺寸一致（1:1，避免插值发糊）。"""
         html = (Path(__file__).resolve().parents[1] / "cert-viewer.html").read_text(encoding="utf-8")
         self.assertIn(f"width: {cert3d.TEX}px; height: {cert3d.TEX}px;", html)
+
+
+class TestTrustDeployment(unittest.TestCase):
+    """PKI 吊销、信任包分发、TLS、审计链与查看器纯界面回归。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name)
+        self.root_priv, self.root_pub = sign.keygen(1024)
+        self.pub_priv, self.pub_pub = sign.keygen(1024)
+        (self.base / "root.key").write_text(self.root_priv, encoding="utf-8")
+        (self.base / "root.pub").write_text(self.root_pub, encoding="utf-8")
+        (self.base / "pub.key").write_text(self.pub_priv, encoding="utf-8")
+        (self.base / "pub.pub").write_text(self.pub_pub, encoding="utf-8")
+        self.trust = self.base / "trust"
+        pki.pki_init(self.trust, self.root_priv, "AIPub Root")
+        self.cert = pki.pki_issue(self.trust, self.root_priv, "马帅",
+                                  self.pub_pub, serial="AIPUB-TEST-0001")
+        self.pub = make_pub(self.base)
+        m = manifest.load_manifest(self.pub / "aipub.json")
+        m["generated"] = [{"model": "小w", "date": "2026-12-28T00:00:00Z"}]
+        m["certifications"] = [{"model": "M", "identity": "I"}]
+        m["cited_as"] = manifest.citation(m)
+        serve.register_identity(self.base, "M", "马帅", alias="M")
+        manifest.write_json(self.pub / "aipub.json", m)
+        m["signatures"] = [sign.sign_manifest(m, self.pub_priv, "马帅")]
+        manifest.write_json(self.pub / "aipub.json", m)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_pki_chain_and_revocation(self):
+        self.assertEqual(pki.pki_check(self.trust, self.pub_pub), [])
+        self.assertEqual(pki.verify_publication(
+            manifest.load_manifest(self.pub / "aipub.json"), self.trust), [])
+        pki.pki_revoke(self.trust, self.root_priv, "AIPUB-TEST-0001", "演练")
+        problems = pki.verify_publication(
+            manifest.load_manifest(self.pub / "aipub.json"), self.trust)
+        self.assertTrue(any("已被吊销" in p for p in problems))
+        # 篡改 CRL 必须被检出
+        crl_path = self.trust / pki.CRL_FILE
+        crl = json.loads(crl_path.read_text(encoding="utf-8"))
+        crl["entries"] = []
+        crl_path.write_text(json.dumps(crl, ensure_ascii=False), encoding="utf-8")
+        self.assertTrue(any("吊销列表签名无效" in p
+                            for p in pki.pki_check(self.trust, self.pub_pub)))
+
+    def test_trust_bundle_export_import_and_tamper(self):
+        bundle = pki.export_bundle(self.trust, self.root_priv)
+        self.assertNotIn("PRIVATE KEY", json.dumps(bundle, ensure_ascii=False))
+        dst = self.base / "trust2"
+        self.assertEqual(pki.import_bundle(bundle, dst, self.root_pub), [])
+        self.assertEqual(pki.pki_check(dst, self.pub_pub), [])
+        # 篡改证书后必须拒绝导入
+        bad = json.loads(json.dumps(bundle))
+        bad["certs"][0]["subject"] = "伪造者"
+        problems = pki.import_bundle(bad, self.base / "trust3", self.root_pub)
+        self.assertTrue(any("哈希不匹配" in p for p in problems))
+
+    def test_https_audit_and_revocation_enforcement(self):
+        tls_priv, _ = sign.keygen(2048)  # OpenSSL 安全级别要求 TLS 密钥 >= 2048
+        cert_pem = tls.self_signed_cert(tls_priv, "localhost",
+                                        sans=("localhost", "127.0.0.1"))
+        crt, key = self.base / "server.crt", self.base / "server.key"
+        crt.write_text(cert_pem, encoding="utf-8")
+        key.write_text(tls_priv, encoding="utf-8")
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(str(crt), str(key))
+        srv = serve.ThreadingHTTPServer(("127.0.0.1", 18767), serve.AgentHandler)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        srv.root = self.pub
+        srv.workspace = self.base
+        srv.audit_log = self.base / "audit.jsonl"
+        srv.trust_dir = self.trust
+        srv.tls_enabled = True
+        srv.rate_limiter = serve.RateLimiter(capacity=100, refill_per_sec=100)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        client.check_hostname = False
+        client.verify_mode = ssl.CERT_NONE
+        hdr = {"X-AIPub-Model": "M", "X-AIPub-Identity": "I"}
+        try:
+            req = urllib.request.Request("https://127.0.0.1:18767/content", headers=hdr)
+            with urllib.request.urlopen(req, context=client) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertTrue(r.headers.get("Strict-Transport-Security"))
+            # 吊销后同一 HTTPS 请求立即被拒
+            pki.pki_revoke(self.trust, self.root_priv, "AIPUB-TEST-0001", "演练")
+            with self.assertRaises(urllib.error.HTTPError) as exc:
+                urllib.request.urlopen(req, context=client)
+            self.assertEqual(exc.exception.code, 403)
+            self.assertIn("已被吊销", exc.exception.read().decode("utf-8"))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        ok, count, problems, stats = audit.verify(srv.audit_log)
+        self.assertTrue(ok, problems)
+        self.assertGreaterEqual(count, 2)
+        self.assertEqual(stats["statuses"][200], 1)
+        self.assertEqual(stats["statuses"][403], 1)
+        # 审计内容被改一行应断链
+        lines = srv.audit_log.read_text(encoding="utf-8").splitlines()
+        rec = json.loads(lines[0])
+        rec["status"] = 999
+        lines[0] = json.dumps(rec, ensure_ascii=False)
+        srv.audit_log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        ok, _, problems, _ = audit.verify(srv.audit_log)
+        self.assertFalse(ok)
+        self.assertTrue(any("hash 不匹配" in p for p in problems))
+
+    def test_non_loopback_requires_tls(self):
+        with self.assertRaises(ValueError):
+            serve.run_server(self.pub, self.base, 18768, host="0.0.0.0")
+
+    def test_viewer_has_no_chrome(self):
+        html = (ROOT / "cert-viewer.html").read_text(encoding="utf-8")
+        self.assertNotIn('id="hint"', html)
+        self.assertNotIn('id="sel"', html)
+        self.assertIn("URLSearchParams", html)
 
 
 if __name__ == "__main__":
