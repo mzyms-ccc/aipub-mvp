@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIPub 投稿台 · AI 时代出版社</title>
+<title>AIPub · Submission Portal</title>
 <style>
 :root{
   --bg:#05060d; --panel:rgba(13,20,38,.78); --line:rgba(120,190,255,.18);
@@ -16,45 +16,53 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
 body{background-image:radial-gradient(circle at 18% 8%,rgba(45,110,200,.16),transparent 42%),
   radial-gradient(circle at 86% 92%,rgba(140,90,220,.12),transparent 40%);padding-bottom:48px}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-header{border-bottom:1px solid var(--line);padding:26px 0 20px;margin-bottom:28px}
+header{border-bottom:1px solid var(--line);padding:22px 0 18px;margin-bottom:26px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .brand h1{margin:0;font-size:24px;font-weight:650;letter-spacing:.06em;color:#eef6ff}
 .brand .tag{font-size:11px;letter-spacing:.22em;color:var(--cyan);text-transform:uppercase}
-.glyphs{color:var(--gold);opacity:.72;font-size:19px;letter-spacing:.34em;margin-left:auto}
+.glyphs{color:var(--gold);opacity:.72;font-size:19px;letter-spacing:.34em}
+.langsel{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.langsel select{width:auto;min-width:150px;padding:6px 10px;font-size:12px}
 .sub{margin-top:8px;color:var(--muted);font-size:13px}
 .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
 .meta b{color:var(--cyan);font-weight:500;font-family:Consolas,monospace}
+.rootnote{margin-top:8px;font-size:11px;color:#6f86a8;border-inline-start:2px solid rgba(127,212,255,.3);padding-inline-start:10px}
 .grid{display:grid;grid-template-columns:1.35fr .85fr;gap:22px;align-items:start}
 @media(max-width:880px){.grid{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
   padding:22px 24px;backdrop-filter:blur(6px);box-shadow:0 12px 40px rgba(0,0,0,.28)}
 .card h2{margin:0 0 4px;font-size:16px;font-weight:600;color:#eef6ff;display:flex;align-items:center;gap:9px}
 .card h2 .ic{color:var(--gold);font-family:Georgia,serif;font-size:18px}
-.card .hint{color:var(--muted);font-size:12px;margin:0 0 18px}
+.card .hint{color:var(--muted);font-size:12px;margin:0 0 14px}
 label{display:block;margin:13px 0 5px;font-size:12px;color:#a9c3e6;letter-spacing:.02em}
 label em{color:var(--gold);font-style:normal}
 input,textarea,select{width:100%;background:rgba(4,8,18,.72);border:1px solid var(--line);
   border-radius:8px;color:var(--text);padding:9px 12px;font:inherit;outline:none;transition:border .2s}
 input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(127,212,255,.09)}
+input[readonly]{opacity:.72;cursor:default}
 textarea{resize:vertical;min-height:70px}
 textarea#content{min-height:190px;line-height:1.8}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:560px){.row{grid-template-columns:1fr}}
+.row .btn{margin-top:22px}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);
   background:rgba(20,36,64,.7);color:var(--text);padding:8px 14px;transition:.2s}
 button:hover{border-color:var(--cyan);background:rgba(30,56,96,.85)}
 button.primary{background:linear-gradient(135deg,#1d6fb8,#2b4fa8);border-color:rgba(150,215,255,.45);
-  color:#fff;font-weight:600;width:100%;padding:12px;margin-top:20px;letter-spacing:.08em}
+  color:#fff;font-weight:600;width:100%;padding:12px;margin-top:20px;letter-spacing:.06em}
 button.primary:hover{filter:brightness(1.14)}
 button.primary:disabled{opacity:.55;cursor:wait}
-button.mini{padding:4px 10px;font-size:11px}
-.btnline{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.mini{padding:5px 10px;font-size:11px}
+.btnline{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .status{margin-top:14px;padding:10px 13px;border-radius:8px;font-size:12px;display:none;
   border:1px solid var(--line);background:rgba(6,12,24,.6);white-space:pre-wrap}
 .status.show{display:block}
 .status.ok{border-color:rgba(105,230,176,.4);color:var(--ok)}
 .status.err{border-color:rgba(255,107,129,.45);color:var(--err)}
 .status.info{border-color:rgba(127,212,255,.35);color:var(--cyan)}
+.trans-note{margin-top:5px;font-size:11px;color:var(--muted);min-height:16px}
+.filehint{font-size:11px;color:var(--muted)}
 .steps{display:flex;flex-direction:column;gap:0;margin:6px 0 18px}
 .step{display:flex;align-items:center;gap:11px;padding:7px 0;color:var(--muted);font-size:13px}
 .step .dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);
@@ -62,8 +70,20 @@ button.mini{padding:4px 10px;font-size:11px}
 .step.active{color:var(--cyan)}.step.active .dot{border-color:var(--cyan);background:rgba(127,212,255,.12)}
 .step.done{color:var(--ok)}.step.done .dot{border-color:var(--ok);background:rgba(105,230,176,.12)}
 .keybox{background:rgba(4,8,18,.65);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:12px}
+.keybox+.keybox{margin-top:12px}
 .mono{font-family:Consolas,"Courier New",monospace;font-size:11px;color:var(--cyan);overflow-wrap:anywhere}
-.keybox .lbl{color:var(--muted);margin-bottom:4px}
+.keybox .lbl{color:var(--muted);margin-bottom:5px}
+.keyexplain{margin-top:8px;font-size:11px;color:#8aa3c7;line-height:1.6}
+.idfields{margin-top:10px;display:none;border-top:1px solid rgba(120,190,255,.12);padding-top:8px}
+.idfields.show{display:block}
+.idfields.bound{border-color:rgba(105,230,176,.35)}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
+  border:1px solid rgba(105,230,176,.45);color:var(--ok);margin-inline-start:6px}
+.badge.off{border-color:rgba(255,217,102,.45);color:var(--gold)}
+.assist-raw{margin:10px 0 0;padding:10px;max-height:150px;overflow:auto;white-space:pre-wrap;
+  word-break:break-all;font:11px/1.5 Consolas,monospace;background:rgba(4,8,18,.8);
+  border:1px solid var(--line);border-radius:8px;color:#9fc6ef}
+.assist-note{margin-top:8px;font-size:11px;color:#6f86a8}
 .deliver{margin-top:16px;display:none;border-top:1px solid var(--line);padding-top:14px}
 .deliver.show{display:block}
 .deliver h3{margin:0 0 8px;font-size:13px;color:var(--gold)}
@@ -79,108 +99,414 @@ a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
 .catalog li .id{font-size:11px;color:var(--muted);font-family:Consolas,monospace}
 .catalog li .cite{font-size:11px;color:#9fb8dc;margin-top:3px}
 footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.04em}
+[dir="rtl"] .topbar{flex-direction:rtl}
+[dir="rtl"] .meta,[dir="rtl"] .btnline,[dir="rtl"] .brand{direction:rtl}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div class="brand">
-    <h1>AIPub 投稿台</h1>
-    <span class="tag">AI-Era Publishing House</span>
-    <span class="glyphs">∮ ∑ ∫ ∇ ⊗ ∞</span>
+  <div class="topbar">
+    <div class="brand">
+      <h1 data-i18n="brand">AIPub 投稿台</h1>
+      <span class="tag">AI-Era Publishing House</span>
+      <span class="glyphs">∮ ∑ ∫ ∇ ⊗ ∞</span>
+    </div>
+    <div class="langsel">
+      <span data-i18n="language">语言</span>
+      <select id="lang" aria-label="Language">
+        <option value="zh">中文 · Chinese</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="ru">Русский</option>
+        <option value="es">Español</option>
+        <option value="ar">العربية</option>
+      </select>
+    </div>
   </div>
-  <div class="sub">你持有私钥，我们完成审校、编号、签发与 3D 出证——出版物可引用、可查证、不可盗版。</div>
+  <div class="sub" data-i18n="subtitle">你持有私钥，我们完成审校、编号、签发与 3D 出证——出版物可引用、可查证、不可盗版。</div>
   <div class="meta">
-    <span>出版社 <b id="pub">mzyms-ccc</b></span>
-    <span>根锚指纹 <b id="rootfp">…</b></span>
-    <span>信任链 <b id="certs">…</b></span>
-    <span>在版 <b id="count">0</b> 部</span>
+    <span><span data-i18n="publisher">出版社</span> <b id="pub">AIPub</b></span>
+    <span><span data-i18n="rootfp">根锚公钥指纹</span> <b id="rootfp">…</b></span>
+    <span><span data-i18n="trustchain">信任链</span> <b id="certs">…</b></span>
+    <span><span data-i18n="inprint">在版</span> <b id="count">0</b> <span data-i18n="works">部</span></span>
   </div>
+  <div class="rootnote" data-i18n="rootnote">根锚指纹是出版社「根公钥」的 SHA-256 哈希，用于验证出版方证书；它不是、也绝不包含你本地离线保管的根私钥。</div>
 </header>
 
 <div class="grid">
   <!-- 投稿表单 -->
   <section class="card">
-    <h2><span class="ic">∮</span> 提交出版物</h2>
-    <p class="hint">带 <em>*</em> 为必填。正文与原件只走授权通道，仓库仅存记录与文本层。</p>
+    <h2><span class="ic">∮</span><span data-i18n="submitPub">提交出版物</span></h2>
+    <p class="hint" data-i18n="submitHint">带 <em>*</em> 为必填。原件只留在你的设备，仅文本层进入 AI 世界局部调用通道。</p>
     <form id="form">
       <div class="row">
-        <div><label>书名 <em>*</em></label><input id="title" required placeholder="例如：深海鱼类图谱"></div>
-        <div><label>英文编号 slug <em>*</em></label><input id="slug" required pattern="[a-z0-9][a-z0-9-]{0,48}" placeholder="deep-sea-atlas"></div>
+        <div><label><span data-i18n="title">书名</span> <em>*</em></label><input id="title" required placeholder="例如：深海鱼类图谱"></div>
+        <div><label><span data-i18n="titleEn">英文书名</span></label><input id="title_en" placeholder="Deep-Sea Fish Atlas"></div>
       </div>
+      <div class="trans-note" id="transNote"></div>
       <div class="row">
-        <div><label>类型 <em>*</em></label>
-          <select id="type"><option value="book">book · 图书</option><option value="article">article · 文章</option>
-          <option value="report">report · 报告</option><option value="dataset">dataset · 数据集</option>
-          <option value="code">code · 代码</option><option value="artwork">artwork · 作品</option></select>
+        <div><label><span data-i18n="slug">英文编号 slug</span> <em>*</em></label><input id="slug" required pattern="[a-z0-9][a-z0-9-]{0,48}" placeholder="deep-sea-atlas"></div>
+        <div><label><span data-i18n="type">出版物类型</span> <em>*</em></label>
+          <select id="type"></select>
         </div>
-        <div><label>真人署名 <em>*</em>（对内容负责）</label><input id="human" required placeholder="例如：马帅"></div>
       </div>
       <div class="row">
-        <div><label>AI 协作模型</label><input id="ai" value="小w"></div>
-        <div><label>签署人 <em>*</em>（须与私钥对应）</label><input id="signer" required placeholder="同上真人署名"></div>
+        <div><label><span data-i18n="nickname">AI 世界昵称</span> <em>*</em></label><input id="nickname" readonly placeholder="—"></div>
+        <div><label><span data-i18n="signer">签署人（身份卡绑定）</span></label><input id="signer" readonly placeholder="—"></div>
       </div>
-      <label>简介</label><textarea id="abstract" placeholder="一句话概括出版物内容"></textarea>
-      <label>关键词（逗号分隔）</label><input id="keywords" placeholder="海洋生物, 图鉴, 珊瑚">
-      <label>生成提示词（可选，只存 SHA-256 哈希，不存原文）</label><input id="prompt" placeholder="用于生成该作品的提示词摘要">
-      <label>正文内容 <em>*</em> <span style="color:var(--muted)">（可粘贴或读取本地 .md / .txt）</span></label>
-      <textarea id="content" required placeholder="# 第一章&#10;&#10;在此粘贴正文……"></textarea>
-      <div class="btnline"><button type="button" class="mini" id="pick">读取本地文本…</button>
-        <input type="file" id="file" accept=".md,.txt,.markdown" hidden></div>
-      <button class="primary" id="submit" type="submit">∮ 提交出版 · AI 审校并签发 3D 证书</button>
+      <div class="row">
+        <div><label data-i18n="aiModel">AI 协作模型</label><input id="ai" value="小w"></div>
+        <div><label data-i18n="license">许可协议</label><input id="license" value="CC-by-4.0"></div>
+      </div>
+      <label data-i18n="abstract">简介</label><textarea id="abstract" placeholder="—"></textarea>
+      <label data-i18n="keywords">关键词（逗号分隔）</label><input id="keywords" placeholder="—">
+      <label data-i18n="prompt">生成提示词（只存 SHA-256 哈希，不存原文）</label><input id="prompt" placeholder="—">
+      <label><span data-i18n="content">正文 / 作品描述</span> <em>*</em> <span style="color:var(--muted)">(<span data-i18n="contentHint">可粘贴或读取本地文件</span>)</span></label>
+      <textarea id="content" required placeholder="—"></textarea>
+      <div class="btnline">
+        <button type="button" class="mini" id="pick"><span data-i18n="pickFile">读取本地文件…</span></button>
+        <span class="filehint" id="filehint"></span>
+        <input type="file" id="file" accept=".md,.markdown,.txt,.rst,.tex,.log,.ini,.conf,.cfg,.env,.csv,.tsv,.json,.jsonl,.ndjson,.yaml,.yml,.toml,.xml,.html,.htm,.svg,.css,.scss,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sh,.bat,.ps1,.sql,.r,.m,.lua,.swift,.kt,.scala,.dart,.vue,.svelte,.pdf,.docx,.epub,.odt,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov" hidden>
+      </div>
+      <button class="primary" id="submit" type="submit">∮ <span data-i18n="submitBtn">提交出版 · AI 审校并签发 3D 证书</span></button>
       <div class="status" id="msg"></div>
     </form>
   </section>
 
-  <!-- 密钥与流水线 -->
+  <!-- 身份卡、密钥、协助密文、流水线 -->
   <section class="card">
-    <h2><span class="ic">⊗</span> 你的密钥 · 客户端自持</h2>
-    <p class="hint">私钥只存在你的浏览器，出版社服务器永远拿不到，也无法冒用你的署名。</p>
-    <div class="keybox">
-      <div class="lbl">公钥指纹（SHA-256 前 16 位）</div>
-      <div class="mono" id="keytag">生成中…</div>
+    <h2><span class="ic">⊗</span><span data-i18n="identityTitle">AI 世界临时身份证</span></h2>
+    <p class="hint" data-i18n="identityHint">AI 世界没有真名，只有你下载并持有的那把密钥。用私钥自签，把昵称与公钥指纹绑定；服务端只验签，不代签、不写真名。</p>
+    <div class="keybox" id="idcardBox">
+      <div class="lbl" data-i18n="nickInput">昵称（2–48 个非空白字符，不含空格）</div>
+      <div class="row">
+        <input id="nickInput" placeholder="—">
+        <button type="button" class="mini btn" id="bindBtn"><span data-i18n="bindBtn">绑定昵称与密钥</span></button>
+      </div>
+      <div class="idfields" id="idfields">
+        <div class="lbl" id="cardStatus"></div>
+        <div class="kv"><span data-i18n="cardNick">绑定昵称</span><span class="mono" id="cardNick"></span></div>
+        <div class="kv"><span data-i18n="cardFp">密钥指纹</span><span class="mono" id="cardFp"></span></div>
+        <div class="kv"><span data-i18n="cardId">身份卡编号</span><span class="mono" id="cardId"></span></div>
+        <div class="kv"><span data-i18n="cardExp">有效期至</span><span id="cardExp"></span></div>
+      </div>
       <div class="btnline">
-        <button type="button" class="mini" id="backup">下载私钥备份</button>
-        <button type="button" class="mini" id="importBtn">导入已有私钥</button>
-        <button type="button" class="mini" id="reset">重置密钥</button>
+        <button type="button" class="mini" id="idExport"><span data-i18n="exportId">下载身份卡</span></button>
+        <button type="button" class="mini" id="idImportBtn"><span data-i18n="importId">导入身份卡</span></button>
+        <input type="file" id="idfile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <h2 style="margin-top:22px"><span class="ic">🗝</span><span data-i18n="keyTitle">你的密钥（客户端自持）</span></h2>
+    <div class="keybox">
+      <div class="lbl" data-i18n="fpLabel">公钥指纹（SHA-256 前 16 位 = 你的身份编号）</div>
+      <div class="mono" id="keytag">…</div>
+      <div class="keyexplain" data-i18n="keyExplain">这个指纹由「公钥」计算，用来认出你；下面「下载私钥备份」保存的是「私钥」文件，用于本机签名与换设备恢复。指纹 ≠ 私钥，私钥永远不上传。</div>
+      <div class="btnline">
+        <button type="button" class="mini" id="backup"><span data-i18n="backupKey">下载私钥备份</span></button>
+        <button type="button" class="mini" id="importBtn"><span data-i18n="importKey">导入已有私钥</span></button>
+        <button type="button" class="mini" id="reset"><span data-i18n="resetKey">重置密钥</span></button>
         <input type="file" id="keyfile" accept=".pem,.txt" hidden>
       </div>
     </div>
 
-    <h2 style="margin-top:22px"><span class="ic">∇</span> 出版流水线</h2>
+    <h2 style="margin-top:22px"><span class="ic">∇</span><span data-i18n="assistTitle">AI 协助模型密文</span></h2>
+    <p class="hint" data-i18n="assistHint">把这段密文复制给你的 AI 模型（需具备浏览器与文件工具）；它会打开本页、读取你上传的文件、审校填表，并以身份卡昵称签署。</p>
+    <div class="btnline">
+      <button type="button" class="mini" id="copyAssist"><span data-i18n="copyAssist">复制协助密文</span></button>
+      <button type="button" class="mini" id="showAssist"><span data-i18n="showAssist">查看明文</span></button>
+    </div>
+    <pre class="assist-raw" id="assistRaw" style="display:none"></pre>
+    <div class="assist-note" data-i18n="assistNote">诚实边界：这是 Base64 编码的机器指令（非加密），不含任何私钥；模型须有浏览器/文件工具权限才能自动填写。</div>
+
+    <h2 style="margin-top:22px"><span class="ic">∑</span><span data-i18n="pipelineTitle">出版流水线</span></h2>
     <div class="steps">
-      <div class="step" id="s1"><div class="dot">1</div>提交内容与公钥</div>
-      <div class="step" id="s2"><div class="dot">2</div>AI 审校 · 唯一编号留痕</div>
-      <div class="step" id="s3"><div class="dot">3</div>浏览器本地签名（私钥不出本机）</div>
-      <div class="step" id="s4"><div class="dot">4</div>PKI 签发 · 3D 证书 · 发现层</div>
+      <div class="step" id="s1"><div class="dot">1</div><span data-i18n="st1">提交内容、身份卡与公钥</span></div>
+      <div class="step" id="s2"><div class="dot">2</div><span data-i18n="st2">AI 审校 · 唯一编号留痕</span></div>
+      <div class="step" id="s3"><div class="dot">3</div><span data-i18n="st3">浏览器本地签名（私钥不出本机）</span></div>
+      <div class="step" id="s4"><div class="dot">4</div><span data-i18n="st4">PKI 签发 · 3D 证书 · 发现层</span></div>
     </div>
 
     <div class="deliver" id="deliver">
-      <h3>∞ 出版完成 · 交付物</h3>
-      <div class="kv"><span>出版物编号</span><span class="mono" id="d_id"></span></div>
-      <div class="kv"><span>AI 审校编号</span><span class="mono" id="d_review"></span></div>
-      <div class="kv"><span>清单指纹</span><span class="mono" id="d_fp"></span></div>
-      <div class="kv"><span>标准引用串</span><span id="d_cite"></span></div>
+      <h3>∞ <span data-i18n="deliverTitle">出版完成 · 交付物</span></h3>
+      <div class="kv"><span data-i18n="dId">出版物编号</span><span class="mono" id="d_id"></span></div>
+      <div class="kv"><span data-i18n="dReview">AI 审校编号</span><span class="mono" id="d_review"></span></div>
+      <div class="kv"><span data-i18n="dFp">清单指纹</span><span class="mono" id="d_fp"></span></div>
+      <div class="kv"><span data-i18n="dCite">标准引用串</span><span id="d_cite"></span></div>
       <div class="btnline">
-        <button type="button" class="mini" id="copyCite">复制引用串</button>
-        <a id="d_viewer" href="#" target="_blank"><button type="button" class="mini">查看 3D 证书 →</button></a>
+        <button type="button" class="mini" id="copyCite"><span data-i18n="copyCite">复制引用串</span></button>
+        <a id="d_viewer" href="#" target="_blank"><button type="button" class="mini"><span data-i18n="viewCert">查看 3D 证书 →</span></button></a>
       </div>
     </div>
   </section>
 </div>
 
 <section class="card catalog">
-  <h2><span class="ic">∑</span> 本社在版书目</h2>
-  <p class="hint">出版物只能查询与局部调用，永久不提供下载。</p>
+  <h2><span class="ic">∑</span><span data-i18n="catalogTitle">本社在版书目</span></h2>
+  <p class="hint" data-i18n="catalogHint">出版物只能查询与局部调用，永久不提供下载。</p>
   <ul id="catalog"></ul>
 </section>
 
-<footer>AIPub v0.12 · 客户自持密钥 · AI 审校留痕 · 零第三方依赖</footer>
+<footer>AIPub v0.14 · <span data-i18n="footer">自持密钥 · 昵称绑定 · AI 审校留痕 · 零第三方依赖</span></footer>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
-let keyPair = null, privPem = "", pubPem = "";
+let keyPair = null, privPem = "", pubPem = "", pubFp = "", identityCard = null, sourceFormat = "markdown";
+
+/* ── 联合国六种官方语言 ── */
+const TYPE_CODES = ["book","article","report","dataset","code","artwork","manual","notes",
+  "collection","slide","map","audio","video","image","letter","course","whitepaper","poem","diary"];
+const TYPE_I18N = {
+  zh:{book:"图书",article:"文章",report:"报告",dataset:"数据集",code:"代码",artwork:"艺术作品",manual:"手册",notes:"笔记",collection:"合集",slide:"演示文稿",map:"图谱",audio:"音频",video:"视频",image:"图像",letter:"书信",course:"课程",whitepaper:"白皮书",poem:"诗歌",diary:"日记"},
+  en:{book:"Book",article:"Article",report:"Report",dataset:"Dataset",code:"Code",artwork:"Artwork",manual:"Manual",notes:"Notes",collection:"Collection",slide:"Slide deck",map:"Map / Atlas",audio:"Audio",video:"Video",image:"Image",letter:"Letter",course:"Course",whitepaper:"Whitepaper",poem:"Poem",diary:"Diary"},
+  fr:{book:"Livre",article:"Article",report:"Rapport",dataset:"Jeu de données",code:"Code",artwork:"Œuvre",manual:"Manuel",notes:"Notes",collection:"Recueil",slide:"Diaporama",map:"Carte / Atlas",audio:"Audio",video:"Vidéo",image:"Image",letter:"Lettre",course:"Cours",whitepaper:"Livre blanc",poem:"Poème",diary:"Journal"},
+  ru:{book:"Книга",article:"Статья",report:"Отчёт",dataset:"Набор данных",code:"Код",artwork:"Произведение",manual:"Руководство",notes:"Заметки",collection:"Сборник",slide:"Презентация",map:"Карта / Атлас",audio:"Аудио",video:"Видео",image:"Изображение",letter:"Письмо",course:"Курс",whitepaper:"Белая книга",poem:"Стихотворение",diary:"Дневник"},
+  es:{book:"Libro",article:"Artículo",report:"Informe",dataset:"Conjunto de datos",code:"Código",artwork:"Obra",manual:"Manual",notes:"Notas",collection:"Colección",slide:"Presentación",map:"Mapa / Atlas",audio:"Audio",video:"Vídeo",image:"Imagen",letter:"Carta",course:"Curso",whitepaper:"Libro blanco",poem:"Poema",diary:"Diario"},
+  ar:{book:"كتاب",article:"مقالة",report:"تقرير",dataset:"مجموعة بيانات",code:"شفرة",artwork:"عمل فني",manual:"دليل",notes:"ملاحظات",collection:"مجموعة",slide:"عرض تقديمي",map:"أطلس / خريطة",audio:"صوت",video:"فيديو",image:"صورة",letter:"رسالة",course:"دورة",whitepaper:"ورقة بيضاء",poem:"قصيدة",diary:"مذكرات"}
+};
+const I18N = {
+zh:{
+  brand:"AIPub 投稿台", language:"语言", subtitle:"你持有私钥，我们完成审校、编号、签发与 3D 出证——出版物可引用、可查证、不可盗版。",
+  publisher:"出版社", rootfp:"根锚公钥指纹", trustchain:"信任链", inprint:"在版", works:"部",
+  rootnote:"根锚指纹是出版社「根公钥」的 SHA-256 哈希，用于验证出版方证书；它不是、也绝不包含你本地离线保管的根私钥。",
+  submitPub:"提交出版物", submitHint:"带 * 为必填。原件只留在你的设备，仅文本层进入 AI 世界局部调用通道。",
+  title:"书名", titleEn:"英文书名", slug:"英文编号 slug", type:"出版物类型",
+  nickname:"AI 世界昵称", signer:"签署人（身份卡绑定）", aiModel:"AI 协作模型", license:"许可协议",
+  abstract:"简介", keywords:"关键词（逗号分隔）", prompt:"生成提示词（只存 SHA-256 哈希，不存原文）",
+  content:"正文 / 作品描述", contentHint:"可粘贴或读取本地文件", pickFile:"读取本地文件…",
+  submitBtn:"提交出版 · AI 审校并签发 3D 证书",
+  identityTitle:"AI 世界临时身份证", identityHint:"AI 世界没有真名，只有你下载并持有的那把密钥。用私钥自签，把昵称与公钥指纹绑定；服务端只验签，不代签、不写真名。",
+  nickInput:"昵称（2–48 个非空白字符，不含空格）", bindBtn:"绑定昵称与密钥",
+  exportId:"下载身份卡", importId:"导入身份卡", cardBound:"已绑定（临时身份证有效）", cardNone:"尚未绑定",
+  cardNick:"绑定昵称", cardFp:"密钥指纹", cardId:"身份卡编号", cardExp:"有效期至",
+  keyTitle:"你的密钥（客户端自持）", fpLabel:"公钥指纹（SHA-256 前 16 位 = 你的身份编号）",
+  keyExplain:"这个指纹由「公钥」计算，用来认出你；下面「下载私钥备份」保存的是「私钥」文件，用于本机签名与换设备恢复。指纹 ≠ 私钥，私钥永远不上传。",
+  backupKey:"下载私钥备份", importKey:"导入已有私钥", resetKey:"重置密钥",
+  assistTitle:"AI 协助模型密文", assistHint:"把这段密文复制给你的 AI 模型（需具备浏览器与文件工具）；它会打开本页、读取你上传的文件、审校填表，并以身份卡昵称签署。",
+  copyAssist:"复制协助密文", showAssist:"查看明文",
+  assistNote:"诚实边界：这是 Base64 编码的机器指令（非加密），不含任何私钥；模型须有浏览器/文件工具权限才能自动填写。",
+  pipelineTitle:"出版流水线", st1:"提交内容、身份卡与公钥", st2:"AI 审校 · 唯一编号留痕",
+  st3:"浏览器本地签名（私钥不出本机）", st4:"PKI 签发 · 3D 证书 · 发现层",
+  deliverTitle:"出版完成 · 交付物", dId:"出版物编号", dReview:"AI 审校编号", dFp:"清单指纹",
+  dCite:"标准引用串", copyCite:"复制引用串", viewCert:"查看 3D 证书 →",
+  catalogTitle:"本社在版书目", catalogHint:"出版物只能查询与局部调用，永久不提供下载。",
+  footer:"自持密钥 · 昵称绑定 · AI 审校留痕 · 零第三方依赖",
+  msgNoCard:"请先填写昵称并点「绑定昵称与密钥」，生成你的临时身份证",
+  msgCardBound:"已绑定临时身份证：{nick} ↔ 密钥 {fp}",
+  msgKeyReset:"已生成本机新密钥对，请重新绑定昵称",
+  msgBindFirst:"出版失败：尚未绑定身份卡，或身份卡与当前密钥不匹配",
+  msgPublished:"出版完成：编号、引用串与 3D 证书已生成，并同步至发现层",
+  msgFailed:"出版失败：{err}", msgCopied:"引用串已复制", msgCipherCopied:"协助密文已复制",
+  msgTranslate:"已自动翻译另一语书名", msgNoTranslate:"未能自动翻译，请手动填写另一语书名",
+  msgTransApi:"词典未覆盖，尝试在线翻译…", msgFileRead:"已读取 {name}（{n} 字）",
+  msgFileWarn:"{warn}", msgMedia:"{name} 为媒体原件：原件留本地，请在正文填写作品描述（AI 世界不提供原件下载）",
+  msgTooBig:"文件超过 8MB 上限，请先压缩或填写文本层", msgIdImported:"身份卡已导入",
+  msgIdMismatch:"身份卡与当前密钥不匹配，请先导入该身份卡对应的私钥", msgKeyImported:"私钥已导入"
+},
+en:{
+  brand:"AIPub Portal", language:"Language", subtitle:"You hold the key; we review, number, sign and mint a 3D certificate — citable, verifiable, never downloadable.",
+  publisher:"Publisher", rootfp:"Root public-key fingerprint", trustchain:"Trust chain", inprint:"In print", works:"works",
+  rootnote:"The root fingerprint is the SHA-256 hash of the publisher's ROOT PUBLIC KEY, used to verify publisher certificates. It is not — and never contains — your offline root private key.",
+  submitPub:"Submit a publication", submitHint:"* required. Originals stay on your device; only the extracted text layer enters the AI query channel.",
+  title:"Title", titleEn:"English title", slug:"English slug", type:"Publication type",
+  nickname:"AI-world nickname", signer:"Signer (bound identity card)", aiModel:"Assisting AI model", license:"License",
+  abstract:"Abstract", keywords:"Keywords (comma-separated)", prompt:"Generation prompt (SHA-256 hash only)",
+  content:"Body text / work description", contentHint:"paste or read a local file", pickFile:"Read local file…",
+  submitBtn:"Submit · AI review & 3D certificate",
+  identityTitle:"AI-world temporary ID", identityHint:"No real names in the AI world — only the key you hold. Self-sign a card binding your nickname to your public-key fingerprint; the server only verifies, never signs for you.",
+  nickInput:"Nickname (2–48 non-space characters)", bindBtn:"Bind nickname & key",
+  exportId:"Download ID card", importId:"Import ID card", cardBound:"Bound (temporary ID valid)", cardNone:"Not bound yet",
+  cardNick:"Bound nickname", cardFp:"Key fingerprint", cardId:"ID card", cardExp:"Valid until",
+  keyTitle:"Your key (client-held)", fpLabel:"Public-key fingerprint (SHA-256 first 16 = your identity number)",
+  keyExplain:"This fingerprint is computed from your PUBLIC KEY to identify you. 'Download private key backup' saves the PRIVATE KEY file for signing and device recovery. Fingerprint ≠ private key; the private key is never uploaded.",
+  backupKey:"Download private key", importKey:"Import private key", resetKey:"Reset key",
+  assistTitle:"AI assistant cipher", assistHint:"Copy this cipher to your AI model (with browser & file tools): it opens this page, reads your file, reviews and fills the form, and signs under your bound nickname.",
+  copyAssist:"Copy assistant cipher", showAssist:"Show plaintext",
+  assistNote:"Honest boundary: Base64-encoded machine instructions (not encryption), containing no private key; the model needs browser/file tool access to auto-fill.",
+  pipelineTitle:"Publishing pipeline", st1:"Submit content, ID card & public key", st2:"AI review · unique ID trail",
+  st3:"Browser-local signature (key never leaves)", st4:"PKI issue · 3D certificate · registry",
+  deliverTitle:"Published · Deliverables", dId:"Publication ID", dReview:"AI review ID", dFp:"Manifest fingerprint",
+  dCite:"Standard citation", copyCite:"Copy citation", viewCert:"View 3D certificate →",
+  catalogTitle:"Catalog in print", catalogHint:"Query and partial calls only; downloads permanently disabled.",
+  footer:"Client-held keys · Nickname binding · AI review trail · Zero dependencies",
+  msgNoCard:"Enter a nickname and click 'Bind nickname & key' to create your temporary ID",
+  msgCardBound:"Temporary ID bound: {nick} ↔ key {fp}", msgKeyReset:"New local key pair created; re-bind your nickname",
+  msgBindFirst:"Publish failed: bind your ID card first (must match current key)",
+  msgPublished:"Published: ID, citation and 3D certificate generated and synced",
+  msgFailed:"Publish failed: {err}", msgCopied:"Citation copied", msgCipherCopied:"Assistant cipher copied",
+  msgTranslate:"Auto-translated the other title", msgNoTranslate:"Could not auto-translate; please fill the other title",
+  msgTransApi:"Dictionary miss; trying online translation…", msgFileRead:"Read {name} ({n} chars)",
+  msgFileWarn:"{warn}", msgMedia:"{name} is a media original: it stays local; write a description in the body (downloads disabled in the AI world)",
+  msgTooBig:"File exceeds 8MB; compress or paste the text layer", msgIdImported:"ID card imported",
+  msgIdMismatch:"ID card does not match current key; import its private key first", msgKeyImported:"Private key imported"
+},
+fr:{
+  brand:"Portail AIPub", language:"Langue", subtitle:"Vous gardez la clé ; nous révisons, numérotons, signons et frappons un certificat 3D — citable, vérifiable, jamais téléchargeable.",
+  publisher:"Éditeur", rootfp:"Empreinte de la clé publique racine", trustchain:"Chaîne de confiance", inprint:"Au catalogue", works:"œuvres",
+  rootnote:"L'empreinte racine est le hash SHA-256 de la CLÉ PUBLIQUE racine de l'éditeur ; elle ne contient jamais votre clé privée hors ligne.",
+  submitPub:"Soumettre une publication", submitHint:"* obligatoire. Les originaux restent sur votre appareil ; seule la couche textuelle entre dans le canal AI.",
+  title:"Titre", titleEn:"Titre anglais", slug:"Identifiant anglais", type:"Type de publication",
+  nickname:"Pseudonyme du monde IA", signer:"Signataire (carte d'identité liée)", aiModel:"Modèle IA assistant", license:"Licence",
+  abstract:"Résumé", keywords:"Mots-clés (séparés par des virgules)", prompt:"Prompt de génération (hash SHA-256 seul)",
+  content:"Texte / description de l'œuvre", contentHint:"coller ou lire un fichier local", pickFile:"Lire un fichier local…",
+  submitBtn:"Soumettre · révision IA et certificat 3D",
+  identityTitle:"Carte d'identité temporaire", identityHint:"Pas de vrais noms dans le monde IA : seulement votre clé. Auto-signez une carte liant pseudonyme et empreinte publique ; le serveur ne fait que vérifier.",
+  nickInput:"Pseudonyme (2–48 caractères sans espace)", bindBtn:"Lier pseudonyme et clé",
+  exportId:"Télécharger la carte", importId:"Importer une carte", cardBound:"Liée (carte valide)", cardNone:"Non liée",
+  cardNick:"Pseudonyme lié", cardFp:"Empreinte de clé", cardId:"Carte", cardExp:"Valable jusqu'au",
+  keyTitle:"Votre clé (côté client)", fpLabel:"Empreinte publique (SHA-256, 16 premiers = identifiant)",
+  keyExplain:"Cette empreinte est calculée sur la CLÉ PUBLIQUE. « Télécharger la clé privée » sauvegarde la CLÉ PRIVÉE pour signer et restaurer. Empreinte ≠ clé privée ; celle-ci n'est jamais transmise.",
+  backupKey:"Télécharger la clé privée", importKey:"Importer une clé", resetKey:"Réinitialiser",
+  assistTitle:"Chiffre de l'assistant IA", assistHint:"Copiez ce code vers votre modèle IA (avec outils navigateur/fichiers) : il ouvre cette page, lit le fichier, révise, remplit et signe sous votre pseudonyme.",
+  copyAssist:"Copier le code", showAssist:"Voir en clair",
+  assistNote:"Limite honnête : instructions encodées en Base64 (non chiffrées), sans aucune clé privée ; le modèle doit disposer d'outils navigateur/fichiers.",
+  pipelineTitle:"Chaîne de publication", st1:"Contenu, carte et clé publique", st2:"Révision IA · identifiant unique",
+  st3:"Signature locale (clé jamais transmise)", st4:"PKI · certificat 3D · registre",
+  deliverTitle:"Publié · Livrables", dId:"Identifiant", dReview:"Révision IA", dFp:"Empreinte du manifeste",
+  dCite:"Citation normalisée", copyCite:"Copier la citation", viewCert:"Voir le certificat 3D →",
+  catalogTitle:"Catalogue", catalogHint:"Consultation et appels partiels uniquement ; téléchargement interdit.",
+  footer:"Clés côté client · pseudonyme lié · révision IA tracée · zéro dépendance",
+  msgNoCard:"Saisissez un pseudonyme et cliquez sur « Lier pseudonyme et clé »",
+  msgCardBound:"Carte liée : {nick} ↔ clé {fp}", msgKeyReset:"Nouvelle paire de clés ; reliez votre pseudonyme",
+  msgBindFirst:"Échec : liez d'abord votre carte d'identité", msgPublished:"Publié : identifiant, citation et certificat 3D générés",
+  msgFailed:"Échec : {err}", msgCopied:"Citation copiée", msgCipherCopied:"Code copié",
+  msgTranslate:"Autre titre traduit automatiquement", msgNoTranslate:"Traduction impossible ; saisissez l'autre titre",
+  msgTransApi:"Hors dictionnaire ; traduction en ligne…", msgFileRead:"Lu {name} ({n} caractères)",
+  msgFileWarn:"{warn}", msgMedia:"{name} : original média conservé localement ; décrivez l'œuvre dans le texte",
+  msgTooBig:"Fichier > 8 Mo", msgIdImported:"Carte importée",
+  msgIdMismatch:"Carte incompatible avec la clé ; importez sa clé privée", msgKeyImported:"Clé privée importée"
+},
+ru:{
+  brand:"Портал AIPub", language:"Язык", subtitle:"Ключ остаётся у вас; мы проводим рецензию, нумерацию, подпись и выпуск 3D-сертификата — ссылаться и проверять можно, скачивать нельзя.",
+  publisher:"Издательство", rootfp:"Отпечаток корневого публичного ключа", trustchain:"Цепочка доверия", inprint:"В каталоге", works:"изданий",
+  rootnote:"Отпечаток корня — SHA-256 КОРНЕВОГО ПУБЛИЧНОГО КЛЮЧА издательства; он не содержит ваш автономный корневой закрытый ключ.",
+  submitPub:"Подать издание", submitHint:"* обязательно. Оригиналы остаются на устройстве; в AI-канал попадает только текстовый слой.",
+  title:"Название", titleEn:"Английское название", slug:"Английский идентификатор", type:"Тип издания",
+  nickname:"Псевдоним AI-мира", signer:"Подписант (связанная карта)", aiModel:"Вспомогательная AI-модель", license:"Лицензия",
+  abstract:"Аннотация", keywords:"Ключевые слова (через запятую)", prompt:"Промпт (только SHA-256)",
+  content:"Текст / описание произведения", contentHint:"вставить или прочитать файл", pickFile:"Прочитать файл…",
+  submitBtn:"Подать · AI-рецензия и 3D-сертификат",
+  identityTitle:"Временное удостоверение AI-мира", identityHint:"В AI-мире нет настоящих имён — есть только ваш ключ. Подпишите карту, связывающую псевдоним с отпечатком ключа; сервер лишь проверяет подпись.",
+  nickInput:"Псевдоним (2–48 символов без пробелов)", bindBtn:"Связать псевдоним и ключ",
+  exportId:"Скачать карту", importId:"Импортировать карту", cardBound:"Связано (карта действует)", cardNone:"Не связано",
+  cardNick:"Псевдоним", cardFp:"Отпечаток ключа", cardId:"Карта", cardExp:"Действует до",
+  keyTitle:"Ваш ключ (на клиенте)", fpLabel:"Отпечаток публичного ключа (SHA-256, 16 знаков = ID)",
+  keyExplain:"Отпечаток вычисляется из ПУБЛИЧНОГО ключа. «Скачать закрытый ключ» сохраняет ЗАКРЫТЫЙ ключ для подписи и восстановления. Отпечаток ≠ закрытый ключ; ключ никогда не отправляется.",
+  backupKey:"Скачать закрытый ключ", importKey:"Импортировать ключ", resetKey:"Сбросить ключ",
+  assistTitle:"Шифр AI-помощника", assistHint:"Скопируйте код в AI-модель (с инструментами браузера и файлов): она откроет страницу, прочитает файл, проверит, заполнит и подпишет вашим псевдонимом.",
+  copyAssist:"Скопировать шифр", showAssist:"Показать текст",
+  assistNote:"Честная граница:machine-инструкции в Base64 (не шифрование), без закрытого ключа; модели нужны права на браузер и файлы.",
+  pipelineTitle:"Конвейер издания", st1:"Содержимое, карта и публичный ключ", st2:"AI-рецензия · уникальный номер",
+  st3:"Локальная подпись (ключ не покидает устройство)", st4:"PKI · 3D-сертификат · реестр",
+  deliverTitle:"Опубликовано · Результаты", dId:"Идентификатор", dReview:"Номер рецензии", dFp:"Отпечаток манифеста",
+  dCite:"Стандартная ссылка", copyCite:"Скопировать ссылку", viewCert:"Открыть 3D-сертификат →",
+  catalogTitle:"Каталог изданий", catalogHint:"Только запросы и частичный доступ; скачивание запрещено навсегда.",
+  footer:"Ключи на клиенте · связанный псевдоним · AI-рецензия · без зависимостей",
+  msgNoCard:"Введите псевдоним и нажмите «Связать псевдоним и ключ»",
+  msgCardBound:"Карта связана: {nick} ↔ ключ {fp}", msgKeyReset:"Создана новая пара ключей; повторите привязку",
+  msgBindFirst:"Ошибка: сначала свяжите удостоверение", msgPublished:"Опубликовано: идентификатор, ссылка и 3D-сертификат созданы",
+  msgFailed:"Ошибка: {err}", msgCopied:"Ссылка скопирована", msgCipherCopied:"Шифр скопирован",
+  msgTranslate:"Другое название переведено автоматически", msgNoTranslate:"Не удалось перевести; заполните вручную",
+  msgTransApi:"Нет в словаре; онлайн-перевод…", msgFileRead:"Прочитано {name} ({n} симв.)",
+  msgFileWarn:"{warn}", msgMedia:"{name}: медиа-оригинал остаётся локально; опишите произведение в тексте",
+  msgTooBig:"Файл > 8 МБ", msgIdImported:"Карта импортирована",
+  msgIdMismatch:"Карта не соответствует ключу; импортируйте её закрытый ключ", msgKeyImported:"Закрытый ключ импортирован"
+},
+es:{
+  brand:"Portal AIPub", language:"Idioma", subtitle:"Tú conservas la clave; nosotros revisamos, numeramos, firmamos y emitimos un certificado 3D — citable, verificable, nunca descargable.",
+  publisher:"Editorial", rootfp:"Huella de la clave pública raíz", trustchain:"Cadena de confianza", inprint:"En catálogo", works:"obras",
+  rootnote:"La huella raíz es el SHA-256 de la CLAVE PÚBLICA raíz de la editorial; nunca contiene tu clave privada raíz offline.",
+  submitPub:"Enviar publicación", submitHint:"* obligatorio. Los originales permanecen en tu dispositivo; solo la capa de texto entra al canal AI.",
+  title:"Título", titleEn:"Título en inglés", slug:"Identificador en inglés", type:"Tipo de publicación",
+  nickname:"Apodo del mundo IA", signer:"Firmante (tarjeta vinculada)", aiModel:"Modelo IA asistente", license:"Licencia",
+  abstract:"Resumen", keywords:"Palabras clave (separadas por comas)", prompt:"Prompt (solo hash SHA-256)",
+  content:"Texto / descripción de la obra", contentHint:"pegar o leer archivo local", pickFile:"Leer archivo local…",
+  submitBtn:"Enviar · revisión IA y certificado 3D",
+  identityTitle:"Identificación temporal del mundo IA", identityHint:"En el mundo IA no hay nombres reales, solo tu clave. Autofirma una tarjeta que vincule apodo y huella pública; el servidor solo verifica.",
+  nickInput:"Apodo (2–48 caracteres sin espacios)", bindBtn:"Vincular apodo y clave",
+  exportId:"Descargar tarjeta", importId:"Importar tarjeta", cardBound:"Vinculada (vigente)", cardNone:"Sin vincular",
+  cardNick:"Apodo vinculado", cardFp:"Huella de clave", cardId:"Tarjeta", cardExp:"Válida hasta",
+  keyTitle:"Tu clave (en el cliente)", fpLabel:"Huella pública (SHA-256, 16 primeros = tu ID)",
+  keyExplain:"La huella se calcula sobre la CLAVE PÚBLICA. «Descargar clave privada» guarda la CLAVE PRIVADA para firmar y recuperar. Huella ≠ clave privada; esta nunca se sube.",
+  backupKey:"Descargar clave privada", importKey:"Importar clave", resetKey:"Restablecer",
+  assistTitle:"Cifrado del asistente IA", assistHint:"Copia este código a tu modelo IA (con herramientas de navegador y archivos): abrirá la página, leerá el archivo, revisará, rellenará y firmará con tu apodo.",
+  copyAssist:"Copiar cifrado", showAssist:"Ver texto plano",
+  assistNote:"Límite honesto: instrucciones codificadas en Base64 (no cifrado), sin clave privada; el modelo necesita acceso a navegador/archivos.",
+  pipelineTitle:"Flujo editorial", st1:"Contenido, tarjeta y clave pública", st2:"Revisión IA · número único",
+  st3:"Firma local (clave nunca sale)", st4:"PKI · certificado 3D · registro",
+  deliverTitle:"Publicado · Entregables", dId:"Identificador", dReview:"Revisión IA", dFp:"Huella del manifiesto",
+  dCite:"Cita estándar", copyCite:"Copiar cita", viewCert:"Ver certificado 3D →",
+  catalogTitle:"Catálogo", catalogHint:"Solo consulta y llamadas parciales; descarga prohibida permanentemente.",
+  footer:"Claves en cliente · apodo vinculado · revisión IA trazable · sin dependencias",
+  msgNoCard:"Escribe un apodo y pulsa «Vincular apodo y clave»",
+  msgCardBound:"Tarjeta vinculada: {nick} ↔ clave {fp}", msgKeyReset:"Nuevo par de claves; vuelve a vincular",
+  msgBindFirst:"Error: vincula primero tu tarjeta", msgPublished:"Publicado: ID, cita y certificado 3D generados",
+  msgFailed:"Error: {err}", msgCopied:"Cita copiada", msgCipherCopied:"Cifrado copiado",
+  msgTranslate:"Otro título traducido automáticamente", msgNoTranslate:"No se pudo traducir; rellénalo manualmente",
+  msgTransApi:"Fuera del diccionario; traducción en línea…", msgFileRead:"Leído {name} ({n} caracteres)",
+  msgFileWarn:"{warn}", msgMedia:"{name}: original multimedia local; describe la obra en el texto",
+  msgTooBig:"Archivo > 8 MB", msgIdImported:"Tarjeta importada",
+  msgIdMismatch:"Tarjeta incompatible; importa su clave privada", msgKeyImported:"Clave privada importada"
+},
+ar:{
+  brand:"بوابة AIPub", language:"اللغة", subtitle:"تحتفظ بالمفتاح؛ نحن نراجع ونرقّم ونوقّع ونصدر شهادة ثلاثية الأبعاد — قابلة للاستشهاد والتحقق، غير قابلة للتنزيل أبداً.",
+  publisher:"الناشر", rootfp:"بصمة المفتاح العام الجذري", trustchain:"سلسلة الثقة", inprint:"في الفهرس", works:"مطبوعاً",
+  rootnote:"بصمة الجذر هي SHA-256 لـ«المفتاح العام الجذري» للناشر؛ ليست ولا تحتوي على المفتاح الخاص الجذري المحفوظ دون اتصال.",
+  submitPub:"تقديم مطبوعة", submitHint:"* مطلوب. تبقى الأصول الأصلية على جهازك؛ ولا يدخل إلى قناة الذكاء الاصطناعي إلا طبقة النص.",
+  title:"العنوان", titleEn:"العنوان الإنجليزي", slug:"المعرّف الإنجليزي", type:"نوع المطبوعة",
+  nickname:"الاسم المستعار في عالم الذكاء الاصطناعي", signer:"الموقّع (بطاقة الهوية المرتبطة)", aiModel:"نموذج الذكاء الاصطناعي المساعد", license:"الترخيص",
+  abstract:"الملخص", keywords:"الكلمات المفتاحية (مفصولة بفواصل)", prompt:"موجّه التوليد (تجزئة SHA-256 فقط)",
+  content:"النص / وصف العمل", contentHint:"لصق أو قراءة ملف محلي", pickFile:"قراءة ملف محلي…",
+  submitBtn:"تقديم · مراجعة الذكاء الاصطناعي وشهادة 3D",
+  identityTitle:"بطاقة هوية مؤقتة لعالم الذكاء الاصطناعي", identityHint:"لا أسماء حقيقية في عالم الذكاء الاصطناعي، فقط المفتاح الذي تحتفظ به. وقّع بنفسك بطاقة تربط الاسم المستعار ببصمة المفتاح العام؛ الخادم يتحقق فقط.",
+  nickInput:"الاسم المستعار (2–48 حرفاً بدون مسافات)", bindBtn:"ربط الاسم بالمفتاح",
+  exportId:"تنزيل البطاقة", importId:"استيراد بطاقة", cardBound:"مرتبطة (سارية)", cardNone:"غير مرتبطة",
+  cardNick:"الاسم المرتبط", cardFp:"بصمة المفتاح", cardId:"رقم البطاقة", cardExp:"صالحة حتى",
+  keyTitle:"مفتاحك (على جهازك)", fpLabel:"بصمة المفتاح العام (أول 16 من SHA-256 = رقم هويتك)",
+  keyExplain:"تُحسب البصمة من «المفتاح العام». أما «تنزيل المفتاح الخاص» فيحفظ «المفتاح الخاص» للتوقيع والاستعادة. البصمة ≠ المفتاح الخاص، ولا يُرفع المفتاح الخاص أبداً.",
+  backupKey:"تنزيل المفتاح الخاص", importKey:"استيراد مفتاح", resetKey:"إعادة تعيين",
+  assistTitle:"شفرة مساعد الذكاء الاصطناعي", assistHint:"انسخ هذه الشفرة إلى نموذجك (المزوّد بأدوات المتصفح والملفات): يفتح الصفحة، يقرأ الملف، يراجع ويملأ النموذج ويوقّع باسمك المستعار.",
+  copyAssist:"نسخ الشفرة", showAssist:"عرض النص المقروء",
+  assistNote:"حدّ صادق: تعليمات مشفّرة بترميز Base64 (ليست تشفيراً) دون أي مفتاح خاص؛ يحتاج النموذج إلى صلاحيات المتصفح والملفات.",
+  pipelineTitle:"مسار النشر", st1:"المحتوى والبطاقة والمفتاح العام", st2:"مراجعة الذكاء الاصطناعي · رقم فريد",
+  st3:"توقيع محلي (المفتاح لا يغادر جهازك)", st4:"PKI · شهادة 3D · الفهرس",
+  deliverTitle:"تم النشر · المخرجات", dId:"معرّف المطبوعة", dReview:"رقم المراجعة", dFp:"بصمة السجل",
+  dCite:"الاستشهاد المعياري", copyCite:"نسخ الاستشهاد", viewCert:"عرض شهادة 3D ←",
+  catalogTitle:"الفهرس المنشور", catalogHint:"استعلام واستدعاء جزئي فقط؛ التنزيل ممنوع نهائياً.",
+  footer:"مفاتيح على الجهاز · ربط الاسم المستعار · أثر المراجعة · بلا تبعيات",
+  msgNoCard:"أدخل الاسم المستعار واضغط «ربط الاسم بالمفتاح»",
+  msgCardBound:"البطاقة مرتبطة: {nick} ↔ مفتاح {fp}", msgKeyReset:"تم إنشاء مفتاح جديد؛ أعد الربط",
+  msgBindFirst:"فشل النشر: اربط بطاقة الهوية أولاً", msgPublished:"تم النشر: أُنشئت الشهادة والاستشهاد وتزامنا مع الفهرس",
+  msgFailed:"فشل النشر: {err}", msgCopied:"تم نسخ الاستشهاد", msgCipherCopied:"تم نسخ الشفرة",
+  msgTranslate:"تُرجم العنوان الآخر تلقائياً", msgNoTranslate:"تعذّرت الترجمة؛ أدخل العنوان الآخر يدوياً",
+  msgTransApi:"خارج القاموس؛ جرّب الترجمة عبر الإنترنت…", msgFileRead:"قُرئ {name} ({n} حرفاً)",
+  msgFileWarn:"{warn}", msgMedia:"{name} أصل وسائطي يبقى محلياً؛ اكتب وصف العمل في النص",
+  msgTooBig:"الملف أكبر من 8 ميغابايت", msgIdImported:"تم استيراد البطاقة",
+  msgIdMismatch:"البطاقة لا تطابق المفتاح؛ استورد مفتاحها الخاص أولاً", msgKeyImported:"تم استيراد المفتاح الخاص"
+}
+};
+let LANG = localStorage.getItem("aipub_lang") || "zh";
+if (!I18N[LANG]) LANG = "zh";
+function t(key, vars) {
+  let s = (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key;
+  if (vars) for (const k of Object.keys(vars)) s = s.replaceAll("{" + k + "}", String(vars[k]));
+  return s;
+}
+function applyLang(lang) {
+  LANG = I18N[lang] ? lang : "zh";
+  localStorage.setItem("aipub_lang", LANG);
+  $("lang").value = LANG;
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $("type").innerHTML = TYPE_CODES.map(c =>
+    `<option value="${c}">${c} · ${TYPE_I18N[LANG][c]}</option>`).join("");
+  if (identityCard) showCard(identityCard);
+}
+$("lang").addEventListener("change", e => applyLang(e.target.value));
 
 function setStep(i, state) {
   const el = $("s" + i);
@@ -194,7 +520,9 @@ function msg(text, kind = "info") {
   el.className = "status show " + kind;
 }
 function b64(bytes) {
-  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+  let s = ""; const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step)
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
   return btoa(s);
 }
 function fromB64(str) {
@@ -208,7 +536,7 @@ function pem(tag, bytes) {
 }
 function unpem(text, tag) {
   const m = text.match(new RegExp(`-----BEGIN ${tag}-----([\\s\\S]*?)-----END ${tag}-----`));
-  if (!m) throw new Error("缺少 PEM 边界: " + tag);
+  if (!m) throw new Error("Missing PEM: " + tag);
   return fromB64(m[1].replace(/\s+/g, ""));
 }
 function tlv(buf, pos) {
@@ -241,6 +569,19 @@ async function sha256Hex(text) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json" },
+                       body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+async function showKey() {
+  pubFp = (await sha256Hex(pubPem.trim())).slice(0, 16);
+  $("keytag").textContent = pubFp + "…  (RSA-2048 · " + (privPem ? "READY" : "?") + ")";
+  if (identityCard && identityCard.key_fingerprint !== pubFp) clearCard();
+}
 async function makeKeys() {
   keyPair = await crypto.subtle.generateKey(
     { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
@@ -249,6 +590,7 @@ async function makeKeys() {
   pubPem = pem("PUBLIC KEY", new Uint8Array(await crypto.subtle.exportKey("spki", keyPair.publicKey)));
   privPem = pem("PRIVATE KEY", new Uint8Array(await crypto.subtle.exportKey("pkcs8", keyPair.privateKey)));
   localStorage.setItem("aipub_keys", JSON.stringify({ pubPem, privPem }));
+  clearCard();
   await showKey();
 }
 async function loadKeys() {
@@ -269,100 +611,295 @@ async function loadKeys() {
   }
   await makeKeys();
 }
-async function showKey() {
-  $("keytag").textContent = (await sha256Hex(pubPem)).slice(0, 16) + "…  (RSA-2048 · 已就绪)";
+
+/* ── 身份卡：昵称 ↔ 公钥指纹的密码学绑定 ── */
+function clearCard() {
+  identityCard = null;
+  localStorage.removeItem("aipub_idcard");
+  $("nickname").value = ""; $("signer").value = "";
+  $("idfields").className = "idfields";
 }
-async function api(path, body) {
-  const opt = body ? { method: "POST", headers: { "Content-Type": "application/json" },
-                       body: JSON.stringify(body) } : {};
-  const r = await fetch(path, opt);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-  return j;
+function showCard(card) {
+  identityCard = card;
+  $("nickname").value = card.nickname;
+  $("signer").value = card.nickname;
+  $("cardNick").textContent = card.nickname;
+  $("cardFp").textContent = card.key_fingerprint;
+  $("cardExp").textContent = card.expires_at;
+  const canonical = canonicalCard(card);
+  sha256Hex(canonical).then(h => { $("cardId").textContent = h.slice(0, 24) + "…"; });
+  $("idfields").className = "idfields show bound";
+  $("cardStatus").innerHTML = '<span class="badge">' + t("cardBound") + '</span>';
 }
+function canonicalCard(card) {
+  const sorted = {};
+  for (const k of Object.keys(card).sort()) if (k !== "signature") sorted[k] = card[k];
+  return JSON.stringify(sorted);
+}
+async function bindIdentity() {
+  if (!keyPair) throw new Error("Key not ready");
+  const nick = $("nickInput").value.trim();
+  if (nick.length < 2 || nick.length > 48 || /\s|[\/\\<>]/.test(nick))
+    throw new Error(t("nickInput"));
+  const now = new Date();
+  const body = {
+    format: "aipub-identity/1",
+    nickname: nick,
+    public_key: pubPem.trim(),
+    key_fingerprint: pubFp,
+    nonce: Array.from(crypto.getRandomValues(new Uint8Array(12)))
+      .map(b => b.toString(16).padStart(2, "0")).join(""),
+    created_at: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
+    expires_at: new Date(now.getTime() + 30 * 86400e3).toISOString().replace(/\.\d{3}Z$/, "Z")
+  };
+  const sig = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5", keyPair.privateKey, new TextEncoder().encode(canonicalCard(body))));
+  const card = Object.assign({}, body, { signature: b64(sig) });
+  localStorage.setItem("aipub_idcard", JSON.stringify(card));
+  showCard(card);
+  msg(t("msgCardBound", { nick, fp: pubFp }), "ok");
+}
+$("bindBtn").addEventListener("click", async () => {
+  try { await bindIdentity(); } catch (e) { msg(e.message, "err"); }
+});
+$("idExport").addEventListener("click", () => {
+  if (!identityCard) return msg(t("msgNoCard"), "err");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(identityCard, null, 2)], { type: "application/json" }));
+  a.download = "aipub-identity-card.json"; a.click(); URL.revokeObjectURL(a.href);
+});
+$("idImportBtn").addEventListener("click", () => $("idfile").click());
+$("idfile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const card = JSON.parse(await f.text());
+    if (card.format !== "aipub-identity/1" || !card.nickname || !card.key_fingerprint)
+      throw new Error("Invalid ID card");
+    if (card.public_key.trim() !== pubPem.trim() || card.key_fingerprint !== pubFp)
+      throw new Error(t("msgIdMismatch"));
+    localStorage.setItem("aipub_idcard", JSON.stringify(card));
+    showCard(card); msg(t("msgIdImported"), "ok");
+  } catch (err) { msg(err.message, "err"); }
+});
+function loadCard() {
+  const s = localStorage.getItem("aipub_idcard");
+  if (!s) return;
+  try {
+    const card = JSON.parse(s);
+    if (card.key_fingerprint === pubFp) showCard(card); else clearCard();
+  } catch (_) { clearCard(); }
+}
+
+/* ── 中英文书名自动互译：本地词典 + 可选在线回退 ── */
+const TERMS = [
+  ["深海","deep-sea"],["海洋","marine"],["珊瑚礁","coral reef"],["珊瑚","coral"],
+  ["鱼类","fish"],["鱼","fish"],["图鉴","illustrated guide"],["图谱","atlas"],
+  ["大全","complete guide"],["手册","manual"],["指南","guide"],["教程","tutorial"],
+  ["入门","introduction to"],["导论","introduction to"],["概论","overview of"],
+  ["研究","research on"],["报告","report on"],["白皮书","whitepaper on"],
+  ["数据集","dataset of"],["代码","code for"],["笔记","notes on"],
+  ["生态","ecology of"],["生物","biology of"],["动物","animals of"],["植物","plants of"],
+  ["世界","world of"],["中国","Chinese"],["历史","history of"],["艺术","art of"],
+  ["人工智能","artificial intelligence"],["智能","intelligence"],["模型","model"],
+  ["算法","algorithm"],["论文","paper on"],["特辑","special issue"],
+  ["续","part II"],["第一卷","volume I"],["第二卷","volume II"],
+  ["观察","observations on"],["记录","records of"],["年鉴","yearbook of"],
+  ["设计","design of"],["建筑","architecture of"],["未来","future of"],
+  ["宇宙","universe"],["星空","starry sky"],["气候","climate"],["能源","energy"],
+  ["医学","medicine"],["音乐","music"],["摄影","photography"],["烹饪","cooking"]
+];
+function dictTranslate(text, fromZh) {
+  let out = text.trim();
+  const pairs = fromZh ? TERMS : TERMS.map(([a,b]) => [b,a]);
+  pairs.sort((a,b) => b[0].length - a[0].length);
+  const used = [];
+  for (const [src, dst] of pairs) {
+    if (out.includes(src)) { out = out.split(src).join(dst); used.push(src); }
+  }
+  return used.length ? out : null;
+}
+async function onlineTranslate(text, fromZh) {
+  const pair = fromZh ? "zh-CN|en" : "en|zh-CN";
+  const url = "https://api.mymemory.translated.net/get?q=" +
+    encodeURIComponent(text) + "&langpair=" + encodeURIComponent(pair);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 4500);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    const j = await r.json();
+    const v = j && j.responseData && j.responseData.translatedText;
+    return v && v !== text ? v : null;
+  } catch (_) { return null; } finally { clearTimeout(timer); }
+}
+let lastTitleField = null, transTimer = null;
+async function autoTranslate(other) {
+  const src = other === "title_en" ? $("title").value.trim() : $("title_en").value.trim();
+  if (!src || lastTitleField === other) return;
+  const fromZh = other === "title_en";
+  let dst = dictTranslate(src, fromZh);
+  if (!dst) {
+    $("transNote").textContent = t("msgTransApi");
+    dst = await onlineTranslate(src, fromZh);
+  }
+  if (!dst) { $("transNote").textContent = t("msgNoTranslate"); return; }
+  if (lastTitleField === other) return;
+  $(other).value = dst;
+  $("transNote").textContent = t("msgTranslate");
+  if (other === "title_en" && !$("slug").value) {
+    const slug = dst.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+    if (slug) $("slug").value = slug;
+  }
+}
+["title","title_en"].forEach(id => $(id).addEventListener("input", e => {
+  lastTitleField = e.target.id;
+  clearTimeout(transTimer);
+  transTimer = setTimeout(() => autoTranslate(e.target.id === "title" ? "title_en" : "title"), 750);
+}));
+
+/* ── AI 协助模型密文 ── */
+function assistPlaintext() {
+  return {
+    protocol: "AIPub v0.14 / AI-Assistant-Handoff-1",
+    portal: location.href.split("?")[0],
+    mission: [
+      "1. Open the portal URL in an available browser tool and set the UN language matching the user.",
+      "2. Read the publication file the user provides; use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content.",
+      "3. For media originals (image/audio/video), leave the original local and write an honest description in #content; never claim OCR or transcription that did not happen.",
+      "4. Fill title + title_en (translate the other), slug, type, abstract, keywords, and generation prompt.",
+      "5. NEVER write a real human name. Use only an AI-world nickname bound to the user's local key via a self-signed aipub-identity/1 card (never ask for or transmit the private key).",
+      "6. Review honestly: check metadata consistency, title/signature match, text-layer completeness, and state concrete gaps in the review note.",
+      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,content_text,source_format,public_key_pem,identity_card,signer,human}; the user's browser signs /api/sign locally.",
+      "8. Return the publication ID, citation string, AI review ID and 3D certificate link."
+    ],
+    rules: ["No real names", "No private key transmission", "Originals stay local",
+            "Downloads permanently 403", "Honest review with explicit gaps"]
+  };
+}
+function assistCipher() {
+  const bytes = new TextEncoder().encode(JSON.stringify(assistPlaintext(), null, 2));
+  return "AIPUB-ASSIST-1:" + b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+$("copyAssist").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(assistCipher());
+  msg(t("msgCipherCopied"), "ok");
+});
+$("showAssist").addEventListener("click", () => {
+  const el = $("assistRaw");
+  if (el.style.display === "none") { el.textContent = JSON.stringify(assistPlaintext(), null, 2); el.style.display = "block"; }
+  else el.style.display = "none";
+});
+
+/* ── 配置与书目 ── */
 async function config() {
   try {
     const c = await api("/api/config");
-    $("pub").textContent = c.publisher || "mzyms-ccc";
+    $("pub").textContent = c.publisher_display || c.publisher || "AIPub";
     $("rootfp").textContent = (c.root_fingerprint || "?").slice(0, 16) + "…";
-    $("certs").textContent = `${c.valid_certs} 张有效 / ${c.revoked} 张吊销`;
+    $("certs").textContent = `${c.valid_certs} / ${c.revoked}`;
     $("count").textContent = String((c.catalog || []).length);
     $("catalog").innerHTML = (c.catalog || []).map(e =>
       `<li><b>${esc(e.title)}</b><div class="id">${esc(e.id)} · v${esc(e.version || "0.1.0")}</div>
        <div class="cite">${esc(e.cited_as || "")}</div></li>`).join("") ||
-      '<li style="color:var(--muted)">尚无出版物</li>';
-  } catch (e) { $("rootfp").textContent = "连接失败"; }
+      '<li style="color:var(--muted)">—</li>';
+  } catch (e) { $("rootfp").textContent = "—"; }
 }
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c =>
     ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 }
 
-$("human").addEventListener("input", () => {
-  if (!$("signer").value) $("signer").value = $("human").value;
-});
-$("pick").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  $("content").value = await f.text();
-  if (!$("title").value) $("title").value = f.name.replace(/\.[^.]+$/, "");
-});
+/* ── 密钥与文件操作 ── */
 $("backup").addEventListener("click", () => {
-  const blob = new Blob([privPem], { type: "application/x-pem-file" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "aipub-private-key.pem"; a.click();
-  URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(new Blob([privPem], { type: "application/x-pem-file" }));
+  a.download = "aipub-private-key.pem"; a.click(); URL.revokeObjectURL(a.href);
 });
 $("importBtn").addEventListener("click", () => $("keyfile").click());
 $("keyfile").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const p = await f.text();
-    keyPair = { privateKey: await crypto.subtle.importKey("pkcs8", unpem(p, "PRIVATE KEY"),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["sign"]), publicKey: null };
-    privPem = p;
-    pubPem = spkiFromPkcs8(p);
-    keyPair.publicKey = await crypto.subtle.importKey("spki", unpem(pubPem, "PUBLIC KEY"),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["verify"]);
+    const pub = spkiFromPkcs8(p);
+    keyPair = {
+      privateKey: await crypto.subtle.importKey("pkcs8", unpem(p, "PRIVATE KEY"),
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["sign"]),
+      publicKey: await crypto.subtle.importKey("spki", unpem(pub, "PUBLIC KEY"),
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, ["verify"]),
+    };
+    privPem = p; pubPem = pub;
     localStorage.setItem("aipub_keys", JSON.stringify({ pubPem, privPem }));
-    await showKey();
-  } catch (err) { msg("导入失败：" + err.message, "err"); }
+    clearCard(); await showKey(); loadCard();
+    msg(t("msgKeyImported"), "ok");
+  } catch (err) { msg(err.message, "err"); }
 });
-$("reset").addEventListener("click", async () => { await makeKeys(); msg("已生成本机新密钥对", "ok"); });
+$("reset").addEventListener("click", async () => {
+  await makeKeys(); msg(t("msgKeyReset"), "ok");
+});
+const TEXT_EXT = new Set(("md markdown txt rst tex log ini conf cfg env csv tsv json jsonl ndjson " +
+  "yaml yml toml xml html htm svg css scss py js mjs cjs ts tsx jsx java c h cpp hpp cs go rs " +
+  "rb php sh bat ps1 sql r m lua swift kt scala dart vue svelte gradle dockerfile makefile cmake diff patch").split(" "));
+const MEDIA_EXT = new Set("png jpg jpeg webp gif bmp mp3 wav ogg m4a mp4 webm mov".split(" "));
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  sourceFormat = ext || "text";
+  if (f.size > 8 * 1024 * 1024) { msg(t("msgTooBig"), "err"); return; }
+  try {
+    if (TEXT_EXT.has(ext)) {
+      $("content").value = await f.text();
+      $("filehint").textContent = `${f.name} · ${ext.toUpperCase()}`;
+      msg(t("msgFileRead", { name: f.name, n: $("content").value.length }), "info");
+    } else if (MEDIA_EXT.has(ext)) {
+      if (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "webp" || ext === "gif" || ext === "bmp") $("type").value = "image";
+      else if (ext === "mp3" || ext === "wav" || ext === "ogg" || ext === "m4a") $("type").value = "audio";
+      else $("type").value = "video";
+      $("filehint").textContent = `${f.name} · ${ext.toUpperCase()}`;
+      msg(t("msgMedia", { name: f.name }), "info");
+    } else {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      const r = await api("/api/extract", { filename: f.name, content_b64: b64(buf) });
+      $("content").value = r.text;
+      $("filehint").textContent = `${f.name} · ${r.format.toUpperCase()}`;
+      msg(r.warning ? t("msgFileWarn", { warn: r.warning }) : t("msgFileRead", { name: f.name, n: r.chars }),
+          r.warning ? "info" : "ok");
+    }
+    if (!$("title").value) $("title").value = f.name.replace(/\.[^.]+$/, "");
+  } catch (err) { msg(err.message, "err"); }
+});
 $("copyCite").addEventListener("click", async () => {
   await navigator.clipboard.writeText($("d_cite").textContent);
-  msg("引用串已复制", "ok");
+  msg(t("msgCopied"), "ok");
 });
 
+/* ── 两阶段投稿与本地签名 ── */
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
   resetSteps(); $("deliver").className = "deliver";
   const btn = $("submit"); btn.disabled = true;
   try {
-    if (!keyPair) throw new Error("密钥尚未就绪");
+    if (!keyPair || !identityCard || identityCard.key_fingerprint !== pubFp) {
+      throw new Error(t("msgBindFirst"));
+    }
     setStep(1, "active");
     const payload = {
       slug: $("slug").value.trim(), title: $("title").value.trim(),
-      type: $("type").value,
-      authors: [{ human: $("human").value.trim(),
-                  ai: $("ai").value.trim() || undefined, contribution: 0.8 }],
-      abstract: $("abstract").value.trim(),
-      keywords: $("keywords").value.trim(),
-      prompt: $("prompt").value.trim(),
-      content_text: $("content").value,
+      title_en: $("title_en").value.trim(), type: $("type").value,
+      abstract: $("abstract").value.trim(), keywords: $("keywords").value.trim(),
+      prompt: $("prompt").value.trim(), license: $("license").value.trim() || "CC-by-4.0",
       generated_model: $("ai").value.trim() || "小w",
-      public_key_pem: pubPem, signer: $("signer").value.trim(),
+      content_text: $("content").value, source_format: sourceFormat,
+      public_key_pem: pubPem, identity_card: identityCard,
+      signer: identityCard.nickname, human: identityCard.nickname,
     };
     const r1 = await api("/api/submit", payload);
     setStep(1, "done"); setStep(2, "done"); setStep(3, "active");
-    msg(`已入站 · AI 审校编号 ${r1.review_id}\n正在用你的本机私钥签署最终清单…`, "info");
-
-    // 服务端给出规范化载荷，浏览器仅对这段字节签名，避免序列化差异
+    msg(`${t("st2")} · ${r1.review_id}\n${t("st3")}…`, "info");
     const sig = new Uint8Array(await crypto.subtle.sign(
       "RSASSA-PKCS1-v1_5", keyPair.privateKey,
       new TextEncoder().encode(r1.canonical)));
     const r2 = await api("/api/sign", {
-      job_id: r1.job_id, public_key: pubPem, signer: payload.signer,
+      job_id: r1.job_id, public_key: pubPem, signer: identityCard.nickname,
       signature: b64(sig), fingerprint: r1.fingerprint,
     });
     setStep(3, "done"); setStep(4, "done");
@@ -372,14 +909,16 @@ $("form").addEventListener("submit", async e => {
     $("d_cite").textContent = r2.cited_as;
     $("d_viewer").href = r2.viewer;
     $("deliver").className = "deliver show";
-    msg("出版完成：编号、引用串与 3D 证书已生成，并同步至发现层", "ok");
+    msg(t("msgPublished"), "ok");
     config();
   } catch (err) {
-    resetSteps(); msg("出版失败：" + err.message, "err");
+    resetSteps(); msg(t("msgFailed", { err: err.message }), "err");
   } finally { btn.disabled = false; }
 });
 
-loadKeys(); config();
+applyLang(LANG);
+loadKeys().then(loadCard);
+config();
 </script>
 </body>
 </html>

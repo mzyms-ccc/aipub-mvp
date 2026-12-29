@@ -1,34 +1,34 @@
 {
   "format": "aipub-trust-bundle/1",
   "root": {
-    "issuer": "AIPub Root (mzyms-ccc)",
+    "issuer": "AIPub Root",
     "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAhJ4zVDH2ANm6kAe50vdCklBGWHLHlTvAvp2hzD1kQeUC72CsV+Ox\nhN9gHo3JF41DW4iOxF0Pj6jXPR6226hfv1CmAouoR30HCOha0N/EYUQ+CEObIF7y\n7oRSK4k4aiFbiMgDJo4Ve4UqlrfjSeWTWAhbsbk871QLcgEjbHZPfp1RjE7ZfdyM\nwdhWQFxKce3W6teu9p4hfFWf+tnxQ0b9InaxttMefu7JnwSSjhmhKAvCfkFuC21z\nv90dMmI7tJV56kyexVvOnOPrnrdrhSC+goxDn+HQfIRKBLZmgcEOqtWHX4JJwYlJ\nSRJEyJw7VTKZW0ggPG5t7TCH+Zmy5n9BlwIDAQAB\n-----END RSA PUBLIC KEY-----",
     "key_fingerprint": "e562bdce10b3b539c854cf6210797183786c47a979cdc52d60c9990fe34861e4",
-    "created_at": "2026-12-28T13:04:30Z",
-    "not_after": "2036-12-25T13:04:30Z",
-    "signature": "dATKxyO6PpRdisizex2bR/wqvGgq98qkqZXFNYXUN+RFh0HU8gltOjfNT6Wei+iBovGhfM/AUqDKxukjHs9XZoqdJ22qT/RZIrNf6P2zBFxRXqAvfZRTbk1i9t05jn35lOdTCD9e5GahjLAmU0R42P1+437QFyKQacaZj3OydvmSwBo7ruG2oxv7UwgT0epVJDhoKsuAKAM7MYbxb6nTIx5ROZoocPLBFLnyNtoEiEefMKLuBIVOl7VHR1q3pU71VOJErP1cILqIq9yi8ATyb3xTGp+cUPIystiFNiFajqHbOqgJS1X4V3rBgotv3Ffv4sSnQEBMgRp6Kw8MTNkfDg=="
+    "created_at": "2026-12-29T01:59:36Z",
+    "not_after": "2036-12-26T01:59:36Z",
+    "signature": "CG+46XMoKP5NY83944o0NOxa0TRf2Hjh/9b5ghQmrUVqzrx8eEd+QFLpQx2YCwBU+LqiYJGhBV6DCEH/qGH2n9Y3ZOgcDrSGyQh4Y6QnWxXbkdpXPS6R7KJ+h8KiAKOwcUiItY+idXGHWCxmai8+Ob6ylzeeGB0xv6w6K+dVlxklKi3OlKbLFuX0Ga3CUgIe5Vg4chsU77l0oSoKp6A38/7ZXKXWhOCwxNyI6j6A/ntse7j8OQrQLSybzTCVGHsEyadz9CxXdJIZhiGQp989Bgfqotb+HbhEl2GGc2egh7ALiYEcwQGOkACLeqQKzFcxiEDptkqlYUT7sxM+QgHMxA=="
   },
   "crl": {
     "entries": [],
     "signed_by": "e562bdce10b3b539c854cf6210797183786c47a979cdc52d60c9990fe34861e4",
-    "updated_at": "2026-12-28T13:04:30Z",
-    "signature": "Up1q2C1iRL4qD9QsOGP82g3yfUIhDBjZqT4CGCmf7sChmxKFTdvkk2ZXv6lh/e2pEqqMOpzy+YE0WVZlbm0y4KE9jyY6xZG6trX3a2JtEsMJLhBbgS5bk1OjvUgpmbWM9hGlvCaDSwywPyPQOlLeYKM8Dxy3nY+Z+Zwax+mAvT7e+nRewSLay/m+5W1BKAfs+DvsytsRcdgHWlBvSVLdL66TT084fFiUI9pttv5/n7DPmP9gUxS8C/YPAfcqchIwkT3FajapPeuKepKrsqbu09GjcOL8gFK0SlcfI0XtudqqBqiZhBJM3QudgsKHHzRRu7BPC4sHt2tRy4iWUUi2Nw=="
+    "updated_at": "2026-12-29T01:59:36Z",
+    "signature": "MJ/UC10qGiYcCptv20h7No55o70UAxAoz65W6Z4fIMdkwkX2KmdidDurSCSw7WhMj2vFh6nDfsd95ZxPM5/Qu8i+CFkYawhTw6j80+IpIR7s+ZVKssStpuvTCU5yPX9bHXijRDLK9hT7qaa861yBuVbc8LRLGKph9NKGe6U3/hDkniVDhi9TEw4LPlalcfWgjsZsAuEnON80NrOaMbCZ8akd5ZBHlGRP60oY842rjK3yvakTBmPzUweKlga31ivRECRlQXfONKIg8RdNDDNsHdMhqjwf/xhm/Cm1YKQKhlrk9onAmxKaMB/fVCdeZvVJ/4EKF9LJuJMNGc5VShansw=="
   },
   "certs": [
     {
-      "serial": "AIPUB-CERT-MZYMS-001",
-      "subject": "马帅",
+      "serial": "AIPUB-CERT-0001",
+      "subject": "AIPub-KEY-b52bb518",
       "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
       "key_fingerprint": "b52bb51804deeeff4d52e3738d2628f91e5bcf8bab6d1d2f58d7d700b71ddcf7",
-      "issuer": "AIPub Root (mzyms-ccc)",
+      "issuer": "AIPub Root",
       "issuer_fingerprint": "e562bdce10b3b539c854cf6210797183786c47a979cdc52d60c9990fe34861e4",
-      "issued_at": "2026-12-28T13:04:31Z",
-      "not_before": "2026-12-28T12:59:31Z",
-      "not_after": "2036-12-25T13:04:31Z",
-      "signature": "fyagGI4Fmy8+FV/TywPqlsVJnPgok104e9ZdYCg+lntXcFGChz80zI1uDfuhnLhDrWAzzir6wpReU1/edyz4uLVJcZ/SwB+9Jw2i/u1Z/05T6ttQatyp7p2eiCc8EpwudEyxc1Zbe74hv14JQNcMzSIh1Ds+BFBX9GcKokvHTFeHWOqmfAQI69OUrXf7+Cu8Cyz3GPR3+IQ6eWRWXw7pbYOz31Q4dKXiOW4Fv1l/0gK4V7+nBo/TvNCpboszubHKlTiNE/Hmm0whlOyfpQ+FGC50gf8zmgSKwUaaGaRuVgVCwuAwoP3KPlN2jVULUJZqrS+pXgpj+/NHlPKaN4fnyQ=="
+      "issued_at": "2026-12-29T01:59:37Z",
+      "not_before": "2026-12-29T01:54:37Z",
+      "not_after": "2036-12-26T01:59:37Z",
+      "signature": "SdOpCgsSe4Fi6byPN65GWBbxi4HQw/W+vJJpTsgc9P4X7+4E/N2ABtGRJuJmRzbuKOaHHrDQ2e4KcUDobtfY/KH2yC7CvztVj1VQA4uQnLoOVOvT9/xdzM+O9qvEzK/h7kkNHb3jmLUtsl8vZL+BZrcylIHc3pIkmJkJzAw8zexQuG/gd7fVbkFb2E8EnVPQVFAAl17X8BGDBegqS3bmuS9KoythpuqSoKx9OYfTVcKRObWUrVr30l9DzyY5rSC3gv2TbKPBrLLfWfyqujYCe9jEhlZVx8eUFBcBOyN5eKYkgIQIlxpa4xEWSONJsxJIe8LlgtN8ZL9iv6+fm1RJFQ=="
     }
   ],
-  "exported_at": "2026-12-28T13:04:32Z",
-  "bundle_sha256": "6ce4d8203ba941b8fb5f24b81201eab85cc087ad27fb042dbdfda6b52c686309",
-  "signature": "GYUjdHE4vtLQcSProWSkGZ4STTI7R4XsCmA5TJD9i79uj5la6EGBLWhbnOB0nVaSxpoXGU6+y6UemXY10YvZdJKfi3A3h2DDEHkVdAeLicKybcVwR3QSnGYKRIAiRo2tfm8LI1FWAxr3+Wox2bPwzIfwDkN695yfD73mYjUYnQtJBl5IN+b6Ihbp6+kTZQKqw+rdPYi91Q9KKvgnRI17C2U47sPMj7ZbRPuo4tt9ryCJQrrs5kdjcg7PXyME6R/J3OLk+tx3pUvTiGaUOpECos0+I5LK8Pn0jQeGxZc0uVOY01iRY/vCd1w1g0bULkNuYC6P4kV7nBdjrBS7X7YbTg=="
+  "exported_at": "2026-12-29T01:59:58Z",
+  "bundle_sha256": "fcb31dd3df209fac01add49bc5d8dc0e8eea3eac81b98fb55f82824a74a96d92",
+  "signature": "Gx/YEolu3AfamJIOfuAJJdxnXrQpfjACHR8HHuGaSaLx6lXullwKAx9E8tUVerEzfI+vB5pOlbCVDB0731FX8Ib7kR7XBaNi7yBtLKKg9bp9cy/OtSwr+j1KqzDYy7Pmg1luPHfPfOQGev3O/+eviwwzHDyl61Ok7F0Vh6S/ismUPq/liqU6Tf9h7ev53QHAaDiGwuwzTwYuyKaKNgWFtZC62Ymh9xRINepeVkbQNJvr1W4U3xlegQNU+dmo4g80FipKUOl1ZKSSJ4/cpQWsL17pwBpF/LbSIhd4f8GR645ZTh3PnFrUqy2IXBAZCnzP5iGp6i5pRzvcgjj/TfL2xQ=="
 }

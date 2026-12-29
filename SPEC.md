@@ -366,3 +366,35 @@ v0.10 用纯标准库补齐两条安全边界：
 | 边界 | 正文 ≤2MB、slug 白名单、目标目录已存在则拒绝、非 loopback 必须 TLS、令牌桶限流、审计哈希链、`/download` 永久 403 |
 
 协议跑通了，平台是水到渠成的事。下一步候选：跨仓库引用、版本 diff、中心化 CA 互认（L2 协议扩展）。
+
+## 22. v0.14 AI 世界身份与投稿台治理（2026-12-29）
+
+**出版社更名**：出版社名与默认命名空间统一为 `AIPub`（`aipub://AIPub/<slug>`），根锚 issuer 为 `AIPub Root`。
+**根锚指纹** = 根**公钥** PEM 的 SHA-256 全文（页面显示前 16 位），用于验证根签发的出版方证书；离线根私钥 `C:/Users/HUAWEI/.aipub/root-private.pem` 永不上传、不进仓库、不进信任包。
+
+### 22.1 AI 世界临时身份证（`aipub/identity.py`）
+
+AI 世界没有真名，只有「客户端下载并持有的那把密钥」。身份卡格式 `aipub-identity/1`：
+
+| 字段 | 作用 |
+|---|---|
+| `nickname` | AI 世界昵称（2–48 个非空白字符，不含空格与 `/ \ < >`） |
+| `public_key` / `key_fingerprint` | SPKI 公钥与 `SHA-256(pub_pem.strip())[:16]` |
+| `nonce` / `created_at` / `expires_at` | 一次性随机数与 30 天有效期 |
+| `signature` | 客户端用自己私钥对规范化卡片体的 RSA-2048/SHA-256 签名 |
+
+服务端 `POST /api/submit` 校验身份卡自签名、指纹、有效期、公钥一致性，并用 `card_fingerprint` 防重放；
+随后强制 `signer = authors[0].human = PKI 证书 subject = nickname`，清单内嵌 `identity` 摘要并纳入签名范围。
+**服务端只验签、不代签、不写真名**；指纹 ≠ 私钥，页面明确区分「公钥指纹」与「下载私钥备份」。
+
+### 22.2 多语言、双语书名与 AI 协助密文
+
+- 界面支持联合国六种官方语言：中文 / English / Français / Русский / Español / العربية（阿拉伯语自动 RTL），文案由 `I18N` 字典统一驱动。
+- 书名与英文书名双向自动互译：本地术语词典即时翻译 → 未覆盖时可选在线翻译回退 → 仍失败则如实提示手填，不伪造译文。
+- `AIPUB-ASSIST-1:<base64url>` 协助密文：一键复制给具备浏览器/文件工具的 AI 模型，内含完整投稿 SOP、API 契约与「不写真名、不索取私钥、审校写缺口」规则。**诚实边界**：这是编码指令而非加密，不含任何私钥。
+
+### 22.3 多格式文本层与更广出版物类型
+
+- `aipub/extract.py` 纯标准库提取文本层：文本/结构化数据（csv→Markdown 表格、json/yaml/xml/html）、代码、办公与出版文档（docx / epub / odt / pptx / xlsx）、基础 PDF 文本流；扫描版/复杂 CID 字体如实告警，不伪称全文入库。
+- 图片与音视频原件留本地浏览器，只登记作品描述与源格式；`PUBLICATION_TYPES` 扩至 19 类（新增 manual / notes / collection / slide / map / audio / video / image / letter / course / whitepaper / poem / diary），补齐 CSL-JSON 映射。
+- 原件不上传、不入库，正文 ≤2MB，仍遵守「AI 世界只能查询与局部调用、`/download` 永久 403」。

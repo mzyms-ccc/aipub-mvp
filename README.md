@@ -3,6 +3,7 @@
 > 给 AI 产物一个"出版"动作：编号、版本、人机署名、生成溯源、标准引用。
 > 没有实体出版物，出版物存在于 AI 世界中——没有文件，就没有盗版。
 
+出版社名：**AIPub**（命名空间 `aipub://AIPub/<slug>`）；根锚公钥指纹 `e562bdce10b3b539…`（只公开根公钥，不含离线根私钥）。
 完整协议定义见 [SPEC.md](./SPEC.md)；别人怎么投稿出版见 [HOW-TO-PUBLISH.md](./HOW-TO-PUBLISH.md)。
 
 ## 快速开始
@@ -101,7 +102,7 @@ my-article/
 
 ## 协议硬规则
 
-- **human 必填**：AI 产物必须有真人责任主体，AI 不能独立署名
+- **责任标识必填（AI 世界为昵称）**：投稿台 `authors[].human` 存与密钥自签绑定的 AI 世界昵称，拒绝写真名；真实历史出版物保留原始署名
 - **published 必须有溯源锁**：没有生成记录的 AI 产物不能被出版
 - **编号终身不变**：`aipub://出版方/名称` 跟随出版物，版本变化不改编号
 - **撤回不删除**：retracted 记录保留，引用时带撤回标记
@@ -189,7 +190,7 @@ python -m aipub audit . --log audit.jsonl
 ## 测试与路线图
 
 ```bash
-python -m unittest discover -s tests -v   # 33 项回归测试，零第三方依赖
+python -m unittest discover -s tests -v   # 35 项回归测试，零第三方依赖
 ```
 
 - [x] v0.1 最小格式 + CLI
@@ -202,4 +203,5 @@ python -m unittest discover -s tests -v   # 33 项回归测试，零第三方依
 - [x] v0.11 PKI 根锚/吊销、TLS 传输、信任包分发与哈希链审计
 - [x] v0.12 AI 审校（每次唯一编号、留痕为主）+ 查看器极简切换箭头
 - [x] v0.13 Web 投稿台（客户 WebCrypto 自持密钥、两阶段签名、PKI 自动签发）
+- [x] v0.14 出版社更名 AIPub、AI 世界昵称↔密钥临时身份证、六语界面、双语书名互译、AI 协助密文、多格式文本层提取
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

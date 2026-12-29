@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import ssl
 import struct
@@ -11,6 +12,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import zipfile
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -18,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from aipub import audit, cert3d, cli, manifest, pki, serve, sign, tls, web  # noqa: E402
+from aipub import audit, cert3d, cli, extract, identity, manifest, pki, serve, sign, tls, web  # noqa: E402
 
 
 def sample_manifest(pid="aipub://demo/test-work") -> dict:
@@ -585,12 +587,13 @@ class TestWebPortal(unittest.TestCase):
         self.portal = web.Portal(self.base, self.trust, self.base / "root-private.pem")
         self.cpriv, self.cpub = sign.keygen(2048)
         self.spki = spki_pem(self.cpub)
+        self.card = identity.issue("深海漫游者", self.spki, self.cpriv)
         self.payload = {
-            "slug": "portal-book", "title": "投稿台测试书", "type": "book",
-            "authors": [{"human": "马帅", "ai": "小w", "contribution": 0.8}],
-            "abstract": "投稿台端到端测试", "keywords": ["AIPub", "投稿"],
+            "slug": "portal-book", "title": "投稿台测试书", "title_en": "Portal Test Book",
+            "type": "book", "abstract": "投稿台端到端测试", "keywords": ["AIPub", "投稿"],
             "content_text": "# 第一章\n\n" + "正文用于验证投稿台的端到端出版流程与审校留痕。" * 8,
-            "generated_model": "小w", "public_key_pem": self.spki, "signer": "马帅",
+            "generated_model": "小w", "public_key_pem": self.spki,
+            "identity_card": self.card, "signer": "深海漫游者", "human": "深海漫游者",
         }
 
     def tearDown(self):
@@ -600,7 +603,7 @@ class TestWebPortal(unittest.TestCase):
         digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
         sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
         return self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
-                                 "signature": sig, "signer": "马帅",
+                                 "signature": sig, "signer": "深海漫游者",
                                  "fingerprint": r1["fingerprint"]})
 
     def test_spki_public_key_interop(self):
@@ -616,7 +619,7 @@ class TestWebPortal(unittest.TestCase):
         self.assertEqual(r1["fingerprint"], sign.fingerprint(r1["manifest"]))
         r2 = self._finish(r1)
         self.assertEqual(r2["status"], "published")
-        self.assertEqual(r2["id"], "aipub://mzyms-ccc/portal-book")
+        self.assertEqual(r2["id"], "aipub://AIPub/portal-book")
         m = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
         self.assertFalse(manifest.validate(m))
         self.assertFalse(sign.verify_manifest(m))
@@ -652,7 +655,7 @@ class TestWebPortal(unittest.TestCase):
             with urllib.request.urlopen(base + "/") as r:
                 self.assertIn("AIPub 投稿台", r.read().decode("utf-8"))
             with urllib.request.urlopen(base + "/api/config") as r:
-                self.assertEqual(json.loads(r.read())["publisher"], "mzyms-ccc")
+                self.assertEqual(json.loads(r.read())["publisher"], "AIPub")
             try:
                 urllib.request.urlopen(base + "/download")
                 self.fail("/download 应永久 403")
@@ -670,13 +673,13 @@ class TestWebPortal(unittest.TestCase):
             digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
             sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
             r2 = post("/api/sign", {"job_id": r1["job_id"], "public_key": self.spki,
-                                    "signature": sig, "signer": "马帅",
+                                    "signature": sig, "signer": "深海漫游者",
                                     "fingerprint": r1["fingerprint"]})
             self.assertEqual(r2["status"], "published")
             with urllib.request.urlopen(base + "/api/certificate/portal-book") as r:
                 g = json.loads(r.read())
                 self.assertEqual(g["meshes"][0]["extras"]["publication"]["id"],
-                                 "aipub://mzyms-ccc/portal-book")
+                                 "aipub://AIPub/portal-book")
         finally:
             srv.shutdown()
             srv.server_close()
@@ -686,14 +689,84 @@ class TestWebPortal(unittest.TestCase):
             web.run_portal(self.base, self.trust, self.base / "root-private.pem",
                            host="0.0.0.0", port=0)
 
-    def test_portal_ui_self_contained(self):
+    def test_identity_card_binds_nickname_and_blocks_replay(self):
+        r1 = self.portal.submit(self.payload)
+        m = r1["manifest"]
+        self.assertEqual(m["identity"]["nickname"], "深海漫游者")
+        self.assertEqual(m["identity"]["key_fingerprint"],
+                         identity.key_fingerprint(self.spki))
+        self.assertEqual(m["authors"][0]["human"], "深海漫游者")
+        self.assertEqual(m["title_en"], "Portal Test Book")
+        self.assertIn("深海漫游者", m["reviews"][0]["note"])
+        r2 = self._finish(r1)
+        self.assertEqual(r2["status"], "published")
+        certs = pki.load_certs(self.trust)
+        self.assertEqual(certs[0]["subject"], "深海漫游者")
+        # 真名署名被拒绝
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "slug": "real-name",
+                                "signer": "马帅", "human": "马帅"})
+        # 篡改身份卡昵称（未重签）被拒绝
+        forged = dict(self.card); forged["nickname"] = "冒名者"
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "slug": "forged-card",
+                                "identity_card": forged})
+        # 同一身份卡不得重复使用（一次性临时身份证）
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "slug": "replay-card"})
+
+    def test_multiformat_extraction_and_http_api(self):
+        self.assertEqual(
+            extract.extract("a.csv", "名称,数量\n珊瑚,12\n".encode())["text"],
+            "| 名称 | 数量 |\n| --- | --- |\n| 珊瑚 | 12 |")
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("word/document.xml",
+                       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                       '<w:p><w:t>深海鱼类图谱</w:t></w:p></w:document>')
+        self.assertIn("深海鱼类图谱", extract.extract("a.docx", buf.getvalue())["text"])
+        stream = b"BT (Hello AIPub) Tj ET"
+        pdf = (b"%PDF-1.4\n1 0 obj\n<< /Length " + str(len(stream)).encode() +
+               b" >>\nstream\n" + stream + b"\nendstream\nendobj\n%%EOF")
+        self.assertIn("Hello AIPub", extract.extract("a.pdf", pdf)["text"])
+        with self.assertRaises(extract.ExtractError):
+            extract.extract("unknown.xyz", b"data")
+
+        srv = web.run_portal(self.base, self.trust, self.base / "root-private.pem", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_port}"
+            req = urllib.request.Request(base + "/api/extract",
+                data=json.dumps({"filename": "a.csv",
+                                 "content_b64": base64.b64encode("a,b\n1,2\n".encode()).decode()}).encode(),
+                headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req) as r:
+                res = json.loads(r.read())
+            self.assertEqual(res["format"], "csv")
+            self.assertIn("| a | b |", res["text"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_expanded_types_and_six_language_portal(self):
+        self.assertIn("manual", manifest.PUBLICATION_TYPES)
+        self.assertIn("image", manifest.PUBLICATION_TYPES)
+        self.assertEqual(manifest.CSL_TYPES["image"], "graphic")
         html = web.PORTAL_HTML.read_text(encoding="utf-8")
-        self.assertNotIn("http://", html)
-        self.assertNotIn("https://", html)
+        self.assertNotIn('<script src=', html)
+        self.assertNotIn('rel="stylesheet"', html)
         self.assertIn("crypto.subtle.generateKey", html)
         self.assertIn("RSASSA-PKCS1-v1_5", html)
+        self.assertIn("AIPUB-ASSIST-1:", html)
+        self.assertIn("aipub-identity/1", html)
+        self.assertIn("/api/extract", html)
         self.assertIn("/api/submit", html)
         self.assertIn("/api/sign", html)
+        for code in ("zh", "en", "fr", "ru", "es", "ar"):
+            self.assertIn(f'value="{code}"', html)
+        self.assertIn('document.documentElement.dir', html)
+        self.assertNotIn("真人署名", html)
 
 
 if __name__ == "__main__":

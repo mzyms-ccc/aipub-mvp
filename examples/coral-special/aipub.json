@@ -1,6 +1,6 @@
 {
   "format": "aipub/1",
-  "id": "aipub://mzyms-ccc/coral-special",
+  "id": "aipub://AIPub/coral-special",
   "title": "珊瑚特辑",
   "type": "book",
   "version": "0.1.0",
@@ -29,7 +29,7 @@
       ]
     }
   ],
-  "cited_as": "马帅 & 章之蓉 (2026). 珊瑚特辑. AIPub v0.1.0. aipub://mzyms-ccc/coral-special",
+  "cited_as": "马帅 & 章之蓉 (2026). 珊瑚特辑. AIPub v0.1.0. aipub://AIPub/coral-special",
   "abstract": "珊瑚特辑：海洋生物彩色图鉴系列之珊瑚专题。",
   "keywords": [
     "珊瑚",
@@ -41,14 +41,14 @@
       "model": "XiaoW",
       "identity": "agent-xw-001",
       "granted_at": "2026-12-28T10:32:24Z",
-      "granted_by": "mzyms-ccc",
+      "granted_by": "AIPub",
       "note": ""
     },
     {
       "model": "DeepSeek",
       "identity": "agent-ds-003",
       "granted_at": "2026-12-28T10:32:25Z",
-      "granted_by": "mzyms-ccc",
+      "granted_by": "AIPub",
       "note": ""
     }
   ],
@@ -69,11 +69,11 @@
   "submitter": "小w",
   "signatures": [
     {
-      "signer": "马帅",
+      "signer": "AIPub-KEY-b52bb518",
       "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
-      "signature": "LK4LW+cynCXxeRwzzezGiuahppd0mc7FzFz3sRqy5Bb4NSEurN9SeNhUAmDxpJTlEcBTexYsc0gZ/s9eGvSaiLK4Jl39iY37DMvxO0WWrTdGFmh366L9Gy5JDNS+OZutRrzH7oMuOHfzpFywMNYFxd5jN8ClhQmRd95INo15Kt/p7F5exHfzV4VQhshNFIVEqY3utmb+CSJ5JEon19XXFG7KVZRsjnz4eE5Qu8Z1RuECHYO4bqtxzs9urzSWSjcLnMnwQcIm5/E6KFPK0iULCNse54i3uz/ZkvQyBHwJfz6Nu2ypDiQSn7wWz8nummSU5g64DFZ3qr2lkioVDIOb3g==",
-      "fingerprint": "a75f40f314c243ab8014c4676b0fde58027e3bfefb4aa17d1f17ba4f2b952019",
-      "signed_at": "2026-12-28T13:25:07Z"
+      "signature": "TCUWxu3CwsOq1yraKljdFOKf1hwNOFqrGWDZ4iIxhwz0fTSU6T579ySqJgS/yyvgDDcjWl0gzNg4J1782EWbxUDgUcW0yyoOZqq/smGEvuGOTCtZZ0Qv7YkHGiz418xGFZt0I2uzj+EbTYOGrDYa2lAEL6GdPqtsTn9MbiqbQg8w/72ZqxwHcDpdAeAP84kHPmikL88UUwdv8ho7X73qn9zZPN33Afq2pmjED6LiFngGIKZhg3nAtDCOEaUBb7CKewBLleSyYmfLBM5xnOZUeG2EjFOzhkDTk8dFDOGWKxmbpQ9GfcmDED7bvc5Q+qFg75ONXVolEdca7/70oKJiDQ==",
+      "fingerprint": "33296e0da9617a4a8bdc7aca5f9959ddebd0ee2c4d69722db7aa93865695da44",
+      "signed_at": "2026-12-29T01:59:55Z"
     }
   ]
 }

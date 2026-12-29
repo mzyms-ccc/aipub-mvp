@@ -1,6 +1,6 @@
 {
   "format": "aipub/1",
-  "id": "aipub://mzyms-ccc/sea-fish-atlas",
+  "id": "aipub://AIPub/sea-fish-atlas",
   "title": "海水鱼图鉴",
   "type": "book",
   "version": "0.1.0",
@@ -29,7 +29,7 @@
       ]
     }
   ],
-  "cited_as": "马帅 & 章之蓉 (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://mzyms-ccc/sea-fish-atlas",
+  "cited_as": "马帅 & 章之蓉 (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://AIPub/sea-fish-atlas",
   "abstract": "十二章全彩图鉴 · 862 种海水观赏鱼。覆盖雀鲷、蝶鱼、隆头鱼、盖刺鱼、刺尾鱼、虾虎、鮨科等十二大类，附学名名录。",
   "keywords": [
     "海水鱼",
@@ -42,21 +42,21 @@
       "model": "DeepSeek",
       "identity": "agent-ds-003",
       "granted_at": "2026-12-28T10:23:25Z",
-      "granted_by": "mzyms-ccc",
+      "granted_by": "AIPub",
       "note": ""
     },
     {
       "model": "小w",
       "identity": "agent-xw-001",
       "granted_at": "2026-12-28T10:23:26Z",
-      "granted_by": "mzyms-ccc",
+      "granted_by": "AIPub",
       "note": ""
     },
     {
       "model": "XiaoW",
       "identity": "agent-xw-001",
       "granted_at": "2026-12-28T10:24:20Z",
-      "granted_by": "mzyms-ccc",
+      "granted_by": "AIPub",
       "note": ""
     }
   ],
@@ -78,11 +78,11 @@
   "submitter": "小w",
   "signatures": [
     {
-      "signer": "马帅",
+      "signer": "AIPub-KEY-b52bb518",
       "public_key": "-----BEGIN RSA PUBLIC KEY-----\nMIIBCgKCAQEAns1VANCsuWZoFi+snsPu8zBiaVbjVdvUs4Xee2PCWYVnIsTRyEAb\nPP3DR020+w53j6nTMSu2bZKKVNXrvXn0L/TWI/obLYW4sdTFVd6tdZwmZazRv+UI\n3lvOEcYPYBw4Up9Okb1YX45Ge/l2t/3KCnsflwsRlSohV32VrApZKYGdR2MLwaVo\norSvDrh71sw9pxZ8WRX88VI4XKyQ1XMRkAM5ElV+7WVa0WM9t7QpUusYAVbSMjkH\ng+xMzQvUyJPUfSkGIhqi2FpGj905wvjRHIlxieMAIwn3wKbqnH4VtPkP2tLAF39W\no06uZmDwg8kLtuDmBg+hU00T45Ts/4rJPwIDAQAB\n-----END RSA PUBLIC KEY-----",
-      "signature": "CgH5TUhuCYDE0bj+FaKvLTZ/ZgHK+MAkUHtBZ8mlDErMKAVkx16NIpgD0NPqNiYje5POtiSFAyDMKUmz5zMEtNzr5/SeWMHkZuUe60eKOltpBop6B6vIUehdZN9aaMpYRtp5PBraQ5bMl8sx6ZNqEEKmXAFzNVXEIBk9l/uXUpuET0ZaItUkxdIDfV+V5LqLf/kWoafMDDPwIRyCBfCceixal0gewqQbOvf0fCXfk8BgXuMgRxAOIfwU5h768izURo2HKWtXn90vAU14z2jcxxy3uBs2IvMS7aPoQQMnrCt5+uu6jvZfxsioDN9mbEv1cBNuaYsZlOCP7mxqiFiBSg==",
-      "fingerprint": "173db941c2ce47f52cfa4aef41cf098b3790043b823c4b738e1924a0fb8ed90c",
-      "signed_at": "2026-12-28T13:25:04Z"
+      "signature": "ZlPqqrwwBVCXbpdx5XVi04FFgTFB8hmErxw4wqUVoJlSzccs8bsjB0DkPflkLJGRn1Lm56jArwoLCOMY5BFU9khwJz/VpiA/7dK5ke3Yb3OhebR3hI+SSbGzoQQWF+NmI9wj6aae/CLbUK2DNwVGsBNF0NtsqE+A3MHN/0p8LSNT0LPcicQ0nvJxRNI6A3OqRkAxqDrS8mHiQsq4cTSJqThDsKhe4a8K0ccwo08xUYVpE5SNYAXhDOvgfPllRlrbFVWSFL1jFiVrm6UAbjE0CE6NeJkc/h/8oGIj+ivWewT2H71A3VeLZ+3lHuv7VtNEj9uWNCeOdljtMgjZEGQjwQ==",
+      "fingerprint": "321ebe1f57d3c0d61a5f1cc744572c5c6919f05d63b25b7472ff7d4221466af5",
+      "signed_at": "2026-12-29T01:59:52Z"
     }
   ]
 }

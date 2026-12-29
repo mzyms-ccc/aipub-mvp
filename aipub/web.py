@@ -24,15 +24,16 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import audit, pki, sign
+from . import audit, extract, identity, pki, sign
 from .cli import new_review_id
 from .serve import RateLimiter
 from .manifest import PUBLICATION_TYPES, SLUG_RE, load_manifest, validate, write_json
 
 PORTAL_HTML = Path(__file__).parent / "web" / "portal.html"
 MAX_BODY = 2_500_000          # 请求体上限（正文 2MB）
+MAX_EXTRACT = 8_000_000       # 文件文本层提取请求上限（原件留本地）
 MAX_CONTENT = 2_000_000       # 正文上限
-MAX_JSON = 4096               # 普通 JSON 请求上限
+MAX_JSON = 16384              # 普通 JSON 请求上限
 SLUG_SAFE = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
 
 
@@ -48,7 +49,7 @@ class Portal:
     """投稿台业务状态（线程安全）。"""
 
     def __init__(self, workspace: Path, trust_dir: Path, root_priv: Path,
-                 publisher: str = "mzyms-ccc", industry: str = "AIPub 出版社"):
+                 publisher: str = "AIPub", industry: str = "AIPub"):
         self.workspace = Path(workspace).resolve()
         self.trust_dir = Path(trust_dir).resolve()
         self.root_priv = Path(root_priv).resolve()
@@ -61,6 +62,14 @@ class Portal:
         for d in (self.examples, self.registry, self.submissions):
             d.mkdir(parents=True, exist_ok=True)
         self.jobs: dict[str, dict] = {}
+        self.identity_file = self.submissions / "identity-cards.jsonl"
+        self.used_cards: set[str] = set()
+        if self.identity_file.is_file():
+            for line in self.identity_file.read_text(encoding="utf-8").splitlines():
+                try:
+                    self.used_cards.add(json.loads(line)["card_fingerprint"])
+                except (ValueError, KeyError):
+                    continue
         self._lock = threading.Lock()
         self._seq = 0
 
@@ -92,6 +101,10 @@ class Portal:
             "root_issuer": root.get("issuer", ""),
             "valid_certs": len(certs) - len(crl.get("entries", [])),
             "revoked": len(crl.get("entries", [])),
+            "publisher_display": self.industry,
+            "types": list(PUBLICATION_TYPES),
+            "identity_ttl_days": identity.TTL_DAYS,
+            "extract_formats": sorted(extract.EXTRACT_FORMATS),
             "catalog": [
                 {"id": e.get("id"), "title": e.get("title"),
                  "cited_as": e.get("cited_as"), "version": e.get("version")}
@@ -111,38 +124,25 @@ class Portal:
         if not manifest.get("keywords"):
             gaps.append("未填写关键词")
         tail = ("；缺口：" + "、".join(gaps)) if gaps else "；元数据与引用串一致"
-        return (f"AI 审校：正文 {chars} 字 / {paras} 段，真人署名 "
-                f"{manifest['authors'][0]['human']} 已登记，生成溯源已入锁"
+        ident = manifest.get("identity") or {}
+        return (f"AI 审校：正文 {chars} 字 / {paras} 段，AI 世界昵称 "
+                f"{manifest['authors'][0]['human']} 已与密钥 "
+                f"{ident.get('key_fingerprint', '?')} 自签绑定，生成溯源已入锁"
                 f"{tail}。形式与元数据通过。")
 
     def submit(self, data: dict) -> dict:
         """阶段一：接收投稿，完成 publish 与 AI 审校，返回待签清单。"""
-        for k in ("slug", "title", "authors", "content_text", "public_key_pem", "signer"):
+        for k in ("slug", "title", "content_text", "public_key_pem", "identity_card"):
             if not data.get(k):
                 raise PortalError(f"缺少必填字段: {k}")
         slug = str(data["slug"]).strip()
         if not SLUG_SAFE.match(slug):
             raise PortalError("slug 须为小写字母/数字/连字符，且以字母或数字开头")
         title = str(data["title"]).strip()[:160]
+        title_en = str(data.get("title_en") or "").strip()[:160]
         pub_type = data.get("type") or "book"
         if pub_type not in PUBLICATION_TYPES:
             raise PortalError(f"类型须为 {', '.join(PUBLICATION_TYPES)}")
-        authors = data["authors"]
-        if not isinstance(authors, list) or not authors:
-            raise PortalError("authors 须为非空数组")
-        clean_authors = []
-        for a in authors:
-            if not isinstance(a, dict) or not str(a.get("human", "")).strip():
-                raise PortalError("每位作者须填写 human（真人署名）")
-            item = {"human": str(a["human"]).strip()[:80]}
-            if a.get("ai"):
-                item["ai"] = str(a["ai"]).strip()[:80]
-            if a.get("role"):
-                item["role"] = str(a["role"]).strip()[:40]
-            contrib = a.get("contribution")
-            if isinstance(contrib, (int, float)) and 0 <= contrib <= 1:
-                item["contribution"] = contrib
-            clean_authors.append(item)
         content_text = str(data["content_text"])
         if not content_text.strip():
             raise PortalError("正文不能为空")
@@ -155,15 +155,34 @@ class Portal:
             raise PortalError(f"公钥格式无效: {exc}") from exc
         if n.bit_length() < 2048:
             raise PortalError("RSA 公钥须至少 2048 位")
+
+        # 昵称 ↔ 密钥绑定：客户端自签身份卡，服务端只验签不代签
+        card = data["identity_card"]
+        card_problems = identity.verify(card, expected_pub=pub_pem)
+        if card_problems:
+            raise PortalError("身份卡校验失败: " + "; ".join(card_problems))
+        card_fp = identity.fingerprint(card)
+        signer = card["nickname"].strip()
+        if data.get("signer") and str(data["signer"]).strip() != signer:
+            raise PortalError("签署人须与身份卡昵称一致（AI 世界不写真名）")
+        if data.get("human") and str(data["human"]).strip() != signer:
+            raise PortalError("署名须与身份卡昵称一致（AI 世界不写真名）")
+        with self._lock:
+            if card_fp in self.used_cards:
+                raise PortalError("身份卡已使用，请重新绑定昵称与密钥")
+        clean_authors = [{"human": signer, "contribution": 1.0}]
+        model = str(data.get("generated_model") or "小w").strip()[:80]
+        if model == signer:
+            model = "小w"
+        clean_authors[0]["ai"] = model
         keywords = data.get("keywords") or []
         if isinstance(keywords, str):
             keywords = [k.strip() for k in re.split(r"[,，\s]+", keywords) if k.strip()]
         if not isinstance(keywords, list):
             raise PortalError("keywords 须为数组")
         keywords = [str(k).strip()[:40] for k in keywords if str(k).strip()][:12]
-        model = str(data.get("generated_model") or "小w").strip()[:80]
         prompt = str(data.get("prompt") or "").strip()[:1000]
-        signer = str(data["signer"]).strip()[:80]
+        source_format = str(data.get("source_format") or "markdown").strip()[:40]
 
         final_dir = self.examples / slug
         if final_dir.exists():
@@ -176,10 +195,20 @@ class Portal:
             "format": "aipub/1",
             "id": f"aipub://{self.publisher}/{slug}",
             "title": title,
+            "title_en": title_en,
             "type": pub_type,
             "version": "0.1.0",
             "status": "draft",
             "authors": clean_authors,
+            "identity": {
+                "format": identity.FORMAT,
+                "nickname": signer,
+                "key_fingerprint": card["key_fingerprint"],
+                "card_fingerprint": card_fp,
+                "bound_at": card["created_at"],
+                "expires_at": card["expires_at"],
+            },
+            "source_format": source_format,
             "generated": [],
             "cited_as": "",
             "abstract": str(data.get("abstract") or "").strip()[:2000],
@@ -217,6 +246,11 @@ class Portal:
         }
         with self._lock:
             self.jobs[job_id] = job
+            self.used_cards.add(card_fp)
+            with self.identity_file.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"card_fingerprint": card_fp,
+                                    "nickname": signer, "ts": now_iso()},
+                                   ensure_ascii=False) + "\n")
         self._log("/api/submit", 200, job_id)
         return {"job_id": job_id, "status": "awaiting_signature",
                 "manifest": m, "review_id": rid,
@@ -247,7 +281,9 @@ class Portal:
         if not sign.verify_digest(digest, sig, pub_pem):
             raise PortalError("签名验签失败：私钥与公钥不匹配或清单被篡改")
 
-        signer = str(data.get("signer") or job["signer"]).strip()[:80]
+        signer = job["signer"]
+        if data.get("signer") and str(data["signer"]).strip() != signer:
+            raise PortalError("签署人须为身份卡绑定的昵称")
         # 仅当该公钥尚无有效出版方证书时由根私钥签发
         certs = pki.load_certs(self.trust_dir)
         if not any(c.get("public_key", "").strip() == pub_pem for c in certs):
@@ -422,7 +458,21 @@ class PortalHandler(BaseHTTPRequestHandler):
             return
         portal = self.server.portal
         try:
-            if path == "/api/submit":
+            if path == "/api/extract":
+                data = self._read_body(MAX_EXTRACT)
+                try:
+                    raw = base64.b64decode(str(data.get("content_b64") or ""), validate=True)
+                except Exception as exc:
+                    raise PortalError("文件 base64 无效") from exc
+                if not raw:
+                    raise PortalError("文件内容为空")
+                res = extract.extract(str(data.get("filename") or ""), raw)
+                if len(res["text"].encode("utf-8")) > MAX_CONTENT:
+                    res["text"] = res["text"].encode("utf-8")[:MAX_CONTENT].decode("utf-8", "ignore")
+                    res["warning"] = (res["warning"] + "；文本层超出 2MB 已截断").strip("；")
+                portal._log("/api/extract", 200, res["format"])
+                self._json(200, res)
+            elif path == "/api/submit":
                 data = self._read_body(MAX_BODY)
                 self._json(200, portal.submit(data))
             elif path == "/api/sign":
@@ -441,7 +491,7 @@ class PortalHandler(BaseHTTPRequestHandler):
 
 def run_portal(workspace: Path, trust_dir: Path, root_priv: Path,
                port: int = 8788, host: str = "127.0.0.1",
-               publisher: str = "mzyms-ccc",
+               publisher: str = "AIPub",
                tls_cert: str | None = None, tls_key: str | None = None) -> ThreadingHTTPServer:
     """启动 Web 投稿台；非本机监听必须启用 TLS。"""
     loopback = host in ("127.0.0.1", "localhost", "::1")

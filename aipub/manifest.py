@@ -7,10 +7,20 @@ import re
 from pathlib import Path
 
 FORMAT = "aipub/1"
-PUBLICATION_TYPES = ("article", "book", "report", "dataset", "code", "artwork")
+PUBLICATION_TYPES = (
+    "article", "book", "report", "dataset", "code", "artwork",
+    "manual", "notes", "collection", "slide", "map",
+    "audio", "video", "image", "letter", "course", "whitepaper",
+    "poem", "diary",
+)
 CSL_TYPES = {
     "article": "article-journal", "book": "book", "report": "report",
     "dataset": "dataset", "code": "software", "artwork": "graphic",
+    "manual": "manual", "notes": "manuscript", "collection": "book",
+    "slide": "document", "map": "map", "audio": "song",
+    "video": "broadcast", "image": "graphic", "letter": "manuscript",
+    "course": "document", "whitepaper": "report", "poem": "poem",
+    "diary": "manuscript",
 }
 STATUSES = ("draft", "reviewed", "published", "retracted")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -154,12 +164,12 @@ def validate(manifest: dict, base: Path | None = None) -> list[str]:
             problems.append(f"字段 {field} 须为数组")
     if isinstance(manifest.get("authors"), list):
         if not manifest["authors"]:
-            problems.append("authors 不能为空（真人责任主体必填）")
+            problems.append("authors 不能为空（AI 世界昵称/责任标识必填）")
         for i, a in enumerate(manifest["authors"]):
             if not isinstance(a, dict):
                 problems.append(f"authors[{i}] 应为对象")
             elif not a.get("human"):
-                problems.append(f"authors[{i}] 缺少 human（真人责任主体必填）")
+                problems.append(f"authors[{i}] 缺少 human（AI 世界昵称/责任标识必填）")
             else:
                 contrib = a.get("contribution")
                 if contrib is not None and (

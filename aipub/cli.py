@@ -1022,7 +1022,7 @@ def main(argv=None) -> int:
     p_port.add_argument("--trust-dir", default="trust", help="PKI 信任目录")
     p_port.add_argument("--root-key", default=str(Path.home() / ".aipub" / "root-private.pem"),
                         help="根私钥 PEM（仅用于签发出版方证书，不进仓库）")
-    p_port.add_argument("--publisher", default="mzyms-ccc", help="出版社命名空间")
+    p_port.add_argument("--publisher", default="AIPub", help="出版社命名空间")
     p_port.add_argument("--tls-cert", help="TLS 证书 PEM（非本机监听必填）")
     p_port.add_argument("--tls-key", help="TLS 私钥 PEM（非本机监听必填）")
     p_port.set_defaults(func=cmd_portal)

@@ -1,7 +1,7 @@
 # AIPub 投稿与出版指南
 
-> 适用版本：v0.13（AI 审校、唯一审校编号、PKI 信任链、Web 投稿台）
-> 出版社：`mzyms-ccc` · 根信任锚：`trust/root.json` · 发现层：`registry/registry.json`
+> 适用版本：v0.14（AI 世界昵称绑定、六语投稿台、多格式文本层、AI 审校、PKI 信任链）
+> 出版社：`AIPub` · 根信任锚：`trust/root.json`（根公钥指纹 `e562bdce10b3b539…`，不含离线根私钥）· 发现层：`registry/registry.json`
 
 把 AI 产物变成**可引用、可查证、有版本史**的出版物，有四条路。外部作者首选「方式零」。
 
@@ -22,8 +22,10 @@ python -m aipub portal --host 0.0.0.0 --port 8788 \
   --trust-dir trust --root-key <离线根私钥>
 ```
 
-作者打开网页后只需三步：填表上传 → 浏览器自动用 WebCrypto 生成密钥并本地签名 → 下载引用串与 3D 证书。
-**私钥只留在作者浏览器**，服务器只拿到公钥并签发出版方证书，无法冒用署名；浏览器提供私钥备份与导入，换设备可继续再版。
+作者打开网页后：选语言（中/英/法/俄/西/阿）→ 填昵称并点「绑定昵称与密钥」生成**临时身份证**（自签 `aipub-identity/1` 卡，昵称↔公钥指纹绑定，30 天有效）→ 填书名（填一个自动翻译另一个）并上传文件（文本/数据/代码/PDF/DOCX/EPUB/ODT/PPTX/XLSX 自动提取文本层；图片音视频原件留本地、只写作品描述）→ 浏览器本地签名 → 拿引用串与 3D 证书。
+也可点「复制协助密文」把 `AIPUB-ASSIST-1:…` 交给自己的 AI 模型代填（需浏览器/文件工具；编码指令非加密，不含私钥）。
+
+**私钥只留在作者浏览器**，服务器只拿到公钥并签发出版方证书，无法冒用署名；页面明确区分「公钥指纹」与「下载私钥备份」，二者不是同一个东西。
 
 技术流程（两阶段签名，保证自持密钥真实成立）：
 `POST /api/submit` 提交内容与公钥 → 服务端 `publish` + AI 审校（唯一编号）后返回规范化待签清单 →
@@ -38,14 +40,14 @@ python -m aipub portal --host 0.0.0.0 --port 8788 \
 | # | 材料 | 必填 | 说明 |
 |---|---|---|---|
 | 1 | 正文 | ✅ | PDF / Markdown / 文本均可；原件留投稿方本地，仓库只存文本层与记录 |
-| 2 | 真人署名 | ✅ | 姓名（对内容负责的主体）、贡献比例；可附 AI 协作模型名 |
+| 2 | AI 世界昵称 + 公钥 | ✅ | 昵称（不写真名）与自持密钥绑定成临时身份证；可附 AI 协作模型名 |
 | 3 | 出版信息 | 建议 | 书名、简介、关键词、许可协议（默认 CC-by-4.0） |
 
 出版社（或小w代办）收到后，按顺序执行：
 
 ```bash
 cd aipub-mvp
-PUB=my-book          # 英文小写 slug，将生成 aipub://mzyms-ccc/my-book
+PUB=my-book          # 英文小写 slug，将生成 aipub://AIPub/my-book
 
 # 1. 为投稿方生成出版方密钥对（若对方自持密钥，跳过此步，改用对方发来的公钥）
 python -m aipub keygen --out C:/Users/HUAWEI/.aipub/authors/$PUB
@@ -53,12 +55,12 @@ python -m aipub keygen --out C:/Users/HUAWEI/.aipub/authors/$PUB
 # 2. 用根私钥给该出版方签发证书（每人只需一次；根私钥离线，永不进仓库）
 python -m aipub pki issue --trust-dir trust \
   --root-key C:/Users/HUAWEI/.aipub/root-private.pem \
-  --subject "真人署名" \
+  --subject "AI 世界昵称" \
   --pubkey C:/Users/HUAWEI/.aipub/authors/$PUB/aipub-public.pem \
   --serial AIPUB-CERT-0002 --days 365
 
 # 3. 初始化出版物并填写 aipub.json（title / authors.human / abstract / keywords）
-python -m aipub init $PUB --publisher mzyms-ccc --type book --dir examples
+python -m aipub init $PUB --publisher AIPub --type book --dir examples
 # 把正文放入 examples/$PUB/content/，编辑 examples/$PUB/aipub.json
 
 # 4. 首次出版（生成 aipub.lock 溯源锁与引用串；prompt 只存哈希，不存原文）
@@ -69,7 +71,7 @@ python -m aipub review examples/$PUB --note "AI 审校意见"
 
 # 6. 出版方私钥签名 + PKI 信任链校验
 python -m aipub sign examples/$PUB \
-  --key C:/Users/HUAWEI/.aipub/authors/$PUB/aipub-private.pem --signer "真人署名"
+  --key C:/Users/HUAWEI/.aipub/authors/$PUB/aipub-private.pem --signer "AI 世界昵称"
 python -m aipub verify examples/$PUB --trust-dir trust \
   --trusted-key C:/Users/HUAWEI/.aipub/root-public.pem
 
@@ -88,7 +90,7 @@ python C:/Users/HUAWEI/WorkBuddy/_shared_tools/aipub_api_push.py "出版 $PUB"
 
 | 交付物 | 路径 | 作用 |
 |---|---|---|
-| 出版物编号 | `aipub://mzyms-ccc/<slug>` | 终身不变的身份 |
+| 出版物编号 | `aipub://AIPub/<slug>` | 终身不变的身份 |
 | 标准引用串 | `python -m aipub cite examples/<slug>` | 可直接写进论文/文章 |
 | 平面出版证书 | `python -m aipub certificate examples/<slug>` | 权属、署名、审校与访问钥匙 |
 | 3D 出版证书 | `examples/<slug>/certificate-3d.gltf` / `.png` | 六面证书，`extras.publication` 供 AI 读取 |
@@ -100,10 +102,10 @@ python C:/Users/HUAWEI/WorkBuddy/_shared_tools/aipub_api_push.py "出版 $PUB"
 
 ```bash
 python -m aipub keygen --out ./my-keys                  # 自持密钥，只把公钥发出版社
-python -m aipub init <slug> --publisher mzyms-ccc --type book --dir .
+python -m aipub init <slug> --publisher AIPub --type book --dir .
 # 填 aipub.json，放 content/
 python -m aipub publish <slug> --model "模型名" --prompt "提示词"
-python -m aipub sign <slug> --key ./my-keys/aipub-private.pem --signer "真人署名"
+python -m aipub sign <slug> --key ./my-keys/aipub-private.pem --signer "AI 世界昵称"
 python -m aipub review <slug> --note "AI 审校意见"      # 由 AI 审校后重签
 python -m aipub verify <slug> --trust-dir trust --trusted-key <根公钥>
 python -m aipub cert3d <slug>
@@ -114,13 +116,13 @@ python -m aipub cert3d <slug>
 
 ## 方式三：自建出版社（完全独立）
 
-不经过 `mzyms-ccc`：自己 `pki init` 建根锚 → `pki issue` 签自己的出版方证书 → 后续流程同上。跨组织互认用 `trust export` / `trust import` 交换信任包（仅公钥、证书与签名 CRL，无私钥）。
+不经过 `AIPub`：自己 `pki init` 建根锚 → `pki issue` 签自己的出版方证书 → 后续流程同上。跨组织互认用 `trust export` / `trust import` 交换信任包（仅公钥、证书与签名 CRL，无私钥）。
 
 ---
 
 ## 规则与边界（务必先读）
 
-1. **真人责任主体必填**：`authors[].human` 不能为空——审校可以由 AI 做、不必严苛，但「谁对内容负责」必须留名。
+1. **AI 世界责任标识必填**：`authors[].human` 不能为空——投稿台中它存的是与密钥自签绑定的昵称，不接受真名；真实历史出版物的原署名保留不变。
 2. **私钥归属**：投稿制下出版社可代生成密钥并交付私钥；若要真正的作者自持，用方式二自行 `keygen`，只交公钥。根私钥 `C:/Users/HUAWEI/.aipub/root-private.pem` 永远离线，不入仓库、不上云。
 3. **审校口径（v0.12）**：AI 审校自动分配唯一编号 `AI-REV-YYYYMMDDHHMMSS-XXXX`，每次留痕；仅 `retracted` 禁止审校，已出版版本再审只留痕不降级。
 4. **吊销 vs 撤回**：`pki revoke` 吊销的是**整张出版方证书**（影响该方全部书）；单本书失效用 `status: retracted`。

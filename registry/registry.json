@@ -1,29 +1,29 @@
 [
   {
-    "id": "aipub://mzyms-ccc/sea-fish-atlas",
+    "id": "aipub://AIPub/sea-fish-atlas",
     "title": "海水鱼图鉴",
     "type": "book",
     "version": "0.1.0",
     "status": "published",
     "power": 2,
-    "cited_as": "马帅章之蓉 & 小w (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://mzyms-ccc/sea-fish-atlas",
+    "cited_as": "马帅 & 章之蓉 (2026). 海水鱼图鉴. AIPub v0.1.0. aipub://AIPub/sea-fish-atlas",
     "text_files": [
       "content/README.md",
       "content/atlas-excerpt.md"
     ],
-    "synced_at": "2026-12-28T10:49:03Z"
+    "synced_at": "2026-12-29T01:59:54Z"
   },
   {
-    "id": "aipub://mzyms-ccc/coral-special",
+    "id": "aipub://AIPub/coral-special",
     "title": "珊瑚特辑",
     "type": "book",
     "version": "0.1.0",
     "status": "published",
     "power": 1,
-    "cited_as": "马帅章之蓉 & 小w (2026). 珊瑚特辑. AIPub v0.1.0. aipub://mzyms-ccc/coral-special",
+    "cited_as": "马帅 & 章之蓉 (2026). 珊瑚特辑. AIPub v0.1.0. aipub://AIPub/coral-special",
     "text_files": [
       "content/README.md"
     ],
-    "synced_at": "2026-12-28T10:49:04Z"
+    "synced_at": "2026-12-29T01:59:57Z"
   }
 ]
