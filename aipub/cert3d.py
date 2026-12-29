@@ -379,11 +379,14 @@ def _glb(manifest: dict, params: dict) -> bytes:
         "meshes": [{
             "primitives": primitives,
             "name": "aipub_certificate",
-            "extras": {
-                "certificate": True,
-                "publication": manifest,
-                "faces": face_metas,
-                "params": params,
+                "extras": {
+                    "certificate": True,
+                    "publication": manifest,
+                    "author": (manifest.get("authors") or [{}])[0].get("human", ""),
+                    "identity": manifest.get("identity") or None,
+                    "reviews": manifest.get("reviews") or [],
+                    "faces": face_metas,
+                    "params": params,
                 "readme": "AI 通道：本 JSON extras.publication 即出版物完整记录——"
                           "读它即可识别内容并按 cited_as 引用、按 access 协议调用。",
             },

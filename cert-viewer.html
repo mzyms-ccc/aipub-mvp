@@ -147,9 +147,22 @@ addEventListener('keydown', (e) => {
 });
 document.getElementById('prev').addEventListener('click', () => switchTo(cur - 1));
 document.getElementById('next').addEventListener('click', () => switchTo(cur + 1));
-(function () {
+(async function () {
+  // 从投稿台发现层读取本社实力前 100 出版物，动态纳入新证书（不只内置两本）
+  try {
+    const r = await fetch('/api/config');
+    if (r.ok) {
+      const c = await r.json();
+      for (const e of (c.catalog || [])) {
+        const slug = String(e.id || '').split('/').pop();
+        if (!slug || !/^[a-z0-9][a-z0-9-]*$/i.test(slug)) continue;
+        const url = '/examples/' + encodeURIComponent(slug) + '/certificate-3d.gltf';
+        if (!CERTS.some(([n, f]) => f === url || n === e.title)) CERTS.push([e.title, url]);
+      }
+    }
+  } catch (_) {}
   const q = new URLSearchParams(location.search).get('cert') || '0';
-  let i = CERTS.findIndex(([name]) => name === q);
+  let i = CERTS.findIndex(([name, f]) => name === q || f.includes('/' + q + '/'));
   if (i < 0) i = /^\d+$/.test(q) ? Number(q) : 0;
   cur = i >= 0 && i < CERTS.length ? i : 0;
   load(cur);

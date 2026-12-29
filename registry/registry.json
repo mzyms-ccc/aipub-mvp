@@ -25,5 +25,18 @@
       "content/README.md"
     ],
     "synced_at": "2026-12-29T01:59:57Z"
+  },
+  {
+    "id": "aipub://AIPub/li-yu-life-and-artistic-achievements",
+    "title": "李渔生平与艺术成就研究",
+    "type": "article",
+    "version": "0.1.0",
+    "status": "published",
+    "power": 0,
+    "cited_as": "马帅 & 星辰超级智能体 (2026). 李渔生平与艺术成就研究. AIPub v0.1.0. aipub://AIPub/li-yu-life-and-artistic-achievements",
+    "text_files": [
+      "content/manuscript.md"
+    ],
+    "synced_at": "2026-12-29T02:38:38Z"
   }
 ]

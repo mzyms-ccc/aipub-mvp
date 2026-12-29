@@ -605,11 +605,13 @@ class TestWebPortal(unittest.TestCase):
         self.tmp.cleanup()
 
     def _finish(self, r1):
-        digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
+        pv = self.portal.publisher_review(r1["job_id"])
+        st = self.portal.status(r1["job_id"])
+        digest = hashlib.sha256(st["canonical"].encode("utf-8")).digest()
         sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
         return self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
                                  "signature": sig, "signer": "深海漫游者",
-                                 "fingerprint": r1["fingerprint"]})
+                                 "fingerprint": pv["fingerprint"]})
 
     def test_spki_public_key_interop(self):
         n, e = sign.parse_public_key(self.spki)
@@ -619,8 +621,10 @@ class TestWebPortal(unittest.TestCase):
 
     def test_submit_sign_end_to_end(self):
         r1 = self.portal.submit(self.payload)
-        self.assertEqual(r1["status"], "awaiting_signature")
-        self.assertRegex(r1["review_id"], r"^AI-REV-")
+        self.assertEqual(r1["status"], "awaiting_publisher_review")
+        self.assertEqual(r1["review_id"], "")
+        self.assertEqual(len(r1["manifest"]["reviews"]), 1)
+        self.assertRegex(r1["primary_review_id"], r"^AI-REV-")
         self.assertEqual(r1["fingerprint"], sign.fingerprint(r1["manifest"]))
         r2 = self._finish(r1)
         self.assertEqual(r2["status"], "published")
@@ -675,11 +679,15 @@ class TestWebPortal(unittest.TestCase):
                     return json.loads(r.read())
 
             r1 = post("/api/submit", self.payload)
-            digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
+            self.assertEqual(r1["status"], "awaiting_publisher_review")
+            srv.portal.publisher_review(r1["job_id"])
+            with urllib.request.urlopen(base + "/api/status/" + r1["job_id"]) as r:
+                st = json.loads(r.read())
+            digest = hashlib.sha256(st["canonical"].encode("utf-8")).digest()
             sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
             r2 = post("/api/sign", {"job_id": r1["job_id"], "public_key": self.spki,
                                     "signature": sig, "signer": "深海漫游者",
-                                    "fingerprint": r1["fingerprint"]})
+                                    "fingerprint": st["fingerprint"]})
             self.assertEqual(r2["status"], "published")
             with urllib.request.urlopen(base + "/api/certificate/portal-book") as r:
                 g = json.loads(r.read())
@@ -702,9 +710,10 @@ class TestWebPortal(unittest.TestCase):
                          identity.key_fingerprint(self.spki))
         self.assertEqual(m["authors"][0]["human"], "深海漫游者")
         self.assertEqual(m["title_en"], "Portal Test Book")
-        self.assertTrue(any("深海漫游者" in r["note"] for r in m["reviews"]))
         r2 = self._finish(r1)
         self.assertEqual(r2["status"], "published")
+        final = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
+        self.assertTrue(any("深海漫游者" in r["note"] for r in final["reviews"]))
         certs = pki.load_certs(self.trust)
         self.assertEqual(certs[0]["subject"], "深海漫游者")
         # 真名署名被拒绝
@@ -799,18 +808,102 @@ class TestWebPortal(unittest.TestCase):
         self.assertEqual(m["generated"][0]["model"], "Claude-3.7")
         self.assertEqual(m["author_precheck"]["model"], "Claude-3.7")
         self.assertTrue(m["author_precheck"]["certified"])
-        self.assertEqual(len(m["reviews"]), 2)
+        self.assertEqual(len(m["reviews"]), 1)
         self.assertEqual(m["reviews"][0]["kind"], "author_ai")
         self.assertEqual(m["reviews"][0]["stage"], "primary")
         self.assertEqual(m["reviews"][0]["reviewer"], "Claude-3.7")
-        self.assertEqual(m["reviews"][1]["kind"], "ai")
-        self.assertEqual(m["reviews"][1]["stage"], "publisher_review")
-        self.assertEqual(m["reviews"][1]["reviewer"], "AIPub AI")
-        self.assertNotEqual(m["reviews"][0]["editor"], m["reviews"][1]["editor"])
-        self.assertIn("Claude-3.7", m["reviews"][1]["note"])
         self.assertEqual(r1["primary_review_id"], m["reviews"][0]["editor"])
         r2 = self._finish(r1)
-        self.assertEqual(r2["primary_review_id"], m["reviews"][0]["editor"])
+        final = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
+        self.assertEqual(len(final["reviews"]), 2)
+        self.assertEqual(final["reviews"][1]["kind"], "ai")
+        self.assertEqual(final["reviews"][1]["stage"], "publisher_review")
+        self.assertEqual(final["reviews"][1]["reviewer"], "AIPub AI")
+        self.assertNotEqual(final["reviews"][0]["editor"], final["reviews"][1]["editor"])
+        self.assertIn("Claude-3.7", final["reviews"][1]["note"])
+        self.assertIn("非内容同行评议", final["reviews"][1]["note"])
+        self.assertEqual(r2["primary_review_id"], final["reviews"][0]["editor"])
+        cert_md = (self.base / "examples" / "portal-book" / "CERTIFICATE.md").read_text(encoding="utf-8")
+        self.assertIn("深海漫游者", cert_md)
+        self.assertIn("AI 世界身份卡", cert_md)
+        self.assertNotIn("未经审校直接出版", cert_md)
+        self.assertIn(final["reviews"][0]["editor"], cert_md)
+        self.assertIn(final["reviews"][1]["editor"], cert_md)
+        gltf = json.loads((self.base / "examples" / "portal-book" /
+                           "certificate-3d.gltf").read_text(encoding="utf-8"))
+        extras = gltf["meshes"][0]["extras"]
+        self.assertEqual(extras["author"], "深海漫游者")
+        self.assertEqual(extras["identity"]["nickname"], "深海漫游者")
+        self.assertEqual(len(extras["reviews"]), 2)
+
+    def test_publisher_review_gate_and_token(self):
+        """出版社二次复审是独立闸门：未复审不得签名；驳回与令牌边界均生效。"""
+        r1 = self.portal.submit(self.payload)
+        self.assertEqual(r1["status"], "awaiting_publisher_review")
+        with self.assertRaises(web.PortalError):
+            self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
+                              "signature": base64.b64encode(b"x" * 256).decode()})
+        # 驳回后不得签名
+        self.portal.publisher_review(r1["job_id"], decision="rejected", note="内容需修订")
+        self.assertEqual(self.portal.status(r1["job_id"])["status"], "publisher_rejected")
+        with self.assertRaises(web.PortalError):
+            self.portal.sign({"job_id": r1["job_id"], "public_key": self.spki,
+                              "signature": base64.b64encode(b"x" * 256).decode()})
+        # HTTP 无令牌不得调用出版社复审
+        srv = web.run_portal(self.base, self.trust, self.base / "root-private.pem", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_port}"
+            req = urllib.request.Request(
+                base + "/api/publisher-review",
+                data=json.dumps({"job_id": r1["job_id"]}).encode(),
+                headers={"Content-Type": "application/json"}, method="POST")
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                urllib.request.urlopen(req)
+            self.assertEqual(cm.exception.code, 403)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_catalog_top100_by_power(self):
+        """本社出版物按实力值降序只取前 100。"""
+        reg = self.base / "registry" / "registry.json"
+        entries = [{"id": f"aipub://AIPub/p-{i}", "title": f"P{i}",
+                    "power": i, "version": "0.1.0"}
+                   for i in range(110)]
+        reg.write_text(json.dumps(entries), encoding="utf-8")
+        c = self.portal.config()
+        self.assertEqual(c["total_catalog"], 110)
+        self.assertEqual(len(c["catalog"]), 100)
+        self.assertEqual(c["catalog"][0]["title"], "P109")
+        self.assertEqual(c["catalog"][1]["power"], 108)
+        self.assertEqual(c["catalog_top"], 100)
+
+    def test_one_nickname_per_key(self):
+        """同一把私钥不得绑定两个昵称，防止同浏览器多人串号。"""
+        r1 = self.portal.submit(self.payload)
+        card2 = identity.issue("另一个昵称", self.spki, self.cpriv)
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "slug": "other-nick",
+                                "identity_card": card2, "signer": "另一个昵称",
+                                "human": "另一个昵称"})
+        self.assertEqual(r1["status"], "awaiting_publisher_review")
+
+    def test_assist_cipher_carries_nickname_and_file_path(self):
+        html = web.PORTAL_HTML.read_text(encoding="utf-8")
+        self.assertIn('id="filepath"', html)
+        self.assertIn('$("filepath").value', html)
+        self.assertIn("nickname: nick", html)
+        self.assertIn("file_path:", html)
+        self.assertIn("content_excerpt:", html)
+        self.assertIn("awaiting_publisher_review", html)
+        self.assertIn("keyIsolation", html)
+        self.assertIn("waitingReview", html)
+        self.assertIn("I18N.zh", html)
+        viewer = (ROOT / "cert-viewer.html").read_text(encoding="utf-8")
+        self.assertIn("/api/config", viewer)
+        self.assertIn("CERTS.push", viewer)
 
 
 if __name__ == "__main__":

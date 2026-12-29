@@ -515,6 +515,7 @@ def cmd_portal(args) -> int:
         root_priv=Path(args.root_key).resolve(),
         port=args.port, host=args.host, publisher=args.publisher,
         tls_cert=args.tls_cert, tls_key=args.tls_key,
+        publisher_review_token=getattr(args, "publisher_review_token", None),
     )
     try:
         srv.serve_forever()
@@ -522,6 +523,23 @@ def cmd_portal(args) -> int:
         print("\n投稿台已停止")
     finally:
         srv.server_close()
+    return 0
+
+
+def cmd_portal_review(args) -> int:
+    """出版社二次复审（本地执行）：通过后才允许著作人签名出证。"""
+    from .web import Portal
+    portal = Portal(
+        Path(args.workspace).resolve(), Path(args.trust_dir).resolve(),
+        Path(args.root_key).resolve(),
+    )
+    r = portal.publisher_review(
+        args.job_id, note=args.note or "", gaps=args.gaps or "",
+        decision="rejected" if args.reject else "approved",
+    )
+    print(f"出版社复审: {r['review_id']}  {r['decision']}  任务 {r['job_id']}")
+    print(f"  意见: {r['note']}")
+    print(f"  新清单指纹: {r['fingerprint']}")
     return 0
 
 
@@ -634,8 +652,8 @@ def _render_certificate(manifest: dict) -> str:
         "└──────────────────────────────────────────────────────────┘",
         "",
         "▓▓▓ 知识产权 / INTELLECTUAL PROPERTY ▓▓▓",
-        f"  权属声明：本出版物由真人责任主体出版，授权协议 {license_}。",
-        "  人机协作署名（真人责任主体 + AI 合著者）：",
+        f"  授权协议：{license_}；著作人身份以 AI 世界昵称与密钥绑定为准。",
+        "  人机协作署名（著作人 / 责任主体 + AI 合著者）：",
     ]
     for a in manifest.get("authors", []):
         human = a.get("human") or "?"
@@ -643,9 +661,15 @@ def _render_certificate(manifest: dict) -> str:
         if ai:
             contrib = a.get("contribution")
             pct = f"  贡献占比 {int(contrib*100)}%" if contrib else ""
-            lines.append(f"    ● {human}（真人责任主体）× {ai}（AI 合著者）{pct}")
+            lines.append(f"    ● {human}（著作人 / 责任主体）× {ai}（AI 合著者）{pct}")
         else:
-            lines.append(f"    ● {human}（真人责任主体）")
+            lines.append(f"    ● {human}（著作人 / 责任主体）")
+    ident = manifest.get("identity") or {}
+    if ident:
+        lines.append(
+            f"  AI 世界身份卡：{ident.get('nickname', '?')} ↔ 密钥 {ident.get('key_fingerprint', '?')}"
+            f"（卡指纹 {str(ident.get('card_fingerprint', '?'))[:16]}…）"
+        )
     lines += [
         f"  生成溯源：{gen.get('model', '?')} @ {pub_date}"
         f"（prompt 指纹 {gen.get('prompt_sha256', '?')[:16]}…）",
@@ -809,6 +833,8 @@ def cmd_cert3d(args) -> int:
         return 1
     out = root / "certificate-3d.gltf"
     generate(manifest, out)
+    # 复审与签名后重渲染文本证书，确保著作人昵称与两级审校记录同步入证
+    (root / "CERTIFICATE.md").write_text(_render_certificate(manifest), encoding="utf-8")
     print(f"3D 证书已生成: {out}")
     print("  六面：正面(编号指纹) / 背面(标题) / 左面(署名) / 右面(溯源把关)")
     print("  顶面(引用钥匙) / 底面(实力值) —— 图案由内容哈希驱动，每本独一无二")
@@ -1025,7 +1051,19 @@ def main(argv=None) -> int:
     p_port.add_argument("--publisher", default="AIPub", help="出版社命名空间")
     p_port.add_argument("--tls-cert", help="TLS 证书 PEM（非本机监听必填）")
     p_port.add_argument("--tls-key", help="TLS 私钥 PEM（非本机监听必填）")
+    p_port.add_argument("--publisher-review-token",
+                        help="可选：允许持此令牌的协助 AI 自动完成出版社形式复审；默认仅本地 CLI 复审")
     p_port.set_defaults(func=cmd_portal)
+
+    p_prev = sub.add_parser("portal-review", help="出版社二次复审（本地闸门，通过后著作人才能签名出证）")
+    p_prev.add_argument("job_id", help="投稿任务编号")
+    p_prev.add_argument("--note", help="复审意见（默认生成形式复审意见）")
+    p_prev.add_argument("--gaps", help="复审发现的缺口")
+    p_prev.add_argument("--reject", action="store_true", help="驳回该投稿")
+    p_prev.add_argument("--workspace", default=".")
+    p_prev.add_argument("--trust-dir", default="trust")
+    p_prev.add_argument("--root-key", default=str(Path.home() / ".aipub" / "root-private.pem"))
+    p_prev.set_defaults(func=cmd_portal_review)
 
     args = parser.parse_args(argv)
     try:

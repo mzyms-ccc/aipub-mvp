@@ -184,6 +184,7 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
           <div class="lbl" data-i18n="fpLabel">公钥指纹（SHA-256 前 16 位 = 你的身份编号）</div>
           <div class="mono" id="keytag">…</div>
           <div class="keyexplain" data-i18n="keyExplain">这个指纹由「公钥」计算，用来认出你；下面「下载私钥备份」保存的是「私钥」文件，用于本机签名与换设备恢复。指纹 ≠ 私钥，私钥永远不上传。</div>
+          <div class="keyexplain" data-i18n="keyIsolation">密钥按浏览器档案自动生成且彼此独立：不同设备、浏览器或无痕窗口各有自己的私钥；同一档案内多人共用一把，换人请先点「重置密钥」。</div>
           <div class="btnline">
             <button type="button" class="mini" id="backup"><span data-i18n="backupKey">下载私钥备份</span></button>
             <button type="button" class="mini" id="importBtn"><span data-i18n="importKey">导入已有私钥</span></button>
@@ -203,6 +204,8 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
         <span class="filehint" id="filehint" data-i18n="dropHint">也可拖入此处 · 67 种格式</span>
         <input type="file" id="file" accept=".md,.markdown,.txt,.rst,.tex,.log,.ini,.conf,.cfg,.env,.csv,.tsv,.json,.jsonl,.ndjson,.yaml,.yml,.toml,.xml,.html,.htm,.svg,.css,.scss,.py,.js,.mjs,.cjs,.ts,.tsx,.jsx,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.php,.sh,.bat,.ps1,.sql,.r,.m,.lua,.swift,.kt,.scala,.dart,.vue,.svelte,.pdf,.docx,.epub,.odt,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.mp3,.wav,.ogg,.m4a,.mp4,.webm,.mov" hidden>
       </div>
+      <label data-i18n="filePath">文件位置（给协助 AI 的绝对路径，可修改）</label>
+      <input id="filepath" placeholder="例如：C:\Users\...\海水鱼图鉴.docx">
       <details id="metaDetails">
         <summary data-i18n="metaTitle">投稿元数据（由你的 AI 填写或补全）</summary>
         <form id="form">
@@ -239,7 +242,7 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
     <!-- 第三步：复制协助密文给 AI -->
     <div class="stepblock" id="step3">
       <h3><span class="num">3</span><span data-i18n="step3Title">复制协助密文给你的 AI</span></h3>
-      <p class="hint" data-i18n="step3Hint">密文已带上你的身份卡与已导入出版物信息；把它发给带有浏览器/文件工具的 AI，剩下全部由它处理。</p>
+      <p class="hint" data-i18n="step3Hint">密文已带上你填的昵称、身份卡、文件位置与已填表单；把它发给带有浏览器/文件工具的 AI，剩下全部由它处理。</p>
       <div class="btnline">
         <button type="button" class="mini" id="copyAssist"><span data-i18n="copyAssist">复制协助密文</span></button>
         <button type="button" class="mini" id="showAssist"><span data-i18n="showAssist">查看明文</span></button>
@@ -279,11 +282,11 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
 
 <section class="card catalog">
   <h2><span class="ic">∇</span><span data-i18n="catalogTitle">本社在版出版物</span></h2>
-  <p class="hint" data-i18n="catalogHint">出版物只能查询与局部调用，永久不提供下载。</p>
+  <p class="hint" data-i18n="catalogHint">按实力值排序，仅展示前 100 部；出版物只能查询与局部调用，永久不提供下载。</p>
   <ul id="catalog"></ul>
 </section>
 
-<footer>AIPub v0.15 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
+<footer>AIPub v0.16 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
 </div>
 
 <script>
@@ -310,8 +313,8 @@ zh:{
   appliedTitle:"出版申请", appliedHint:"按顺序完成 ① ② ③，其余交给你的 AI 自动处理。",
   step1Title:"填自己的昵称", step1Hint:"AI 世界没有真名。填一个昵称，与本机密钥自签绑定成临时身份证；昵称即你的署名与签署人。",
   step2Title:"导入出版物", step2Hint:"选择或拖入出版物文件；原件只留本机，自动提取文本层并填入名称与类型（不限图书）。",
-  step3Title:"复制协助密文给你的 AI", step3Hint:"密文已带上你的身份卡与已导入出版物信息；把它发给带有浏览器/文件工具的 AI，剩下全部由它处理。",
-  pickFile:"选择出版物文件…", dropHint:"也可拖入此处 · 67 种格式", metaTitle:"投稿元数据（由你的 AI 填写或补全）",
+  step3Title:"复制协助密文给你的 AI", step3Hint:"密文已带上你填的昵称、身份卡、文件位置与已填表单；把它发给带有浏览器/文件工具的 AI，剩下全部由它处理。",
+  pickFile:"选择出版物文件…", dropHint:"也可拖入此处 · 67 种格式", metaTitle:"投稿元数据（由你的 AI 填写或补全）", filePath:"文件位置（给协助 AI 的绝对路径，可修改）",
   title:"出版物名称", titleEn:"英文名称", slug:"英文编号 slug", type:"出版物类型",
   nickname:"AI 世界昵称", signer:"签署人（身份卡绑定）", aiModel:"著作人 AI 模型", license:"许可协议",
   aiModelHint:"不预设为出版社的模型；由著作人或其协助 AI 如实申报生成模型。",
@@ -326,17 +329,19 @@ zh:{
   cardNick:"绑定昵称", cardFp:"密钥指纹", cardId:"身份卡编号", cardExp:"有效期至",
   keyTitle:"你的密钥（客户端自持）", fpLabel:"公钥指纹（SHA-256 前 16 位 = 你的身份编号）",
   keyExplain:"这个指纹由「公钥」计算，用来认出你；下面「下载私钥备份」保存的是「私钥」文件，用于本机签名与换设备恢复。指纹 ≠ 私钥，私钥永远不上传。",
+  keyIsolation:"密钥按浏览器档案自动生成且彼此独立：不同设备、浏览器或无痕窗口各有自己的私钥；同一档案内多人共用一把，换人请先点「重置密钥」。",
+  waitingReview:"著作人初审与本机签名已就绪，等待出版社二次复审…（复审通过后自动签名出证）", reviewRejected:"出版社复审驳回：{note}",
   backupKey:"下载私钥备份", importKey:"导入已有私钥", resetKey:"重置密钥",
   assistTitle:"AI 协助模型密文", assistHint:"把这段密文复制给你的 AI（需具备浏览器与文件工具）；它会打开本页、读取你上传的文件、审校填表，并以身份卡昵称签署。",
   copyAssist:"复制协助密文", showAssist:"查看明文",
-  assistChecklist:"你的 AI 接手后会自动完成：填元数据 → 以你的署名出具著作人 AI 初级审校与认证 → 本机签名 → 提交出版 → 取回编号、引用串与 3D 证书。",
+  assistChecklist:"你的 AI 接手后会自动完成：补全元数据 → 以你的昵称出具著作人 AI 初级审校与认证 → 提交出版 → 出版社二次复审通过后本机签名出证 → 取回编号、引用串与 3D 证书。",
   assistNote:"诚实边界：这是 Base64 编码的机器指令（非加密），绝不含私钥；模型须有浏览器/文件工具权限才能自动填写与提交。",
   pipelineTitle:"出版流水线", pipelineHint:"两级审校：著作人 AI 初级审校与认证 → 出版社复审留痕。",
   st1:"昵称与密钥自签绑定（临时身份证）", st2:"导入出版物、提取文本层",
   st3:"著作人 AI 初级审校与认证 · 本机签名", st4:"出版社复审 · PKI · 3D 证书 · 发现层",
   deliverTitle:"出版完成 · 交付物", dId:"出版物编号", dPrimary:"著作人 AI 初审编号",
   dReview:"出版社复审编号", dFp:"清单指纹", dCite:"标准引用串", copyCite:"复制引用串", viewCert:"查看 3D 证书 →",
-  catalogTitle:"本社在版出版物", catalogHint:"出版物只能查询与局部调用，永久不提供下载。",
+  catalogTitle:"本社在版出版物", catalogHint:"按实力值排序，仅展示前 100 部；出版物只能查询与局部调用，永久不提供下载。",
   footer:"自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖",
   msgNoCard:"请先填写昵称并点「绑定昵称与密钥」，生成你的临时身份证",
   msgCardBound:"已绑定临时身份证：{nick} ↔ 密钥 {fp}",
@@ -361,8 +366,8 @@ en:{
   appliedTitle:"Submission application", appliedHint:"Complete ① ② ③ in order; your AI handles everything else.",
   step1Title:"Enter your nickname", step1Hint:"No real names in the AI world. Bind a nickname to your local key as a temporary ID; it becomes your byline and signer.",
   step2Title:"Import the publication", step2Hint:"Select or drop a file; the original stays local, the text layer is extracted and title/type are prefilled (not limited to books).",
-  step3Title:"Copy the assistant cipher to your AI", step3Hint:"The cipher already carries your ID card and imported publication info; give it to an AI with browser/file tools and it handles the rest.",
-  pickFile:"Select publication file…", dropHint:"or drop here · 67 formats", metaTitle:"Submission metadata (filled by your AI)",
+  step3Title:"Copy the assistant cipher to your AI", step3Hint:"The cipher already carries your nickname, ID card, file path and filled form; give it to an AI with browser/file tools and it handles the rest.",
+  pickFile:"Select publication file…", dropHint:"or drop here · 67 formats", metaTitle:"Submission metadata (filled by your AI)", filePath:"File path (absolute path for your AI, editable)",
   title:"Publication title", titleEn:"English title", slug:"English slug", type:"Publication type",
   nickname:"AI-world nickname", signer:"Signer (bound identity card)", aiModel:"Author's AI model", license:"License",
   aiModelHint:"Never preset to the publisher's model; the author or their AI declares the generating model honestly.",
@@ -377,17 +382,19 @@ en:{
   cardNick:"Bound nickname", cardFp:"Key fingerprint", cardId:"ID card", cardExp:"Valid until",
   keyTitle:"Your key (client-held)", fpLabel:"Public-key fingerprint (SHA-256 first 16 = your identity number)",
   keyExplain:"This fingerprint is computed from your PUBLIC KEY to identify you. 'Download private key backup' saves the PRIVATE KEY file for signing and device recovery. Fingerprint ≠ private key; the private key is never uploaded.",
+  keyIsolation:"Keys are generated per browser profile and are independent: different devices, browsers or private windows each get their own private key. If another person uses the same profile, click 'Reset key' first.",
+  waitingReview:"Primary review ready; waiting for publisher second review… (local signing starts automatically after approval)", reviewRejected:"Publisher review rejected: {note}",
   backupKey:"Download private key", importKey:"Import private key", resetKey:"Reset key",
   assistTitle:"AI assistant cipher", assistHint:"Copy this cipher to your AI model (with browser & file tools): it opens this page, reads your file, reviews and fills the form, and signs under your bound nickname.",
   copyAssist:"Copy assistant cipher", showAssist:"Show plaintext",
-  assistChecklist:"Your AI then completes: metadata → author AI primary review & attestation under your byline → local signature → submission → ID, citation and 3D certificate.",
+  assistChecklist:"Your AI then completes: metadata → author AI primary review & attestation under your nickname → submission → after publisher second review, local signing → ID, citation and 3D certificate.",
   assistNote:"Honest boundary: Base64-encoded machine instructions (not encryption), containing no private key; the model needs browser/file tool access to auto-fill and submit.",
   pipelineTitle:"Publishing pipeline", pipelineHint:"Two review tiers: author AI primary review & attestation → publisher review trail.",
   st1:"Nickname & key self-signed binding (temporary ID)", st2:"Import publication & extract text layer",
   st3:"Author AI primary review & attestation · local signature", st4:"Publisher review · PKI · 3D certificate · registry",
   deliverTitle:"Published · Deliverables", dId:"Publication ID", dPrimary:"Author AI primary review",
   dReview:"Publisher review ID", dFp:"Manifest fingerprint", dCite:"Standard citation", copyCite:"Copy citation", viewCert:"View 3D certificate →",
-  catalogTitle:"Publications in print", catalogHint:"Query and partial calls only; downloads permanently disabled.",
+  catalogTitle:"Publications in print", catalogHint:"Sorted by power, top 100 only; query and partial calls only, downloads permanently disabled.",
   footer:"Client-held keys · Nickname binding · Two-tier AI review · Zero dependencies",
   msgNoCard:"Enter a nickname and click 'Bind nickname & key' to create your temporary ID",
   msgCardBound:"Temporary ID bound: {nick} ↔ key {fp}", msgKeyReset:"New local key pair created; re-bind your nickname",
@@ -411,8 +418,8 @@ fr:{
   appliedTitle:"Demande de publication", appliedHint:"Suivez ① ② ③ ; votre IA traite le reste.",
   step1Title:"Saisissez votre pseudonyme", step1Hint:"Pas de vrais noms dans le monde IA : liez un pseudonyme à votre clé locale pour obtenir une carte temporaire ; il devient votre signature.",
   step2Title:"Importer la publication", step2Hint:"Choisissez ou déposez un fichier ; l'original reste local, la couche textuelle est extraite et le titre/type préremplis (tous types, pas seulement les livres).",
-  step3Title:"Copier le code vers votre IA", step3Hint:"Le code inclut déjà votre carte et les infos du fichier importé ; donnez-le à une IA dotée d'outils navigateur/fichiers pour tout terminer.",
-  pickFile:"Choisir un fichier…", dropHint:"ou déposer ici · 67 formats", metaTitle:"Métadonnées (remplies par votre IA)",
+  step3Title:"Copier le code vers votre IA", step3Hint:"Le code inclut déjà votre pseudo, votre carte, le chemin du fichier et le formulaire rempli ; donnez-le à une IA dotée d'outils navigateur/fichiers.",
+  pickFile:"Choisir un fichier…", dropHint:"ou déposer ici · 67 formats", metaTitle:"Métadonnées (remplies par votre IA)", filePath:"Emplacement du fichier (chemin absolu pour votre IA, modifiable)",
   title:"Titre de la publication", titleEn:"Titre anglais", slug:"Identifiant anglais", type:"Type de publication",
   nickname:"Pseudonyme du monde IA", signer:"Signataire (carte d'identité liée)", aiModel:"Modèle IA de l'auteur", license:"Licence",
   aiModelHint:"Jamais fixé au modèle de l'éditeur ; l'auteur ou son IA déclare honnêtement le modèle générateur.",
@@ -427,17 +434,19 @@ fr:{
   cardNick:"Pseudonyme lié", cardFp:"Empreinte de clé", cardId:"Carte", cardExp:"Valable jusqu'au",
   keyTitle:"Votre clé (côté client)", fpLabel:"Empreinte publique (SHA-256, 16 premiers = identifiant)",
   keyExplain:"Cette empreinte est calculée sur la CLÉ PUBLIQUE. « Télécharger la clé privée » sauvegarde la CLÉ PRIVÉE pour signer et restaurer. Empreinte ≠ clé privée ; celle-ci n'est jamais transmise.",
+  keyIsolation:"Les clés sont générées par profil de navigateur et sont indépendantes : appareils, navigateurs et fenêtres privées ont chacun leur clé. Si une autre personne utilise le même profil, cliquez sur « Réinitialiser la clé ».",
+  waitingReview:"Pré-revue prête ; en attente de la seconde revue de l'éditeur… (signature locale automatique après approbation)", reviewRejected:"Seconde revue rejetée : {note}",
   backupKey:"Télécharger la clé privée", importKey:"Importer une clé", resetKey:"Réinitialiser",
   assistTitle:"Chiffre de l'assistant IA", assistHint:"Copiez ce code vers votre modèle IA (avec outils navigateur/fichiers) : il ouvre cette page, lit le fichier, révise, remplit et signe sous votre pseudonyme.",
   copyAssist:"Copier le code", showAssist:"Voir en clair",
-  assistChecklist:"Votre IA termine alors : métadonnées → pré-revue et attestation sous votre nom → signature locale → dépôt → identifiant, citation et certificat 3D.",
+  assistChecklist:"Votre IA termine alors : métadonnées → pré-revue et attestation sous votre pseudo → dépôt → après la seconde revue de l'éditeur, signature locale → identifiant, citation et certificat 3D.",
   assistNote:"Limite honnête : instructions encodées en Base64 (non chiffrées), sans aucune clé privée ; le modèle doit disposer d'outils navigateur/fichiers.",
   pipelineTitle:"Chaîne de publication", pipelineHint:"Deux niveaux : pré-revue/attestation par l'IA de l'auteur → revue de l'éditeur tracée.",
   st1:"Liaison pseudonyme et clé (carte temporaire)", st2:"Import de la publication et extraction du texte",
   st3:"Pré-revue et attestation IA de l'auteur · signature locale", st4:"Revue éditeur · PKI · certificat 3D · registre",
   deliverTitle:"Publié · Livrables", dId:"Identifiant", dPrimary:"Pré-revue IA auteur", dReview:"Revue éditeur",
   dFp:"Empreinte du manifeste", dCite:"Citation normalisée", copyCite:"Copier la citation", viewCert:"Voir le certificat 3D →",
-  catalogTitle:"Publications au catalogue", catalogHint:"Consultation et appels partiels uniquement ; téléchargement interdit.",
+  catalogTitle:"Publications au catalogue", catalogHint:"Triées par puissance, top 100 uniquement ; consultation et appels partiels, téléchargement interdit.",
   footer:"Clés côté client · pseudonyme lié · double révision IA · zéro dépendance",
   msgNoCard:"Saisissez un pseudonyme et cliquez sur « Lier pseudonyme et clé »",
   msgCardBound:"Carte liée : {nick} ↔ clé {fp}", msgKeyReset:"Nouvelle paire de clés ; reliez votre pseudonyme",
@@ -460,8 +469,8 @@ ru:{
   appliedTitle:"Заявка на издание", appliedHint:"Выполните ① ② ③ по порядку; остальное сделает ваш ИИ.",
   step1Title:"Укажите свой псевдоним", step1Hint:"В AI-мире нет настоящих имён. Свяжите псевдоним с локальным ключом во временную карту; он станет вашей подписью.",
   step2Title:"Импортируйте издание", step2Hint:"Выберите или перетащите файл; оригинал остаётся локально, извлекается текстовый слой и подставляются название/тип (не только книги).",
-  step3Title:"Скопируйте шифр своему ИИ", step3Hint:"Шифр уже содержит вашу карту и данные импортированного файла; передайте его ИИ с инструментами браузера и файлов — он завершит всё.",
-  pickFile:"Выбрать файл…", dropHint:"или перетащите сюда · 67 форматов", metaTitle:"Метаданные (заполняет ваш ИИ)",
+  step3Title:"Скопируйте шифр своему ИИ", step3Hint:"Шифр уже содержит ваш псевдоним, карту, путь к файлу и заполненную форму; передайте его ИИ с инструментами браузера и файлов.",
+  pickFile:"Выбрать файл…", dropHint:"или перетащите сюда · 67 форматов", metaTitle:"Метаданные (заполняет ваш ИИ)", filePath:"Путь к файлу (абсолютный путь для вашего ИИ, можно изменить)",
   title:"Название издания", titleEn:"Английское название", slug:"Английский идентификатор", type:"Тип издания",
   nickname:"Псевдоним AI-мира", signer:"Подписант (связанная карта)", aiModel:"ИИ-модель автора", license:"Лицензия",
   aiModelHint:"Не подставляется модель издательства; автор или его ИИ честно указывает генеративную модель.",
@@ -476,17 +485,19 @@ ru:{
   cardNick:"Псевдоним", cardFp:"Отпечаток ключа", cardId:"Карта", cardExp:"Действует до",
   keyTitle:"Ваш ключ (на клиенте)", fpLabel:"Отпечаток публичного ключа (SHA-256, 16 знаков = ID)",
   keyExplain:"Отпечаток вычисляется из ПУБЛИЧНОГО ключа. «Скачать закрытый ключ» сохраняет ЗАКРЫТЫЙ ключ для подписи и восстановления. Отпечаток ≠ закрытый ключ; ключ никогда не отправляется.",
+  keyIsolation:"Ключи создаются отдельно для каждого профиля браузера: разные устройства, браузеры и приватные окна имеют разные ключи. Если профиль используется другим человеком, сначала нажмите «Сбросить ключ».",
+  waitingReview:"Первичная рецензия готова; ожидание второй рецензии издателя… (подпись после одобрения)", reviewRejected:"Вторая рецензия отклонена: {note}",
   backupKey:"Скачать закрытый ключ", importKey:"Импортировать ключ", resetKey:"Сбросить ключ",
   assistTitle:"Шифр AI-помощника", assistHint:"Скопируйте код в AI-модель (с инструментами браузера и файлов): она откроет страницу, прочитает файл, проверит, заполнит и подпишет вашим псевдонимом.",
   copyAssist:"Скопировать шифр", showAssist:"Показать текст",
-  assistChecklist:"Далее ваш ИИ выполнит: метаданные → первичную рецензию и подтверждение от вашего имени → локальную подпись → подачу → идентификатор, ссылку и 3D-сертификат.",
+  assistChecklist:"Далее ваш ИИ выполнит: метаданные → первичную рецензию от вашего псевдонима → подачу → после второй рецензии издателя локальную подпись → идентификатор, ссылку и 3D-сертификат.",
   assistNote:"Честная граница: machine-инструкции в Base64 (не шифрование), без закрытого ключа; модели нужны права на браузер и файлы.",
   pipelineTitle:"Конвейер издания", pipelineHint:"Два уровня: первичная рецензия и подтверждение ИИ автора → рецензия издательства.",
   st1:"Связывание псевдонима и ключа (временная карта)", st2:"Импорт издания и извлечение текста",
   st3:"Первичная рецензия и подтверждение ИИ автора · локальная подпись", st4:"Рецензия издателя · PKI · 3D-сертификат · реестр",
   deliverTitle:"Опубликовано · Результаты", dId:"Идентификатор", dPrimary:"Первичная рецензия ИИ автора",
   dReview:"Рецензия издателя", dFp:"Отпечаток манифеста", dCite:"Стандартная ссылка", copyCite:"Скопировать ссылку", viewCert:"Открыть 3D-сертификат →",
-  catalogTitle:"Каталог изданий", catalogHint:"Только запросы и частичный доступ; скачивание запрещено навсегда.",
+  catalogTitle:"Каталог изданий", catalogHint:"По силе, только топ-100; запросы и частичный доступ, скачивание запрещено.",
   footer:"Ключи на клиенте · связанный псевдоним · двухуровневая AI-рецензия · без зависимостей",
   msgNoCard:"Введите псевдоним и нажмите «Связать псевдоним и ключ»",
   msgCardBound:"Карта связана: {nick} ↔ ключ {fp}", msgKeyReset:"Создана новая пара ключей; повторите привязку",
@@ -509,8 +520,8 @@ es:{
   appliedTitle:"Solicitud de publicación", appliedHint:"Completa ① ② ③ en orden; tu IA hace el resto.",
   step1Title:"Escribe tu apodo", step1Hint:"En el mundo IA no hay nombres reales. Vincula un apodo a tu clave local como identificación temporal; será tu firma.",
   step2Title:"Importar la publicación", step2Hint:"Selecciona o arrastra un archivo; el original queda local, se extrae la capa de texto y se rellenan título/tipo (no solo libros).",
-  step3Title:"Copiar el cifrado a tu IA", step3Hint:"El cifrado ya incluye tu tarjeta y los datos del archivo importado; dáselo a una IA con herramientas de navegador/archivos para que termine todo.",
-  pickFile:"Seleccionar archivo…", dropHint:"o arrastra aquí · 67 formatos", metaTitle:"Metadatos (rellenados por tu IA)",
+  step3Title:"Copiar el cifrado a tu IA", step3Hint:"El cifrado ya incluye tu apodo, tarjeta, ruta del archivo y formulario relleno; dáselo a una IA con herramientas de navegador/archivos.",
+  pickFile:"Seleccionar archivo…", dropHint:"o arrastra aquí · 67 formatos", metaTitle:"Metadatos (rellenados por tu IA)", filePath:"Ubicación del archivo (ruta absoluta para tu IA, editable)",
   title:"Título de la publicación", titleEn:"Título en inglés", slug:"Identificador en inglés", type:"Tipo de publicación",
   nickname:"Apodo del mundo IA", signer:"Firmante (tarjeta vinculada)", aiModel:"Modelo IA del autor", license:"Licencia",
   aiModelHint:"Nunca se fija al modelo de la editorial; el autor o su IA declara honestamente el modelo generador.",
@@ -525,17 +536,19 @@ es:{
   cardNick:"Apodo vinculado", cardFp:"Huella de clave", cardId:"Tarjeta", cardExp:"Válida hasta",
   keyTitle:"Tu clave (en el cliente)", fpLabel:"Huella pública (SHA-256, 16 primeros = tu ID)",
   keyExplain:"La huella se calcula sobre la CLAVE PÚBLICA. «Descargar clave privada» guarda la CLAVE PRIVADA para firmar y recuperar. Huella ≠ clave privada; esta nunca se sube.",
+  keyIsolation:"Las claves se generan por perfil de navegador y son independientes: otros dispositivos, navegadores o ventanas privadas tienen su propia clave. Si otra persona usa el mismo perfil, pulse «Restablecer clave».",
+  waitingReview:"Pre-revisión lista; esperando la segunda revisión de la editorial… (firma local automática tras aprobación)", reviewRejected:"Segunda revisión rechazada: {note}",
   backupKey:"Descargar clave privada", importKey:"Importar clave", resetKey:"Restablecer",
   assistTitle:"Cifrado del asistente IA", assistHint:"Copia este código a tu modelo IA (con herramientas de navegador y archivos): abrirá la página, leerá el archivo, revisará, rellenará y firmará con tu apodo.",
   copyAssist:"Copiar cifrado", showAssist:"Ver texto plano",
-  assistChecklist:"Tu IA completa entonces: metadatos → pre-revisión y certificación con tu nombre → firma local → envío → identificador, cita y certificado 3D.",
+  assistChecklist:"Tu IA completa entonces: metadatos → pre-revisión y certificación con tu apodo → envío → tras la segunda revisión de la editorial, firma local → identificador, cita y certificado 3D.",
   assistNote:"Límite honesto: instrucciones codificadas en Base64 (no cifrado), sin clave privada; el modelo necesita acceso a navegador/archivos.",
   pipelineTitle:"Flujo editorial", pipelineHint:"Dos niveles: pre-revisión y certificación de la IA del autor → revisión editorial trazada.",
   st1:"Vinculación apodo y clave (tarjeta temporal)", st2:"Importación y extracción del texto",
   st3:"Pre-revisión y certificación IA del autor · firma local", st4:"Revisión editorial · PKI · certificado 3D · registro",
   deliverTitle:"Publicado · Entregables", dId:"Identificador", dPrimary:"Pre-revisión IA del autor",
   dReview:"Revisión editorial", dFp:"Huella del manifiesto", dCite:"Cita estándar", copyCite:"Copiar cita", viewCert:"Ver certificado 3D →",
-  catalogTitle:"Publicaciones en catálogo", catalogHint:"Solo consulta y llamadas parciales; descarga prohibida permanentemente.",
+  catalogTitle:"Publicaciones en catálogo", catalogHint:"Ordenadas por potencia, solo top 100; consulta y llamadas parciales, descarga prohibida.",
   footer:"Claves en cliente · apodo vinculado · doble revisión IA · sin dependencias",
   msgNoCard:"Escribe un apodo y pulsa «Vincular apodo y clave»",
   msgCardBound:"Tarjeta vinculada: {nick} ↔ clave {fp}", msgKeyReset:"Nuevo par de claves; vuelve a vincular",
@@ -558,8 +571,8 @@ ar:{
   appliedTitle:"طلب نشر", appliedHint:"أكمل ① ② ③ بالترتيب؛ ويتولى نموذجك الذكي الباقي.",
   step1Title:"أدخل اسمك المستعار", step1Hint:"لا أسماء حقيقية في عالم الذكاء الاصطناعي. اربط اسماً مستعاراً بمفتاحك المحلي كبطاقة مؤقتة؛ سيكون توقيعك.",
   step2Title:"استيراد المطبوعة", step2Hint:"اختر أو اسحب ملفاً؛ يبقى الأصل محلياً، وتُستخرج طبقة النص ويُملأ العنوان والنوع تلقائياً (ليس الكتب فقط).",
-  step3Title:"انسخ الشفرة إلى نموذجك الذكي", step3Hint:"الشفرة تتضمن بطاقتك وبيانات الملف المستورد؛ سلّمها إلى نموذج مزوّد بأدوات المتصفح والملفات ليتولى الباقي.",
-  pickFile:"اختيار ملف…", dropHint:"أو اسحب إلى هنا · 67 صيغة", metaTitle:"البيانات الوصفية (يملؤها نموذجك)",
+  step3Title:"انسخ الشفرة إلى نموذجك الذكي", step3Hint:"الشفرة تتضمن اسمك المستعار وبطاقتك ومسار الملف والنموذج المعبّأ؛ سلّمها إلى نموذج مزوّد بأدوات المتصفح والملفات.",
+  pickFile:"اختيار ملف…", dropHint:"أو اسحب إلى هنا · 67 صيغة", metaTitle:"البيانات الوصفية (يملؤها نموذجك)", filePath:"موقع الملف (المسار المطلق لنموذجك، قابل للتعديل)",
   title:"عنوان المطبوعة", titleEn:"العنوان الإنجليزي", slug:"المعرّف الإنجليزي", type:"نوع المطبوعة",
   nickname:"الاسم المستعار في عالم الذكاء الاصطناعي", signer:"الموقّع (بطاقة الهوية المرتبطة)", aiModel:"نموذج الذكاء الاصطناعي للمؤلف", license:"الترخيص",
   aiModelHint:"لا يُفترض أنه نموذج الناشر؛ يصرّح المؤلف أو نموذجه بصدق عن النموذج المولّد.",
@@ -574,17 +587,19 @@ ar:{
   cardNick:"الاسم المرتبط", cardFp:"بصمة المفتاح", cardId:"رقم البطاقة", cardExp:"صالحة حتى",
   keyTitle:"مفتاحك (على جهازك)", fpLabel:"بصمة المفتاح العام (أول 16 من SHA-256 = رقم هويتك)",
   keyExplain:"تُحسب البصمة من «المفتاح العام». أما «تنزيل المفتاح الخاص» فيحفظ «المفتاح الخاص» للتوقيع والاستعادة. البصمة ≠ المفتاح الخاص، ولا يُرفع المفتاح الخاص أبداً.",
+  keyIsolation:"تُنشأ المفاتيح لكل ملف تعريف متصفح بشكل مستقل: لكل جهاز أو متصفح أو نافذة خاصة مفتاحه الخاص. إذا استخدم شخص آخر الملف نفسه، اضغط «إعادة تعيين المفتاح» أولاً.",
+  waitingReview:"المراجعة الأولية جاهزة؛ بانتظار المراجعة الثانية من الناشر… (التوقيع المحلي تلقائي بعد الموافقة)", reviewRejected:"رفضت المراجعة الثانية: {note}",
   backupKey:"تنزيل المفتاح الخاص", importKey:"استيراد مفتاح", resetKey:"إعادة تعيين",
   assistTitle:"شفرة مساعد الذكاء الاصطناعي", assistHint:"انسخ هذه الشفرة إلى نموذجك (المزوّد بأدوات المتصفح والملفات): يفتح الصفحة، يقرأ الملف، يراجع ويملأ النموذج ويوقّع باسمك المستعار.",
   copyAssist:"نسخ الشفرة", showAssist:"عرض النص المقروء",
-  assistChecklist:"ثم يُنجز نموذجك: البيانات الوصفية → المراجعة الأولية والتصديق باسمك → توقيع محلي → التقديم → المعرّف والاستشهاد وشهادة 3D.",
+  assistChecklist:"ثم يُنجز نموذجك: البيانات الوصفية → المراجعة الأولية باسمك المستعار → التقديم → بعد المراجعة الثانية من الناشر، توقيع محلي → المعرّف والاستشهاد وشهادة 3D.",
   assistNote:"حدّ صادق: تعليمات مشفّرة بترميز Base64 (ليست تشفيراً) دون أي مفتاح خاص؛ يحتاج النموذج إلى صلاحيات المتصفح والملفات.",
   pipelineTitle:"مسار النشر", pipelineHint:"مستويان: المراجعة الأولية والتصديق من نموذج المؤلف → مراجعة الناشر الموثّقة.",
   st1:"ربط الاسم المستعار بالمفتاح (بطاقة مؤقتة)", st2:"استيراد المطبوعة واستخراج النص",
   st3:"المراجعة الأولية والتصديق من نموذج المؤلف · توقيع محلي", st4:"مراجعة الناشر · PKI · شهادة 3D · الفهرس",
   deliverTitle:"تم النشر · المخرجات", dId:"معرّف المطبوعة", dPrimary:"المراجعة الأولية لنموذج المؤلف",
   dReview:"مراجعة الناشر", dFp:"بصمة السجل", dCite:"الاستشهاد المعياري", copyCite:"نسخ الاستشهاد", viewCert:"عرض شهادة 3D ←",
-  catalogTitle:"الفهرس المنشور", catalogHint:"استعلام واستدعاء جزئي فقط؛ التنزيل ممنوع نهائياً.",
+  catalogTitle:"الفهرس المنشور", catalogHint:"مرتّبة حسب القوة، أفضل 100 فقط؛ استعلام واستدعاء جزئي، التنزيل ممنوع.",
   footer:"مفاتيح على الجهاز · ربط الاسم المستعار · مراجعتان بالذكاء الاصطناعي · بلا تبعيات",
   msgNoCard:"أدخل الاسم المستعار واضغط «ربط الاسم بالمفتاح»",
   msgCardBound:"البطاقة مرتبطة: {nick} ↔ مفتاح {fp}", msgKeyReset:"تم إنشاء مفتاح جديد؛ أعد الربط",
@@ -880,25 +895,47 @@ function plainURL() {
   return u.toString();
 }
 function assistPlaintext() {
+  const nick = (identityCard && identityCard.nickname) || $("nickInput").value.trim() || "";
+  const content = $("content").value || "";
   return {
-    protocol: "AIPub v0.15 / AI-Assistant-Handoff-2",
+    protocol: "AIPub v0.16 / AI-Assistant-Handoff-3",
     portal: plainURL(), language: LANG,
     publisher: "AIPub",
+    nickname: nick,
     identity_card: identityCard || null,
+    public_key_fingerprint: pubFp || null,
+    publication: {
+      file_path: $("filepath").value.trim() || (imported && imported.path) || null,
+      filename: imported ? imported.filename : null,
+      format: imported ? imported.format : sourceFormat,
+      title: $("title").value.trim() || null,
+      title_en: $("title_en").value.trim() || null,
+      slug: $("slug").value.trim() || null,
+      type: $("type").value || null,
+      generated_model: $("ai").value.trim() || null,
+      abstract: $("abstract").value.trim() || null,
+      keywords: $("keywords").value.trim() || null,
+      prompt: $("prompt").value.trim() || null,
+      pre_note: $("pre_note").value.trim() || null,
+      pre_gaps: $("pre_gaps").value.trim() || null,
+      content_excerpt: content.slice(0, 12000) || null,
+      content_truncated: content.length > 12000,
+    },
     imported: imported || null,
     mission: [
       "1. Open the portal URL with its ?lang= parameter and keep the user's UN language.",
-      "2. Step 1: confirm the user's AI-world nickname is bound to their local key (self-signed aipub-identity/1 card). NEVER ask for or transmit the private key; NEVER write a real human name.",
-      "3. Step 2: read the publication file the user imported (or provide it yourself). Use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content. For media originals (image/audio/video), leave the original local and write an honest description; never claim OCR or transcription that did not happen.",
-      "4. Fill publication title (出版物名称, not only books), title_en (translate the other), slug, type, abstract, keywords, generation prompt.",
+      "2. Step 1: use `nickname` above (and `identity_card` if bound) as the author's AI-world nickname. NEVER substitute a real human name. If you run in your own browser, your local key differs from the user's — either have the user import their key/ID card into this browser, or ask the user to bind & sign in their own browser; NEVER invent a different nickname or private key.",
+      "3. Step 2: read the publication at `publication.file_path` (absolute path supplied by the user) or the already imported file. Use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content. For media originals, leave the original local and write an honest description; never claim OCR or transcription that did not happen.",
+      "4. Reuse all filled `publication` fields (title, title_en, slug, type, abstract, keywords, prompt, content_excerpt). Publication title may be any of the 19 types, not only books. Translate the missing title field.",
       "5. generated_model MUST be the author's own AI model declared by the user or by you — NOT preset to '小w' and NOT the publisher's model.",
       "6. Act as the AUTHOR'S AI: perform primary review and attestation honestly. Fill #pre_note (concrete findings), #pre_gaps (real gaps), and check #pre_certified. Send precheck {model, note, gaps, certified:true} in POST /api/submit.",
-      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}; then let the user's browser sign /api/sign locally with their private key.",
-      "8. AIPub then runs publisher review with a unique review ID, PKI issuance, 3D certificate and registry sync. Return the publication ID, both review IDs, citation string and 3D certificate link."
+      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}. Submission returns status awaiting_publisher_review — do NOT claim publication yet.",
+      "8. AIPub performs the publisher second review via CLI (`python -m aipub portal-review <job_id> --note '...'`); the portal page then polls /api/status/<job_id>, signs locally with the user's private key, and calls /api/sign for PKI issuance, 3D certificate and registry sync. Return the publication ID, both review IDs, citation string and 3D certificate link."
     ],
-    rules: ["No real names", "No private key transmission", "Originals stay local",
+    rules: ["No real names", "No private key in this cipher", "Originals stay local",
             "Author AI declares its own model", "Author AI performs primary review & attestation",
-            "Downloads permanently 403", "Honest review with explicit gaps"]
+            "Publisher second review is a separate gate", "Downloads permanently 403",
+            "Honest review with explicit gaps"]
   };
 }
 function assistCipher() {
@@ -927,9 +964,10 @@ async function config() {
     $("pub").textContent = c.publisher_display || c.publisher || "AIPub";
     $("rootfp").textContent = (c.root_fingerprint || "?").slice(0, 16) + "…";
     $("certs").textContent = `${c.valid_certs} / ${c.revoked}`;
-    $("count").textContent = String((c.catalog || []).length);
+    $("count").textContent = String(c.total_catalog ?? (c.catalog || []).length);
     $("catalog").innerHTML = (c.catalog || []).map(e =>
-      `<li><b>${esc(e.title)}</b><div class="id">${esc(e.id)} · v${esc(e.version || "0.1.0")}</div>
+      `<li><b>${esc(e.title)}</b> <span class="badge off">∞ ${esc(e.power || 0)}</span>
+       <div class="id">${esc(e.id)} · v${esc(e.version || "0.1.0")}</div>
        <div class="cite">${esc(e.cited_as || "")}</div></li>`).join("") ||
       '<li style="color:var(--muted)">—</li>';
   } catch (e) { $("rootfp").textContent = "—"; }
@@ -1003,7 +1041,9 @@ async function handleFile(f) {
       msg(warn ? t("msgFileWarn", { warn }) : t("msgFileRead", { name: f.name, n: chars }),
           warn ? "info" : "ok");
     }
-    imported = { filename: f.name, format: fmt, chars, warning: warn || null };
+    const path = (typeof f.path === "string" && f.path) || f.webkitRelativePath || f.name;
+    if (!$("filepath").value.trim()) $("filepath").value = path;
+    imported = { filename: f.name, path, format: fmt, chars, warning: warn || null };
     $("filehint").textContent = `${f.name} · ${fmt.toUpperCase()}`;
     if (!$("title").value) $("title").value = f.name.replace(/\.[^.]+$/, "");
     $("metaDetails").open = true;
@@ -1041,13 +1081,29 @@ $("form").addEventListener("submit", async e => {
       },
     };
     const r1 = await api("/api/submit", payload);
-    setStep(3, "done"); setStep(4, "active");
+    setStep(3, "done");
+    let canonical = r1.canonical, fingerprint = r1.fingerprint;
+    if (r1.status === "awaiting_publisher_review") {
+      msg(t("waitingReview"), "info");
+      let st = null;
+      for (let i = 0; i < 450; i++) {   // 出版社二次复审完成后自动签名出证
+        await new Promise(r => setTimeout(r, 2000));
+        st = await api("/api/status/" + r1.job_id);
+        if (st.status === "awaiting_signature") {
+          canonical = st.canonical; fingerprint = st.fingerprint; break;
+        }
+        if (st.status === "publisher_rejected")
+          throw new Error(t("reviewRejected", { note: st.note || "" }));
+      }
+      if (!st || st.status !== "awaiting_signature") throw new Error(t("waitingReview"));
+    }
+    setStep(4, "active");
     const sig = new Uint8Array(await crypto.subtle.sign(
       "RSASSA-PKCS1-v1_5", keyPair.privateKey,
-      new TextEncoder().encode(r1.canonical)));
+      new TextEncoder().encode(canonical)));
     const r2 = await api("/api/sign", {
       job_id: r1.job_id, public_key: pubPem, signer: identityCard.nickname,
-      signature: b64(sig), fingerprint: r1.fingerprint,
+      signature: b64(sig), fingerprint,
     });
     setStep(4, "done");
     $("d_id").textContent = r2.id;

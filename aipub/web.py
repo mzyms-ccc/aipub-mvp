@@ -34,6 +34,7 @@ MAX_BODY = 2_500_000          # 请求体上限（正文 2MB）
 MAX_EXTRACT = 8_000_000       # 文件文本层提取请求上限（原件留本地）
 MAX_CONTENT = 2_000_000       # 正文上限
 MAX_JSON = 16384              # 普通 JSON 请求上限
+CATALOG_TOP = 100             # 本社出版物只展示实力值前 100
 SLUG_SAFE = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
 
 
@@ -49,12 +50,14 @@ class Portal:
     """投稿台业务状态（线程安全）。"""
 
     def __init__(self, workspace: Path, trust_dir: Path, root_priv: Path,
-                 publisher: str = "AIPub", industry: str = "AIPub"):
+                 publisher: str = "AIPub", industry: str = "AIPub",
+                 publisher_review_token: str | None = None):
         self.workspace = Path(workspace).resolve()
         self.trust_dir = Path(trust_dir).resolve()
         self.root_priv = Path(root_priv).resolve()
         self.publisher = publisher
         self.industry = industry
+        self.publisher_review_token = publisher_review_token
         self.examples = self.workspace / "examples"
         self.registry = self.workspace / "registry"
         self.submissions = self.workspace / "submissions"
@@ -105,12 +108,40 @@ class Portal:
             "types": list(PUBLICATION_TYPES),
             "identity_ttl_days": identity.TTL_DAYS,
             "extract_formats": sorted(extract.EXTRACT_FORMATS),
+            "catalog_top": CATALOG_TOP,
+            "total_catalog": len([e for e in catalog if isinstance(e, dict)]),
+            "publisher_review_auto": bool(self.publisher_review_token),
             "catalog": [
                 {"id": e.get("id"), "title": e.get("title"),
-                 "cited_as": e.get("cited_as"), "version": e.get("version")}
-                for e in catalog if isinstance(e, dict)
+                 "cited_as": e.get("cited_as"), "version": e.get("version"),
+                 "power": int(e.get("power") or 0)}
+                for e in sorted(
+                    (e for e in catalog if isinstance(e, dict)),
+                    key=lambda e: (int(e.get("power") or 0),
+                                   str(e.get("synced_at") or "")),
+                    reverse=True,
+                )[:CATALOG_TOP]
             ],
         }
+
+    def _nickname_for_key(self, key_fp: str, card_fp: str = "") -> str:
+        """查该公钥指纹此前绑定过的昵称（身份卡与已签发的出版方证书）。"""
+        if self.identity_file.is_file():
+            for line in self.identity_file.read_text(encoding="utf-8").splitlines():
+                try:
+                    rec = json.loads(line)
+                    if rec.get("card_fingerprint") == card_fp:
+                        continue
+                    fp = rec.get("key_fingerprint") or ""
+                    if fp and (fp == key_fp or key_fp.startswith(fp) or fp.startswith(key_fp)):
+                        return str(rec.get("nickname") or "")
+                except (ValueError, AttributeError):
+                    continue
+        for c in pki.load_certs(self.trust_dir):
+            fp = str(c.get("key_fingerprint") or "")
+            if fp and (fp == key_fp or key_fp.startswith(fp) or fp.startswith(key_fp)):
+                return str(c.get("subject") or "")
+        return ""
 
     def _ai_review_note(self, manifest: dict, content_text: str) -> str:
         """出版方复审意见：在著作人 AI 初级审校与认证基础上核对形式与元数据。"""
@@ -126,9 +157,9 @@ class Portal:
         tail = ("；缺口：" + "、".join(gaps)) if gaps else "；元数据与引用串一致"
         ident = manifest.get("identity") or {}
         pre = manifest.get("author_precheck") or {}
-        return (f"出版方复审（初级审校与认证由著作人 AI {pre.get('model', '?')} 完成）："
-                f"正文 {chars} 字 / {paras} 段，AI 世界昵称 "
-                f"{manifest['authors'][0]['human']} 已与密钥 "
+        return (f"出版社形式复审（非内容同行评议；内容初级审校与认证由著作人 AI "
+                f"{pre.get('model', '?')} 完成）：正文 {chars} 字 / {paras} 段，"
+                f"AI 世界昵称 {manifest['authors'][0]['human']} 已与密钥 "
                 f"{ident.get('key_fingerprint', '?')} 自签绑定，生成溯源已入锁"
                 f"{tail}。形式与元数据通过。")
 
@@ -165,6 +196,13 @@ class Portal:
             raise PortalError("身份卡校验失败: " + "; ".join(card_problems))
         card_fp = identity.fingerprint(card)
         signer = card["nickname"].strip()
+        # 一把密钥只对应一个 AI 世界昵称：同浏览器换人须重置密钥，防止署名串号
+        bound_nick = self._nickname_for_key(card["key_fingerprint"], card_fp)
+        if bound_nick and bound_nick != signer:
+            raise PortalError(
+                f"该密钥已绑定昵称「{bound_nick}」，不能再用「{signer}」署名；"
+                "请先点「重置密钥」生成属于自己的独立私钥"
+            )
         if data.get("signer") and str(data["signer"]).strip() != signer:
             raise PortalError("签署人须与身份卡昵称一致（AI 世界不写真名）")
         if data.get("human") and str(data["human"]).strip() != signer:
@@ -256,47 +294,132 @@ class Portal:
             "reviewer": model, "date": now_iso(), "note": pre_note,
             "gaps": pre_gaps, "certified": True, "decision": "approved",
         })
-        rid = new_review_id(used_ids)
-        m["reviews"].append({
-            "editor": rid, "kind": "ai", "stage": "publisher_review",
-            "reviewer": "AIPub AI", "date": now_iso(),
-            "note": self._ai_review_note(m, content_text),
-            "decision": "approved",
-        })
         write_json(root / "aipub.json", m)
         problems = validate(m, base=root)
         if problems:
-            raise PortalError("AI 审校后校验失败: " + "; ".join(problems))
+            raise PortalError("初级审校后校验失败: " + "; ".join(problems))
 
+        # 出版社二次复审是独立闸门：未通过前不得签名出证
         job = {
             "id": job_id, "slug": slug, "root": str(root),
             "public_key": pub_pem, "signer": signer,
-            "manifest": m, "review_id": rid, "primary_review_id": primary_rid,
-            "status": "awaiting_signature", "created_at": now_iso(),
+            "content_text": content_text,
+            "manifest": m, "review_id": "", "primary_review_id": primary_rid,
+            "status": "awaiting_publisher_review", "created_at": now_iso(),
         }
         with self._lock:
             self.jobs[job_id] = job
             self.used_cards.add(card_fp)
             with self.identity_file.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"card_fingerprint": card_fp,
+                                    "key_fingerprint": card["key_fingerprint"],
                                     "nickname": signer, "ts": now_iso()},
                                    ensure_ascii=False) + "\n")
         self._log("/api/submit", 200, job_id)
-        return {"job_id": job_id, "status": "awaiting_signature",
-                "manifest": m, "review_id": rid,
+        return {"job_id": job_id, "status": job["status"],
+                "manifest": m, "review_id": "",
                 "primary_review_id": primary_rid,
                 "canonical": sign.canonical_bytes(m).decode("utf-8"),
                 "fingerprint": sign.fingerprint(m)}
 
+    def _marker_path(self, job_id: str) -> Path:
+        return self.submissions / job_id / "publisher-review.json"
+
+    def _sync_job(self, job: dict) -> None:
+        """读取出版社本地复审落盘标记，使 CLI 复审与在线服务跨进程衔接。"""
+        if job["status"] != "awaiting_publisher_review":
+            return
+        marker = self._marker_path(job["id"])
+        if not marker.is_file():
+            return
+        try:
+            info = json.loads(marker.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            return
+        if info.get("manifest_fingerprint") != sign.fingerprint(job["manifest"]):
+            raise PortalError("出版社复审与当前清单指纹不一致，请重新复审")
+        if info.get("decision") == "rejected":
+            job["status"] = "publisher_rejected"
+            job["publisher_reject_note"] = str(info.get("note") or "")
+            return
+        with self._lock:
+            job["manifest"] = load_manifest(Path(job["root"]) / "aipub.json")
+            job["review_id"] = str(info.get("review_id") or "")
+            job["status"] = "awaiting_signature"
+
+    def publisher_review(self, job_id: str, note: str = "", gaps: str = "",
+                         decision: str = "approved",
+                         reviewer: str = "AIPub AI") -> dict:
+        """出版社二次复审（独立闸门）：通过后方可由著作人私钥签名出证。"""
+        job_id = str(job_id or "")
+        with self._lock:
+            job = self.jobs.get(job_id)
+        if not job:
+            # 服务重启后从磁盘恢复投稿任务
+            jdir = self.submissions / job_id
+            manifests = sorted(jdir.glob("*/aipub.json")) if jdir.is_dir() else []
+            if not manifests:
+                raise PortalError("投稿任务不存在或已过期")
+            root = manifests[0].parent
+            m = load_manifest(root / "aipub.json")
+            cpriv = root / "content" / "manuscript.md"
+            job = {
+                "id": job_id, "slug": root.name, "root": str(root),
+                "public_key": "", "signer": m["authors"][0]["human"],
+                "content_text": cpriv.read_text(encoding="utf-8") if cpriv.is_file() else "",
+                "manifest": m, "review_id": "",
+                "primary_review_id": (m.get("reviews") or [{}])[0].get("editor", ""),
+                "status": "awaiting_publisher_review", "created_at": now_iso(),
+            }
+            with self._lock:
+                self.jobs[job_id] = job
+        self._sync_job(job)
+        if job["status"] != "awaiting_publisher_review":
+            raise PortalError(f"任务当前状态为 {job['status']}，不进行出版社复审")
+        if decision not in ("approved", "rejected"):
+            raise PortalError("复审结论须为 approved 或 rejected")
+        m = dict(job["manifest"])
+        used_ids = {r.get("editor") for r in m.get("reviews", [])}
+        rid = new_review_id(used_ids)
+        review_note = str(note or "").strip()[:2000] or (
+            self._ai_review_note(m, job.get("content_text", ""))
+            if decision == "approved" else "出版社复审驳回"
+        )
+        m.setdefault("reviews", []).append({
+            "editor": rid, "kind": "ai", "stage": "publisher_review",
+            "reviewer": reviewer, "date": now_iso(),
+            "note": review_note, "gaps": str(gaps or "").strip()[:1000],
+            "decision": decision,
+        })
+        write_json(Path(job["root"]) / "aipub.json", m)
+        marker = self._marker_path(job_id)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps({
+            "review_id": rid, "decision": decision, "reviewer": reviewer,
+            "note": review_note, "gaps": str(gaps or "").strip()[:1000],
+            "manifest_fingerprint": sign.fingerprint(m), "ts": now_iso(),
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        with self._lock:
+            job["manifest"] = m
+            job["review_id"] = rid
+            job["status"] = "awaiting_signature" if decision == "approved" else "publisher_rejected"
+        self._log("publisher-review", 200, job_id)
+        return {"job_id": job_id, "review_id": rid, "decision": decision,
+                "status": job["status"], "note": review_note,
+                "fingerprint": sign.fingerprint(m)}
+
     def sign(self, data: dict) -> dict:
-        """阶段二：验客户自持签名 → 签出版方证书 → 3D 证书 → registry。"""
+        """阶段三：验客户自持签名 → 签出版方证书 → 3D 证书 → registry。"""
         job_id = str(data.get("job_id") or "")
         with self._lock:
             job = self.jobs.get(job_id)
         if not job:
             raise PortalError("投稿任务不存在或已过期")
+        self._sync_job(job)
+        if job["status"] == "awaiting_publisher_review":
+            raise PortalError("出版社二次复审尚未完成，暂不能签名出证")
         if job["status"] != "awaiting_signature":
-            raise PortalError("该任务已完成，无需重复签名")
+            raise PortalError("该任务已完成或被驳回，无需重复签名")
         pub_pem = str(data.get("public_key") or "").strip()
         if pub_pem != job["public_key"].strip():
             raise PortalError("签名公钥与投稿时不一致")
@@ -374,7 +497,14 @@ class Portal:
             job = self.jobs.get(job_id)
         if not job:
             raise PortalError("投稿任务不存在")
+        self._sync_job(job)
+        m = job["manifest"]
         return {"job_id": job_id, "status": job["status"],
+                "review_id": job.get("review_id", ""),
+                "primary_review_id": job.get("primary_review_id", ""),
+                "note": job.get("publisher_reject_note", ""),
+                "canonical": sign.canonical_bytes(m).decode("utf-8"),
+                "fingerprint": sign.fingerprint(m),
                 "result": job.get("result")}
 
     def certificate(self, slug: str) -> dict:
@@ -507,6 +637,20 @@ class PortalHandler(BaseHTTPRequestHandler):
             elif path == "/api/submit":
                 data = self._read_body(MAX_BODY)
                 self._json(200, portal.submit(data))
+            elif path == "/api/publisher-review":
+                data = self._read_body(MAX_JSON)
+                if not portal.publisher_review_token or \
+                        str(data.get("token") or "") != portal.publisher_review_token:
+                    portal._log("/api/publisher-review", 403, "token required")
+                    return self._json(403, {"error":
+                        "出版社二次复审须由出版社本地执行："
+                        "python -m aipub portal-review <job_id> --note '...'（或配置 --publisher-review-token）"})
+                self._json(200, portal.publisher_review(
+                    str(data.get("job_id") or ""),
+                    note=str(data.get("note") or ""),
+                    gaps=str(data.get("gaps") or ""),
+                    decision=str(data.get("decision") or "approved"),
+                ))
             elif path == "/api/sign":
                 data = self._read_body(MAX_JSON)
                 self._json(200, portal.sign(data))
@@ -524,12 +668,14 @@ class PortalHandler(BaseHTTPRequestHandler):
 def run_portal(workspace: Path, trust_dir: Path, root_priv: Path,
                port: int = 8788, host: str = "127.0.0.1",
                publisher: str = "AIPub",
-               tls_cert: str | None = None, tls_key: str | None = None) -> ThreadingHTTPServer:
+               tls_cert: str | None = None, tls_key: str | None = None,
+               publisher_review_token: str | None = None) -> ThreadingHTTPServer:
     """启动 Web 投稿台；非本机监听必须启用 TLS。"""
     loopback = host in ("127.0.0.1", "localhost", "::1")
     if not loopback and not (tls_cert and tls_key):
         raise ValueError("非本机监听必须启用 TLS（--tls-cert / --tls-key）")
-    portal = Portal(workspace, trust_dir, root_priv, publisher)
+    portal = Portal(workspace, trust_dir, root_priv, publisher,
+                    publisher_review_token=publisher_review_token)
     srv = ThreadingHTTPServer((host, port), PortalHandler)
     srv.portal = portal
     srv.limiter = RateLimiter(30, 0.5)

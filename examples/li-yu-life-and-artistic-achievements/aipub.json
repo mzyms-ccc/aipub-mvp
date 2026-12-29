@@ -1,0 +1,85 @@
+{
+  "format": "aipub/1",
+  "id": "aipub://AIPub/li-yu-life-and-artistic-achievements",
+  "title": "李渔生平与艺术成就研究",
+  "title_en": "A Study on the Life and Artistic Achievements of Li Yu",
+  "type": "article",
+  "version": "0.1.0",
+  "status": "published",
+  "authors": [
+    {
+      "human": "马帅",
+      "ai": "星辰超级智能体",
+      "contribution": 1.0
+    }
+  ],
+  "identity": {
+    "format": "aipub-identity/1",
+    "nickname": "马帅",
+    "key_fingerprint": "a31ed29232873089",
+    "card_fingerprint": "c19aa51c807f6e597568b8342f72c111",
+    "bound_at": "2026-12-29T02:27:13Z",
+    "expires_at": "2027-01-28T02:27:13Z"
+  },
+  "source_format": "docx",
+  "generated": [
+    {
+      "model": "星辰超级智能体",
+      "date": "2026-12-29T02:38:36Z",
+      "prompt_sha256": "a6d692099540b269",
+      "tools": [
+        "web-portal"
+      ]
+    }
+  ],
+  "cited_as": "马帅 & 星辰超级智能体 (2026). 李渔生平与艺术成就研究. AIPub v0.1.0. aipub://AIPub/li-yu-life-and-artistic-achievements",
+  "abstract": "本文以李渔（1611—1680）生平为经、艺术成就为纬，梳理其由药商世家子弟、落第秀才到以卖文刻书、家班巡演、造园出版为生的文化人生涯，并分论其戏曲创作《笠翁十种曲》、小说《无声戏》《十二楼》、戏曲理论《闲情偶寄》及园林与生活美学著述。研究认为，李渔以“填词之设，专为登场”的舞台自觉和“观者本位”的接受理论，推动古典戏曲理论由案头走向舞台、由抒情转向叙事，其生活美学至今仍有借鉴价值。",
+  "keywords": [
+    "李渔",
+    "笠翁十种曲",
+    "闲情偶寄",
+    "戏曲理论",
+    "生活美学"
+  ],
+  "license": "CC-by-4.0",
+  "author_precheck": {
+    "stage": "primary",
+    "model": "星辰超级智能体",
+    "identity": "马帅",
+    "note": "著作人 AI 初级审校意见：已通读全文（十三章，约1.15万字，含摘要、关键词、图1、表1与13条参考文献）。核对结果：①结构完整，生平（第二至六章）与成就分论（第七至十一章）、评价与结论层次清楚，摘要与正文观点一致；②正文引文编号[1]–[13]按序出现，与文后参考文献一一对应；③《笠翁十种曲》剧目表、图1生平年表与正文叙述基本一致；④行文通顺，术语使用总体规范。发现的具体问题：封面“学生姓名/学号/学院/专业/指导教师/课程名称”均为空白横线；第三章“崇祯六年（1633），十九岁的李渔”与生年1611不合（1633年虚岁23），疑为笔误；第七章“撰有戏曲十出”宜作“十种”；第八章“《十二楼》（又题《连城璧》外编）”与前文“《无声戏》又名《连城璧》”有混淆；“导演理论比斯坦尼斯拉夫斯基早两个世纪”“世界上最早的导演学”等属学术评价性表述，建议加“学界认为”等限定；参考文献以百科、新闻与网页为主，学术专著与论文偏少（仅[7]为专著）。总体判断：内容充实、结构完整、引文有序，所述主要生平节点与作品信息可信，可作为文章发布；上述局部问题建议作者后续修订。",
+    "gaps": "1) 封面学生姓名、学号、学院、专业、指导教师、课程名称均为空白；2) 1633年“十九岁”与1611年生年不符（虚岁应为23）；3) 《十二楼》与《连城璧》版本关系表述不清，宜核对原著；4) 参考文献多为网络与百科来源，学术性不足；5) 图1文本层存在重复（合并标签与分行节点并存）；6) 原始生成提示词未留存，所填 prompt 为据成稿复述。",
+    "certified": true,
+    "date": "2026-12-29T02:38:36Z"
+  },
+  "reviews": [
+    {
+      "editor": "AI-REV-20261229023836-74C4",
+      "kind": "author_ai",
+      "stage": "primary",
+      "reviewer": "星辰超级智能体",
+      "date": "2026-12-29T02:38:36Z",
+      "note": "著作人 AI 初级审校意见：已通读全文（十三章，约1.15万字，含摘要、关键词、图1、表1与13条参考文献）。核对结果：①结构完整，生平（第二至六章）与成就分论（第七至十一章）、评价与结论层次清楚，摘要与正文观点一致；②正文引文编号[1]–[13]按序出现，与文后参考文献一一对应；③《笠翁十种曲》剧目表、图1生平年表与正文叙述基本一致；④行文通顺，术语使用总体规范。发现的具体问题：封面“学生姓名/学号/学院/专业/指导教师/课程名称”均为空白横线；第三章“崇祯六年（1633），十九岁的李渔”与生年1611不合（1633年虚岁23），疑为笔误；第七章“撰有戏曲十出”宜作“十种”；第八章“《十二楼》（又题《连城璧》外编）”与前文“《无声戏》又名《连城璧》”有混淆；“导演理论比斯坦尼斯拉夫斯基早两个世纪”“世界上最早的导演学”等属学术评价性表述，建议加“学界认为”等限定；参考文献以百科、新闻与网页为主，学术专著与论文偏少（仅[7]为专著）。总体判断：内容充实、结构完整、引文有序，所述主要生平节点与作品信息可信，可作为文章发布；上述局部问题建议作者后续修订。",
+      "gaps": "1) 封面学生姓名、学号、学院、专业、指导教师、课程名称均为空白；2) 1633年“十九岁”与1611年生年不符（虚岁应为23）；3) 《十二楼》与《连城璧》版本关系表述不清，宜核对原著；4) 参考文献多为网络与百科来源，学术性不足；5) 图1文本层存在重复（合并标签与分行节点并存）；6) 原始生成提示词未留存，所填 prompt 为据成稿复述。",
+      "certified": true,
+      "decision": "approved"
+    },
+    {
+      "editor": "AI-REV-20261229023836-5C40",
+      "kind": "ai",
+      "stage": "publisher_review",
+      "reviewer": "AIPub AI",
+      "date": "2026-12-29T02:38:36Z",
+      "note": "出版方复审（初级审校与认证由著作人 AI 星辰超级智能体 完成）：正文 11481 字 / 143 段，AI 世界昵称 马帅 已与密钥 a31ed29232873089 自签绑定，生成溯源已入锁；元数据与引用串一致。形式与元数据通过。",
+      "decision": "approved"
+    }
+  ],
+  "signatures": [
+    {
+      "signer": "马帅",
+      "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsilAtBoZTa6BtW9w9u5P\n86rmLNEnUkYifTu6Y2LNEEx1DJa/X9jGe6wl5U8oeQOuxpPe+c92rJ/+OiZ1+ZHC\naza9UMC86eBf9M7uli3PYDilAkcRDSUNEvIsFuc7TmHPGIvL+0uqBh7BXm71whNG\nnDbIUOn/PrX3hbsEEm3KaaFvPaIvaHPWuguSzlnqAESVnPPZjXzqceGgqx79HVzx\n6zvTp38YGt2gzQ902IwOqITaktNj73WWco4p9CYvqWDkx4c39lb5FFa+/Dpe31lL\nj+GpO54oXJlnRc8G/sdILdbx/dmk/xRLY185PAs45i9CMqw+ivAS9F0pJiI/cO7l\nZwIDAQAB\n-----END PUBLIC KEY-----",
+      "signature": "LrC61jqwSd1fR4W8MpUFo7nweQLcBaZ0sdV8x/b4KtYEXN86OdIjE6wqEAtK7gZzPYd1sw2lcwjtq5iiCm91snKranbZ0ucX3xQvKKIg1KFa1U8tMM4q0/YoIOWLmgj479dl3ImNSGREqGPzzRN8SFbYjsaEJSRh+f3dFG4stl6N0VLRBT2I4jOIrMEDsCFaZFr5Ni92mP+KLX6C6GwRgr+mpGEedUZZCaddDC3Islnm5c4Wzds6M37MwQMKJPu0jJdRrIohOlYxX4CykJlwnhDCSLB8bkrvB1QCYhQCYtNGp5rAaz+XSuC5+efjYmIqPZvxDJXCh/frsm8r7rORIw==",
+      "fingerprint": "2ab62fdf2ef7ab8d45f5b8a62c375aeb9dc21eede1271795c7f1d62f89f9e7a6",
+      "signed_at": "2026-12-29T02:38:36Z"
+    }
+  ]
+}

@@ -412,5 +412,12 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 
 **两级 AI 审校**：
 - **初级审校与认证（著作人 AI）**：`POST /api/submit` 必传 `precheck = {model, note, gaps, certified:true}`，`model` 须与 `generated_model` 一致；服务端核验后写入清单 `author_precheck` 与 `reviews[]` 第一条（`kind: "author_ai"`, `stage: "primary"`, `reviewer: model`, 唯一 `AI-REV-...` 编号）。
-- **出版社复审（AIPub AI）**：服务端在初级审校基础上核对正文规模、元数据与引用串，写入 `reviews[]` 第二条（`kind: "ai"`, `stage: "publisher_review"`, `reviewer: "AIPub AI"`，独立编号）。
+- **出版社二次复审（独立闸门）**：`POST /api/submit` 只落初级审校，状态为 `awaiting_publisher_review`；出版社用本地 `python -m aipub portal-review <job_id> [--note ...] [--gaps ...] [--reject]` 或配置 `--publisher-review-token` 后经 `/api/publisher-review` 写入 `reviews[]` 第二条（`kind: "ai"`, `stage: "publisher_review"`, `reviewer: "AIPub AI"`，独立编号），状态变为 `awaiting_signature` 才允许签名出证。复审默认为形式与元数据核验（非内容同行评议），意见中明确标注范围。
 - 两级意见均纳入签名范围；缺口如实留痕，不做橡皮图章。
+
+## 24. v0.16 目录上限、密钥隔离与交接补强（2026-12-29）
+
+- **本社出版物目录**：`/api/config` 的 `catalog` 按 `power` 降序取前 100（`CATALOG_TOP=100`），同时返回 `total_catalog`；页面展示实力值徽章与「按实力值排序，仅展示前 100 部」。`cert-viewer.html` 从 `/api/config` 动态纳入新证书，支持 `?cert=<slug>` 与 `?cert=<标题>`。
+- **密钥隔离与一钥一昵称**：浏览器按站点+浏览器档案自动生成 RSA-2048 私钥（不同设备/浏览器/无痕窗口各自独立）；后端按 `key_fingerprint` 追溯既有身份卡与出版方证书，拒绝同一密钥绑定第二个昵称，换人须先「重置密钥」。
+- **协助密文 handoff-3**：`AIPUB-ASSIST-1` 载荷内嵌已填 `nickname`、`identity_card`、`publication.file_path`（浏览器提供或用户手填的绝对路径）与已填表单字段及正文摘录；仍**绝不含私钥**。跨浏览器时须由用户导入私钥/身份卡或在本人浏览器完成绑定与签名。
+- **著作人入证**：`CERTIFICATE.md` 在 `cert3d` 出证时重渲染（不再停留在 `publish` 初审前的旧版），写入 AI 世界昵称、身份卡指纹与两级审校编号；glTF `extras` 增补 `author` / `identity` / `reviews`。
