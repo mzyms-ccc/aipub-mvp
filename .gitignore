@@ -2,3 +2,7 @@
 *.pdf
 *.miora
 *.zip
+
+# 运行态审计哈希链按部署环境生成，不入库（避免每次请求都污染工作区）
+# 本地可用 python -m aipub audit . --log audit.jsonl 校验完整性
+audit.jsonl
