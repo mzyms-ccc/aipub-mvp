@@ -241,6 +241,9 @@ class Portal:
         model = normalize_model_name(data.get("generated_model"))
         if model == signer:
             raise PortalError("大模型名不能与 AI 世界昵称相同")
+        model_source = str(data.get("generated_model_source") or "author_ai_self_report").strip()
+        if model_source not in ("author_ai_self_report", "author_manual"):
+            raise PortalError("大模型来源须为协助 AI 自报或著作人手填")
         client_name = str(data.get("client_name") or "").strip()[:80]
         # 著作人 AI 初级审校与认证：由著作人侧 AI 出具，出版社核验留痕
         pre = data.get("precheck")
@@ -282,6 +285,7 @@ class Portal:
             "status": "draft",
             "authors": clean_authors,
             "client_name": client_name,
+            "model_source": model_source,
             "identity": {
                 "format": identity.FORMAT,
                 "nickname": signer,
@@ -297,9 +301,9 @@ class Portal:
             "keywords": keywords,
             "license": str(data.get("license") or "CC-by-4.0").strip()[:60],
             "author_precheck": {
-                "stage": "primary", "model": model, "identity": signer,
-                "note": pre_note, "gaps": pre_gaps, "certified": True,
-                "date": now_iso(),
+                "stage": "primary", "model": model, "model_source": model_source,
+                "identity": signer, "note": pre_note, "gaps": pre_gaps,
+                "certified": True, "date": now_iso(),
             },
             "reviews": [],
         }
@@ -337,6 +341,7 @@ class Portal:
         with self._lock:
             self.jobs[job_id] = job
             self.used_cards.add(card_fp)
+            self._save_job(job)
             with self.identity_file.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"card_fingerprint": card_fp,
                                     "key_fingerprint": card["key_fingerprint"],
@@ -352,60 +357,146 @@ class Portal:
     def _marker_path(self, job_id: str) -> Path:
         return self.submissions / job_id / "publisher-review.json"
 
-    def _sync_job(self, job: dict) -> None:
-        """读取出版社本地复审落盘标记，使 CLI 复审与在线服务跨进程衔接。"""
-        if job["status"] != "awaiting_publisher_review":
-            return
-        marker = self._marker_path(job["id"])
-        if not marker.is_file():
-            return
-        try:
-            info = json.loads(marker.read_text(encoding="utf-8"))
-        except (ValueError, OSError):
-            return
-        if info.get("manifest_fingerprint") != sign.fingerprint(job["manifest"]):
-            raise PortalError("出版社复审与当前清单指纹不一致，请重新复审")
-        if info.get("decision") == "rejected":
-            job["status"] = "publisher_rejected"
-            job["publisher_reject_note"] = str(info.get("note") or "")
-            return
-        with self._lock:
-            job["manifest"] = load_manifest(Path(job["root"]) / "aipub.json")
-            job["review_id"] = str(info.get("review_id") or "")
-            job["status"] = "awaiting_signature"
+    def _state_path(self, job_id: str) -> Path:
+        return self.submissions / job_id / "job.json"
 
-    def publisher_review(self, job_id: str, note: str = "", gaps: str = "",
-                         decision: str = "approved",
-                         reviewer: str = "AIPub AI") -> dict:
-        """出版社二次复审（独立闸门）：通过后方可由著作人私钥签名出证。"""
+    def _save_job(self, job: dict) -> None:
+        """持久化投稿任务关键状态（含投稿公钥），支持服务重启后跨进程衔接。"""
+        state = {
+            "id": job["id"], "slug": job["slug"], "root": job["root"],
+            "public_key": job.get("public_key", ""), "signer": job.get("signer", ""),
+            "primary_review_id": job.get("primary_review_id", ""),
+            "review_id": job.get("review_id", ""),
+            "status": job.get("status", ""), "created_at": job.get("created_at", ""),
+        }
+        if job.get("result"):
+            state["result"] = job["result"]
+        p = self._state_path(job["id"])
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(p)
+
+    def _get_job(self, job_id: str) -> dict:
+        """从内存或磁盘恢复投稿任务；重启后仍保留投稿公钥与身份。"""
         job_id = str(job_id or "")
+        if not job_id or "/" in job_id or "\\" in job_id or ".." in job_id:
+            raise PortalError("投稿任务编号无效")
         with self._lock:
             job = self.jobs.get(job_id)
-        if not job:
-            # 服务重启后从磁盘恢复投稿任务
+        if job:
+            return job
+        state_path = self._state_path(job_id)
+        if state_path.is_file():
+            try:
+                state = json.loads(state_path.read_text(encoding="utf-8"))
+            except (ValueError, OSError) as exc:
+                raise PortalError("投稿任务状态文件损坏") from exc
+            root = Path(state["root"])
+            m_path = root / "aipub.json"
+            if not m_path.is_file():
+                raise PortalError("投稿任务不存在或已过期")
+            m = load_manifest(m_path)
+            ms = root / "content" / "manuscript.md"
+            job = {
+                "id": job_id, "slug": state["slug"], "root": str(root),
+                "public_key": str(state.get("public_key") or ""),
+                "signer": str(state.get("signer") or m["authors"][0]["human"]),
+                "content_text": ms.read_text(encoding="utf-8") if ms.is_file() else "",
+                "manifest": m, "review_id": str(state.get("review_id") or ""),
+                "primary_review_id": str(state.get("primary_review_id") or ""),
+                "status": str(state.get("status") or "awaiting_publisher_review"),
+                "created_at": str(state.get("created_at") or now_iso()),
+            }
+            if state.get("result"):
+                job["result"] = state["result"]
+        else:
+            # 兼容旧任务：仅有 submissions/<job_id>/<slug>/aipub.json 与复审标记
             jdir = self.submissions / job_id
             manifests = sorted(jdir.glob("*/aipub.json")) if jdir.is_dir() else []
             if not manifests:
                 raise PortalError("投稿任务不存在或已过期")
             root = manifests[0].parent
             m = load_manifest(root / "aipub.json")
-            cpriv = root / "content" / "manuscript.md"
+            ms = root / "content" / "manuscript.md"
+            pub = ""
+            if m.get("signatures"):
+                pub = str(m["signatures"][0].get("public_key") or "")
+            if not pub:
+                for c in pki.load_certs(self.trust_dir):
+                    if c.get("subject") == m["authors"][0]["human"]:
+                        pub = str(c.get("public_key") or "")
+                        break
             job = {
                 "id": job_id, "slug": root.name, "root": str(root),
-                "public_key": "", "signer": m["authors"][0]["human"],
-                "content_text": cpriv.read_text(encoding="utf-8") if cpriv.is_file() else "",
+                "public_key": pub, "signer": m["authors"][0]["human"],
+                "content_text": ms.read_text(encoding="utf-8") if ms.is_file() else "",
                 "manifest": m, "review_id": "",
                 "primary_review_id": (m.get("reviews") or [{}])[0].get("editor", ""),
                 "status": "awaiting_publisher_review", "created_at": now_iso(),
             }
-            with self._lock:
-                self.jobs[job_id] = job
+        with self._lock:
+            self.jobs[job_id] = job
+            self._save_job(job)
+        return job
+
+    def _sync_job(self, job: dict) -> None:
+        """以磁盘清单与复审标记为准，使 CLI 复审与在线服务跨进程衔接。"""
+        if job["status"] == "published":
+            return
+        m_path = Path(job["root"]) / "aipub.json"
+        if not m_path.is_file():
+            return
+        disk_m = load_manifest(m_path)
+        disk_fp = sign.fingerprint(disk_m)
+        marker = self._marker_path(job["id"])
+        info = None
+        if marker.is_file():
+            try:
+                info = json.loads(marker.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                info = None
+        # 标记缺失时，以磁盘清单中的出版社复审记录兜底
+        pub_reviews = [r for r in disk_m.get("reviews", [])
+                       if r.get("stage") == "publisher_review"]
+        if info is None and pub_reviews:
+            last = pub_reviews[-1]
+            info = {
+                "review_id": last.get("editor", ""),
+                "decision": last.get("decision", "approved"),
+                "reviewer": last.get("reviewer", "AIPub AI"),
+                "note": last.get("note", ""), "gaps": last.get("gaps", ""),
+                "manifest_fingerprint": disk_fp,
+            }
+        if info is None:
+            return
+        if info.get("manifest_fingerprint") != disk_fp:
+            raise PortalError("出版社复审与当前清单指纹不一致，请重新复审")
+        rid = str(info.get("review_id") or "")
+        if not any(r.get("editor") == rid and r.get("stage") == "publisher_review"
+                   for r in disk_m.get("reviews", [])):
+            raise PortalError("出版社复审编号与当前清单不一致，请重新复审")
+        with self._lock:
+            job["manifest"] = disk_m
+            job["review_id"] = rid
+            if info.get("decision") == "rejected":
+                job["status"] = "publisher_rejected"
+                job["publisher_reject_note"] = str(info.get("note") or "")
+            else:
+                job["status"] = "awaiting_signature"
+            self._save_job(job)
+
+    def publisher_review(self, job_id: str, note: str = "", gaps: str = "",
+                         decision: str = "approved",
+                         reviewer: str = "AIPub AI") -> dict:
+        """出版社二次复审（独立闸门）：通过后方可由著作人私钥签名出证。"""
+        job = self._get_job(job_id)
         self._sync_job(job)
         if job["status"] != "awaiting_publisher_review":
             raise PortalError(f"任务当前状态为 {job['status']}，不进行出版社复审")
         if decision not in ("approved", "rejected"):
             raise PortalError("复审结论须为 approved 或 rejected")
-        m = dict(job["manifest"])
+        m = load_manifest(Path(job["root"]) / "aipub.json")
         used_ids = {r.get("editor") for r in m.get("reviews", [])}
         rid = new_review_id(used_ids)
         review_note = str(note or "").strip()[:2000] or (
@@ -419,35 +510,36 @@ class Portal:
             "decision": decision,
         })
         write_json(Path(job["root"]) / "aipub.json", m)
-        marker = self._marker_path(job_id)
+        marker = self._marker_path(job["id"])
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text(json.dumps({
+        tmp = marker.with_name(marker.name + ".tmp")
+        tmp.write_text(json.dumps({
             "review_id": rid, "decision": decision, "reviewer": reviewer,
             "note": review_note, "gaps": str(gaps or "").strip()[:1000],
             "manifest_fingerprint": sign.fingerprint(m), "ts": now_iso(),
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(marker)
         with self._lock:
             job["manifest"] = m
             job["review_id"] = rid
             job["status"] = "awaiting_signature" if decision == "approved" else "publisher_rejected"
-        self._log("publisher-review", 200, job_id)
-        return {"job_id": job_id, "review_id": rid, "decision": decision,
+            self._save_job(job)
+        self._log("publisher-review", 200, job["id"])
+        return {"job_id": job["id"], "review_id": rid, "decision": decision,
                 "status": job["status"], "note": review_note,
                 "fingerprint": sign.fingerprint(m)}
 
     def sign(self, data: dict) -> dict:
         """阶段三：验客户自持签名 → 签出版方证书 → 3D 证书 → registry。"""
-        job_id = str(data.get("job_id") or "")
-        with self._lock:
-            job = self.jobs.get(job_id)
-        if not job:
-            raise PortalError("投稿任务不存在或已过期")
+        job = self._get_job(data.get("job_id"))
         self._sync_job(job)
         if job["status"] == "awaiting_publisher_review":
             raise PortalError("出版社二次复审尚未完成，暂不能签名出证")
         if job["status"] != "awaiting_signature":
             raise PortalError("该任务已完成或被驳回，无需重复签名")
         pub_pem = str(data.get("public_key") or "").strip()
+        if not job.get("public_key"):
+            raise PortalError("投稿公钥缺失，请重新投稿后再签名")
         if pub_pem != job["public_key"].strip():
             raise PortalError("签名公钥与投稿时不一致")
         try:
@@ -521,14 +613,12 @@ class Portal:
         with self._lock:
             job["status"] = "published"
             job["result"] = result
+            self._save_job(job)
         self._log("/api/sign", 200, result["id"])
         return result
 
     def status(self, job_id: str) -> dict:
-        with self._lock:
-            job = self.jobs.get(job_id)
-        if not job:
-            raise PortalError("投稿任务不存在")
+        job = self._get_job(job_id)
         self._sync_job(job)
         m = job["manifest"]
         return {"job_id": job_id, "status": job["status"],

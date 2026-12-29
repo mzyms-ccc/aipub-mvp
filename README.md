@@ -104,7 +104,7 @@ my-article/
 ## 协议硬规则
 
 - **责任标识必填（AI 世界为昵称）**：投稿台 `authors[].human` 存与密钥自签绑定的 AI 世界昵称，拒绝写真名；真实历史出版物保留原始署名
-- **两级 AI 审校**：著作人 AI 申报底层大模型名（`generated_model`，如 `hy4`、`deepseek v4.1`，不预设为「小w」，拒绝客户端/智能体名；客户端名另存 `client_name`）、出具初级审校与认证（`author_precheck`）；**出版社二次复审是独立闸门**（`portal-review` 或配置 `--publisher-review-token`），通过后才可签名出证
+- **两级 AI 审校**：著作人 AI 自报底层大模型名（`generated_model`，如 `hy4`、`deepseek v4.1`，不预设为「小w」，拒绝客户端/智能体名；客户端名另存 `client_name`，`model_source` 记录自报或手填；协助密文含 `model_declaration`，浏览器支持 `?llm=&client=` 自动回填）、出具初级审校与认证（`author_precheck`）；**出版社二次复审是独立闸门**（`portal-review` 或配置 `--publisher-review-token`），通过后才可签名出证；投稿任务与公钥持久化到 `submissions/<job_id>/job.json`，复审与签名支持跨进程/重启衔接
 - **一钥一昵称**：浏览器档案各自生成独立 RSA-2048 私钥；同一公钥指纹拒绝绑定不同昵称，防止同浏览器换人串号
 - **本社目录**：按实力值降序只展示前 100 部；新出版物 3D 证书与 `CERTIFICATE.md` 均写入著作人昵称与两级审校编号
 - **published 必须有溯源锁**：没有生成记录的 AI 产物不能被出版
@@ -211,4 +211,5 @@ python -m unittest discover -s tests -v   # 40 项回归测试，零第三方依
 - [x] v0.15 三步投稿向导（昵称→导入出版物→协助密文）、出版物名称通用化、著作人 AI 自报模型与初级审校认证
 - [x] v0.16 实力前 100 目录、一钥一昵称、协助密文自带昵称/文件位置、出版社二次复审闸门与著作人入证
 - [x] v0.17 底层大模型名申报（与客户端/智能体名分离）、离线可打开的独立 3D 证书 HTML
+- [x] v0.18 协助 AI 自报模型与自动回填、投稿任务/公钥持久化与跨进程复审签名衔接
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

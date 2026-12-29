@@ -813,8 +813,23 @@ class TestWebPortal(unittest.TestCase):
         r1 = self.portal.submit(payload)
         self.assertEqual(r1["manifest"]["authors"][0]["ai"], "hy4、deepseek v4.1")
         self.assertEqual(r1["manifest"]["client_name"], "星辰超级智能体")
+        self.assertEqual(r1["manifest"]["model_source"], "author_ai_self_report")
+        self.assertEqual(r1["manifest"]["author_precheck"]["model_source"], "author_ai_self_report")
         self.assertEqual(r1["manifest"]["generated"][0]["model"], "hy4、deepseek v4.1")
         self.assertEqual(r1["manifest"]["author_precheck"]["model"], "hy4、deepseek v4.1")
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**payload, "slug": "bad-source",
+                                "generated_model_source": "auto_detected_by_server"})
+        # 另一把密钥/身份卡走手填来源
+        cpriv2, cpub2 = sign.keygen(2048)
+        spki2 = spki_pem(cpub2)
+        card2 = identity.issue("深海漫游者二", spki2, cpriv2)
+        manual = self.portal.submit({
+            **payload, "slug": "manual-model", "generated_model_source": "author_manual",
+            "public_key_pem": spki2, "identity_card": card2,
+            "signer": "深海漫游者二", "human": "深海漫游者二",
+        })
+        self.assertEqual(manual["manifest"]["model_source"], "author_manual")
 
     def test_author_ai_primary_review_and_no_preset_model(self):
         """著作人 AI 模型自行申报；初级审校与认证由著作人 AI 出具，出版社只复审。"""
@@ -945,12 +960,43 @@ class TestWebPortal(unittest.TestCase):
         self.assertIn("file_path:", html)
         self.assertIn("content_excerpt:", html)
         self.assertIn("awaiting_publisher_review", html)
+        self.assertIn("model_declaration", html)
+        self.assertIn("assisting_ai_self_report", html)
+        self.assertIn("autoFillFromQuery", html)
+        self.assertIn("generated_model_source", html)
         self.assertIn("keyIsolation", html)
         self.assertIn("waitingReview", html)
         self.assertIn("I18N.zh", html)
         viewer = (ROOT / "cert-viewer.html").read_text(encoding="utf-8")
         self.assertIn("/api/config", viewer)
         self.assertIn("CERTS.push", viewer)
+
+    def test_cross_process_publisher_review_and_restart_sign(self):
+        """CLI 复审与在线投稿台跨进程衔接；服务重启后仍保留投稿公钥可完成签名。"""
+        r1 = self.portal.submit(self.payload)
+        job_id = r1["job_id"]
+        # 模拟 python -m aipub portal-review：独立进程/独立 Portal 实例
+        cli_portal = web.Portal(self.base, self.trust, self.base / "root-private.pem")
+        rv = cli_portal.publisher_review(job_id, note="出版社形式复审通过")
+        self.assertEqual(rv["decision"], "approved")
+        # 原服务进程轮询 /api/status 不再因内存旧指纹报 400
+        st = self.portal.status(job_id)
+        self.assertEqual(st["status"], "awaiting_signature")
+        self.assertEqual(st["review_id"], rv["review_id"])
+        # 模拟服务重启：全新 Portal 实例仍能恢复投稿公钥并完成签名
+        restarted = web.Portal(self.base, self.trust, self.base / "root-private.pem")
+        st2 = restarted.status(job_id)
+        self.assertEqual(st2["status"], "awaiting_signature")
+        digest = hashlib.sha256(st2["canonical"].encode("utf-8")).digest()
+        sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
+        r2 = restarted.sign({"job_id": job_id, "public_key": self.spki,
+                             "signature": sig, "signer": "深海漫游者",
+                             "fingerprint": st2["fingerprint"]})
+        self.assertEqual(r2["status"], "published")
+        m = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
+        self.assertFalse(manifest.validate(m))
+        self.assertFalse(sign.verify_manifest(m))
+        self.assertFalse(pki.verify_publication(m, self.trust))
 
 
 if __name__ == "__main__":

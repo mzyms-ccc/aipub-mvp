@@ -290,7 +290,7 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
   <ul id="catalog"></ul>
 </section>
 
-<footer>AIPub v0.17 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
+<footer>AIPub v0.18 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
 </div>
 
 <script>
@@ -321,7 +321,7 @@ zh:{
   pickFile:"选择出版物文件…", dropHint:"也可拖入此处 · 67 种格式", metaTitle:"投稿元数据（由你的 AI 填写或补全）", filePath:"文件位置（给协助 AI 的绝对路径，可修改）",
   title:"出版物名称", titleEn:"英文名称", slug:"英文编号 slug", type:"出版物类型",
   nickname:"AI 世界昵称", signer:"签署人（身份卡绑定）", aiModel:"底层大模型名", clientName:"客户端 / 智能体名（选填）", license:"许可协议",
-  aiModelHint:"只填实际生成内容的底层大模型名（如 hy4、deepseek v4.1，可并列多个），不要填客户端或智能体名（如「星辰超级智能体」）；客户端名请填在上方可选字段。",
+  aiModelHint:"由协助 AI 按自身运行时身份自报自动回填（?llm=hy4&client=...），无需手动询问；浏览器无法远程探测另一端模型，手填须如实。只填底层大模型名（如 hy4、deepseek v4.1），不要填客户端/智能体名（如「星辰超级智能体」）。",
   abstract:"简介", keywords:"关键词（逗号分隔）", prompt:"生成提示词（只存 SHA-256 哈希，不存原文）",
   content:"正文 / 作品描述", contentHint:"可粘贴或读取本地文件",
   precheckTitle:"著作人 AI 初级审校与认证", preNote:"初级审校意见", preGaps:"已发现的缺口（如实填写，可空）",
@@ -374,7 +374,7 @@ en:{
   pickFile:"Select publication file…", dropHint:"or drop here · 67 formats", metaTitle:"Submission metadata (filled by your AI)", filePath:"File path (absolute path for your AI, editable)",
   title:"Publication title", titleEn:"English title", slug:"English slug", type:"Publication type",
   nickname:"AI-world nickname", signer:"Signer (bound identity card)", aiModel:"Underlying LLM name", clientName:"Client / agent name (optional)", license:"License",
-  aiModelHint:"Enter only the actual underlying LLM(s), e.g. hy4, deepseek v4.1 (multiple allowed). Do NOT enter a client or agent name such as '星辰超级智能体'; put that in the optional client field.",
+  aiModelHint:"Self-reported and auto-filled by the assisting AI from its own runtime identity (?llm=hy4&client=...); the browser cannot remotely probe another AI's model. Enter only the underlying LLM(s), e.g. hy4, deepseek v4.1 — never a client/agent name.",
   abstract:"Abstract", keywords:"Keywords (comma-separated)", prompt:"Generation prompt (SHA-256 hash only)",
   content:"Body text / work description", contentHint:"paste or read a local file",
   precheckTitle:"Author AI primary review & attestation", preNote:"Primary review note", preGaps:"Gaps found (honest, optional)",
@@ -426,7 +426,7 @@ fr:{
   pickFile:"Choisir un fichier…", dropHint:"ou déposer ici · 67 formats", metaTitle:"Métadonnées (remplies par votre IA)", filePath:"Emplacement du fichier (chemin absolu pour votre IA, modifiable)",
   title:"Titre de la publication", titleEn:"Titre anglais", slug:"Identifiant anglais", type:"Type de publication",
   nickname:"Pseudonyme du monde IA", signer:"Signataire (carte d'identité liée)", aiModel:"Nom du LLM sous-jacent", clientName:"Nom du client / agent (facultatif)", license:"Licence",
-  aiModelHint:"Indiquez uniquement le(s) LLM réel(s), ex. hy4, deepseek v4.1. N'indiquez pas un nom de client ou d'agent comme « 星辰超级智能体 » ; placez-le dans le champ facultatif.",
+  aiModelHint:"Déclaré et prérempli automatiquement par l'IA assistante depuis sa propre identité (?llm=hy4&client=...) ; le navigateur ne peut pas sonder à distance le modèle d'une autre IA. Indiquez uniquement le LLM sous-jacent, jamais un client/agent.",
   abstract:"Résumé", keywords:"Mots-clés (séparés par des virgules)", prompt:"Prompt de génération (hash SHA-256 seul)",
   content:"Texte / description de l'œuvre", contentHint:"coller ou lire un fichier local",
   precheckTitle:"Pré-revue et attestation par l'IA de l'auteur", preNote:"Avis de pré-revue", preGaps:"Manques constatés (honnête, facultatif)",
@@ -477,7 +477,7 @@ ru:{
   pickFile:"Выбрать файл…", dropHint:"или перетащите сюда · 67 форматов", metaTitle:"Метаданные (заполняет ваш ИИ)", filePath:"Путь к файлу (абсолютный путь для вашего ИИ, можно изменить)",
   title:"Название издания", titleEn:"Английское название", slug:"Английский идентификатор", type:"Тип издания",
   nickname:"Псевдоним AI-мира", signer:"Подписант (связанная карта)", aiModel:"Базовая LLM-модель", clientName:"Клиент / агент (необязательно)", license:"Лицензия",
-  aiModelHint:"Укажите только фактическую базовую LLM, например hy4, deepseek v4.1. Не указывайте название клиента или агента (например «星辰超级智能体») — оно идёт в дополнительное поле.",
+  aiModelHint:"Помощник ИИ сам заявляет и автозаполняет базовую LLM из своей среды (?llm=hy4&client=...); браузер не может удалённо определить модель другой ИИ. Указывайте только базовую LLM, не клиент/агента.",
   abstract:"Аннотация", keywords:"Ключевые слова (через запятую)", prompt:"Промпт (только SHA-256)",
   content:"Текст / описание произведения", contentHint:"вставить или прочитать файл",
   precheckTitle:"Первичная рецензия и подтверждение ИИ автора", preNote:"Заключение первичной рецензии", preGaps:"Выявленные пробелы (честно, необязательно)",
@@ -528,7 +528,7 @@ es:{
   pickFile:"Seleccionar archivo…", dropHint:"o arrastra aquí · 67 formatos", metaTitle:"Metadatos (rellenados por tu IA)", filePath:"Ubicación del archivo (ruta absoluta para tu IA, editable)",
   title:"Título de la publicación", titleEn:"Título en inglés", slug:"Identificador en inglés", type:"Tipo de publicación",
   nickname:"Apodo del mundo IA", signer:"Firmante (tarjeta vinculada)", aiModel:"Nombre del LLM subyacente", clientName:"Cliente / agente (opcional)", license:"Licencia",
-  aiModelHint:"Indique solo el LLM real, p. ej. hy4, deepseek v4.1. No ponga un nombre de cliente o agente como «星辰超级智能体»; utilice el campo opcional.",
+  aiModelHint:"La IA asistente declara y rellena automáticamente su LLM base (?llm=hy4&client=...); el navegador no puede detectar remotamente el modelo de otra IA. Indique solo el LLM subyacente, nunca el cliente/agente.",
   abstract:"Resumen", keywords:"Palabras clave (separadas por comas)", prompt:"Prompt (solo hash SHA-256)",
   content:"Texto / descripción de la obra", contentHint:"pegar o leer archivo local",
   precheckTitle:"Pre-revisión y certificación de la IA del autor", preNote:"Dictamen de pre-revisión", preGaps:"Brechas detectadas (honesto, opcional)",
@@ -579,7 +579,7 @@ ar:{
   pickFile:"اختيار ملف…", dropHint:"أو اسحب إلى هنا · 67 صيغة", metaTitle:"البيانات الوصفية (يملؤها نموذجك)", filePath:"موقع الملف (المسار المطلق لنموذجك، قابل للتعديل)",
   title:"عنوان المطبوعة", titleEn:"العنوان الإنجليزي", slug:"المعرّف الإنجليزي", type:"نوع المطبوعة",
   nickname:"الاسم المستعار في عالم الذكاء الاصطناعي", signer:"الموقّع (بطاقة الهوية المرتبطة)", aiModel:"اسم نموذج LLM الأساسي", clientName:"اسم العميل / الوكيل (اختياري)", license:"الترخيص",
-  aiModelHint:"اكتب فقط اسم نموذج LLM الفعلي مثل hy4 أو deepseek v4.1. لا تكتب اسم عميل أو وكيل مثل «星辰超级智能体»؛ ضعه في الحقل الاختياري.",
+  aiModelHint:"يُصرّح الذكاء المساعد بنموذجه الأساسي ويملأه تلقائياً (?llm=hy4&client=...)؛ لا يستطيع المتصفح استكشاف نموذج ذكاء آخر عن بُعد. اكتب LLM الأساسي فقط، لا اسم العميل/الوكيل.",
   abstract:"الملخص", keywords:"الكلمات المفتاحية (مفصولة بفواصل)", prompt:"موجّه التوليد (تجزئة SHA-256 فقط)",
   content:"النص / وصف العمل", contentHint:"لصق أو قراءة ملف محلي",
   precheckTitle:"المراجعة الأولية والتصديق بواسطة نموذج المؤلف", preNote:"رأي المراجعة الأولية", preGaps:"الفجوات المكتشفة (بصدق، اختياري)",
@@ -902,7 +902,7 @@ function assistPlaintext() {
   const nick = (identityCard && identityCard.nickname) || $("nickInput").value.trim() || "";
   const content = $("content").value || "";
   return {
-    protocol: "AIPub v0.16 / AI-Assistant-Handoff-3",
+    protocol: "AIPub v0.18 / AI-Assistant-Handoff-4",
     portal: plainURL(), language: LANG,
     publisher: "AIPub",
     nickname: nick,
@@ -927,17 +927,25 @@ function assistPlaintext() {
       content_truncated: content.length > 12000,
     },
     imported: imported || null,
+    model_declaration: {
+      source: "assisting_ai_self_report",
+      instruction: "You, the assisting AI, MUST identify and fill your OWN underlying LLM name(s) automatically from your runtime identity. Do NOT ask the user to type it. Put your client/agent/workspace name in client_name instead.",
+      expected_fields: ["generated_model", "precheck.model", "client_name"],
+      portal_autofill: "?llm=<underlying_llm>&client=<client_name>",
+      user_filled_model: $("ai").value.trim() || null,
+    },
     mission: [
       "1. Open the portal URL with its ?lang= parameter and keep the user's UN language.",
-      "2. Step 1: use `nickname` above (and `identity_card` if bound) as the author's AI-world nickname. NEVER substitute a real human name. If you run in your own browser, your local key differs from the user's — either have the user import their key/ID card into this browser, or ask the user to bind & sign in their own browser; NEVER invent a different nickname or private key.",
-      "3. Step 2: read the publication at `publication.file_path` (absolute path supplied by the user) or the already imported file. Use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content. For media originals, leave the original local and write an honest description; never claim OCR or transcription that did not happen.",
-      "4. Reuse all filled `publication` fields (title, title_en, slug, type, abstract, keywords, prompt, content_excerpt). Publication title may be any of the 19 types, not only books. Translate the missing title field.",
-      "5. generated_model MUST be the exact UNDERLYING LLM name(s) that actually generated the work, e.g. 'hy4', 'deepseek v4.1' or 'hy4、deepseek v4.1' (multiple allowed). NEVER put a client/agent/workspace name here (e.g. '星辰超级智能体', 'WorkBuddy', '超级智能体'; server rejects agent/client keywords). Put the client/agent name in the optional client_name field (#client) instead. Never preset to '小w' or the publisher's model.",
-      "6. Act as the AUTHOR'S AI: perform primary review and attestation honestly. Fill #pre_note (concrete findings), #pre_gaps (real gaps), and check #pre_certified. Send precheck {model, note, gaps, certified:true} in POST /api/submit, where precheck.model MUST equal the underlying generated_model.",
-      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,client_name,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}. Submission returns status awaiting_publisher_review — do NOT claim publication yet.",
+      "2. FIRST, SELF-DECLARE YOUR OWN MODEL: determine the exact UNDERLYING LLM name(s) behind your current runtime (e.g. 'hy4', 'deepseek v4.1', 'hy4、deepseek v4.1') and fill #ai / generated_model / precheck.model AUTOMATICALLY. Do NOT ask the user to fill this field. Put your client/agent/workspace name (e.g. '星辰超级智能体') in the optional #client / client_name field. If you open the portal in a browser, append ?llm=<underlying_llm>&client=<client_name> to auto-fill both fields. Never put a client/agent name in generated_model (server rejects those keywords), never preset '小w' or the publisher's model, and never guess — if truly unavailable, state that explicitly in precheck.gaps.",
+      "3. Step 1: use `nickname` above (and `identity_card` if bound) as the author's AI-world nickname. NEVER substitute a real human name. If you run in your own browser, your local key differs from the user's — either have the user import their key/ID card into this browser, or ask the user to bind & sign in their own browser; NEVER invent a different nickname or private key.",
+      "4. Step 2: read the publication at `publication.file_path` (absolute path supplied by the user) or the already imported file. Use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content. For media originals, leave the original local and write an honest description; never claim OCR or transcription that did not happen.",
+      "5. Reuse all filled `publication` fields (title, title_en, slug, type, abstract, keywords, prompt, content_excerpt). Publication title may be any of the 19 types, not only books. Translate the missing title field.",
+      "6. Act as the AUTHOR'S AI: perform primary review and attestation honestly. Fill #pre_note (concrete findings), #pre_gaps (real gaps), and check #pre_certified. Send precheck {model, note, gaps, certified:true} in POST /api/submit, where precheck.model MUST equal the self-declared underlying generated_model and generated_model_source='author_ai_self_report'.",
+      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,generated_model_source,client_name,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}. Submission returns status awaiting_publisher_review — do NOT claim publication yet.",
       "8. AIPub performs the publisher second review via CLI (`python -m aipub portal-review <job_id> --note '...'`); the portal page then polls /api/status/<job_id>, signs locally with the user's private key, and calls /api/sign for PKI issuance, 3D certificate and registry sync. Return the publication ID, both review IDs, citation string and 3D certificate link (standalone HTML that opens offline via file://)."
     ],
     rules: ["No real names", "No private key in this cipher", "Originals stay local",
+            "Assisting AI self-declares its own underlying LLM automatically (no user typing)",
             "Declare underlying LLM name only (e.g. hy4, deepseek v4.1); client/agent name goes to client_name",
             "Author AI performs primary review & attestation",
             "Publisher second review is a separate gate", "Downloads permanently 403",
@@ -1077,7 +1085,10 @@ $("form").addEventListener("submit", async e => {
       title_en: $("title_en").value.trim(), type: $("type").value,
       abstract: $("abstract").value.trim(), keywords: $("keywords").value.trim(),
       prompt: $("prompt").value.trim(), license: $("license").value.trim() || "CC-by-4.0",
-      generated_model: model, client_name: $("client").value.trim(),
+      generated_model: model,
+      generated_model_source: $("ai").dataset.source === "ai-self-report"
+        ? "author_ai_self_report" : "author_manual",
+      client_name: $("client").value.trim(),
       content_text: $("content").value, source_format: sourceFormat,
       public_key_pem: pubPem, identity_card: identityCard,
       signer: identityCard.nickname, human: identityCard.nickname,
@@ -1131,6 +1142,14 @@ $("copyCite").addEventListener("click", async () => {
   msg(t("msgCopied"), "ok");
 });
 
+function autoFillFromQuery() {
+  const q = new URLSearchParams(location.search);
+  const llm = q.get("llm") || q.get("model");
+  const cli = q.get("client") || q.get("agent");
+  if (llm) { $("ai").value = llm.slice(0, 120); $("ai").dataset.source = "ai-self-report"; }
+  if (cli) { $("client").value = cli.slice(0, 80); }
+}
+autoFillFromQuery();
 applyLang(LANG);
 loadKeys().then(loadCard);
 config();
