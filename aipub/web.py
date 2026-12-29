@@ -113,7 +113,7 @@ class Portal:
         }
 
     def _ai_review_note(self, manifest: dict, content_text: str) -> str:
-        """按实际内容生成审校意见（有缺口如实写明，不做橡皮图章）。"""
+        """出版方复审意见：在著作人 AI 初级审校与认证基础上核对形式与元数据。"""
         chars = len(content_text.strip())
         paras = len([p for p in content_text.split("\n\n") if p.strip()])
         gaps = []
@@ -125,7 +125,9 @@ class Portal:
             gaps.append("未填写关键词")
         tail = ("；缺口：" + "、".join(gaps)) if gaps else "；元数据与引用串一致"
         ident = manifest.get("identity") or {}
-        return (f"AI 审校：正文 {chars} 字 / {paras} 段，AI 世界昵称 "
+        pre = manifest.get("author_precheck") or {}
+        return (f"出版方复审（初级审校与认证由著作人 AI {pre.get('model', '?')} 完成）："
+                f"正文 {chars} 字 / {paras} 段，AI 世界昵称 "
                 f"{manifest['authors'][0]['human']} 已与密钥 "
                 f"{ident.get('key_fingerprint', '?')} 自签绑定，生成溯源已入锁"
                 f"{tail}。形式与元数据通过。")
@@ -170,11 +172,26 @@ class Portal:
         with self._lock:
             if card_fp in self.used_cards:
                 raise PortalError("身份卡已使用，请重新绑定昵称与密钥")
-        clean_authors = [{"human": signer, "contribution": 1.0}]
-        model = str(data.get("generated_model") or "小w").strip()[:80]
+        # 著作人 AI 模型由著作人或其 AI 自行申报，出版社不代填、不默认「小w」
+        model = str(data.get("generated_model") or "").strip()[:80]
+        if not model:
+            raise PortalError("请填写著作人 AI 模型名（由著作人或协助 AI 自行填写）")
         if model == signer:
-            model = "小w"
-        clean_authors[0]["ai"] = model
+            raise PortalError("AI 模型名不能与 AI 世界昵称相同")
+        # 著作人 AI 初级审校与认证：由著作人侧 AI 出具，出版社核验留痕
+        pre = data.get("precheck")
+        if not isinstance(pre, dict):
+            raise PortalError("缺少著作人 AI 初级审校与认证（precheck）")
+        pre_model = str(pre.get("model") or model).strip()[:80]
+        if pre_model != model:
+            raise PortalError("初级审校模型须与著作人 AI 模型一致")
+        pre_note = str(pre.get("note") or "").strip()[:2000]
+        if not pre_note:
+            raise PortalError("著作人 AI 初级审校意见不能为空")
+        pre_gaps = str(pre.get("gaps") or "").strip()[:1000]
+        if pre.get("certified") is not True:
+            raise PortalError("著作人 AI 须确认完成内容认证")
+        clean_authors = [{"human": signer, "ai": model, "contribution": 1.0}]
         keywords = data.get("keywords") or []
         if isinstance(keywords, str):
             keywords = [k.strip() for k in re.split(r"[,，\s]+", keywords) if k.strip()]
@@ -214,6 +231,11 @@ class Portal:
             "abstract": str(data.get("abstract") or "").strip()[:2000],
             "keywords": keywords,
             "license": str(data.get("license") or "CC-by-4.0").strip()[:60],
+            "author_precheck": {
+                "stage": "primary", "model": model, "identity": signer,
+                "note": pre_note, "gaps": pre_gaps, "certified": True,
+                "date": now_iso(),
+            },
             "reviews": [],
         }
         write_json(root / "aipub.json", m)
@@ -227,10 +249,18 @@ class Portal:
         if rc != 0:
             raise PortalError("出版校验未通过，请检查清单字段")
         m = load_manifest(root / "aipub.json")
-        rid = new_review_id({r.get("editor") for r in m["reviews"]})
+        used_ids = {r.get("editor") for r in m["reviews"]}
+        primary_rid = new_review_id(used_ids); used_ids.add(primary_rid)
         m["reviews"].append({
-            "editor": rid, "kind": "ai", "reviewer": "小w",
-            "date": now_iso(), "note": self._ai_review_note(m, content_text),
+            "editor": primary_rid, "kind": "author_ai", "stage": "primary",
+            "reviewer": model, "date": now_iso(), "note": pre_note,
+            "gaps": pre_gaps, "certified": True, "decision": "approved",
+        })
+        rid = new_review_id(used_ids)
+        m["reviews"].append({
+            "editor": rid, "kind": "ai", "stage": "publisher_review",
+            "reviewer": "AIPub AI", "date": now_iso(),
+            "note": self._ai_review_note(m, content_text),
             "decision": "approved",
         })
         write_json(root / "aipub.json", m)
@@ -241,7 +271,7 @@ class Portal:
         job = {
             "id": job_id, "slug": slug, "root": str(root),
             "public_key": pub_pem, "signer": signer,
-            "manifest": m, "review_id": rid,
+            "manifest": m, "review_id": rid, "primary_review_id": primary_rid,
             "status": "awaiting_signature", "created_at": now_iso(),
         }
         with self._lock:
@@ -254,6 +284,7 @@ class Portal:
         self._log("/api/submit", 200, job_id)
         return {"job_id": job_id, "status": "awaiting_signature",
                 "manifest": m, "review_id": rid,
+                "primary_review_id": primary_rid,
                 "canonical": sign.canonical_bytes(m).decode("utf-8"),
                 "fingerprint": sign.fingerprint(m)}
 
@@ -327,6 +358,7 @@ class Portal:
             "version": manifest["version"],
             "cited_as": manifest["cited_as"],
             "review_id": job["review_id"],
+            "primary_review_id": job.get("primary_review_id", ""),
             "fingerprint": fp,
             "certificate": f"api/certificate/{job['slug']}",
             "viewer": "cert-viewer.html?cert=" + urllib.parse.quote(manifest["title"]),

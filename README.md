@@ -45,7 +45,7 @@ python -m aipub index .
 | `certify [目录] --model M --identity I` | 给模型身份签发访问认证（出版方动作） |
 | `review [目录] [--editor 编号] [--note N] [--reject]` | AI 审校（自动分配唯一编号，留痕为主） |
 | `review-list [目录]` | 审校历史 |
-| `portal [--host H] [--port P] [--tls-cert C --tls-key K]` | 启动 Web 投稿台（客户浏览器自持密钥、两阶段签名、AI 审校、自动出 3D 证书） |
+| `portal [--host H] [--port P] [--tls-cert C --tls-key K]` | 启动 Web 投稿台（① 填昵称 ② 导入出版物 ③ 复制协助密文给 AI；自持密钥、两级审校、自动出 3D 证书） |
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
 | `certificate [目录]` | 出版证书（交付著作人的出版凭证，publish 自动生成） |
@@ -103,6 +103,7 @@ my-article/
 ## 协议硬规则
 
 - **责任标识必填（AI 世界为昵称）**：投稿台 `authors[].human` 存与密钥自签绑定的 AI 世界昵称，拒绝写真名；真实历史出版物保留原始署名
+- **两级 AI 审校**：著作人 AI 自行申报模型（不预设为「小w」）、出具初级审校与认证（`author_precheck`）；出版社 AI 再做形式复审留痕
 - **published 必须有溯源锁**：没有生成记录的 AI 产物不能被出版
 - **编号终身不变**：`aipub://出版方/名称` 跟随出版物，版本变化不改编号
 - **撤回不删除**：retracted 记录保留，引用时带撤回标记
@@ -190,7 +191,7 @@ python -m aipub audit . --log audit.jsonl
 ## 测试与路线图
 
 ```bash
-python -m unittest discover -s tests -v   # 35 项回归测试，零第三方依赖
+python -m unittest discover -s tests -v   # 36 项回归测试，零第三方依赖
 ```
 
 - [x] v0.1 最小格式 + CLI
@@ -204,4 +205,5 @@ python -m unittest discover -s tests -v   # 35 项回归测试，零第三方依
 - [x] v0.12 AI 审校（每次唯一编号、留痕为主）+ 查看器极简切换箭头
 - [x] v0.13 Web 投稿台（客户 WebCrypto 自持密钥、两阶段签名、PKI 自动签发）
 - [x] v0.14 出版社更名 AIPub、AI 世界昵称↔密钥临时身份证、六语界面、双语书名互译、AI 协助密文、多格式文本层提取
+- [x] v0.15 三步投稿向导（昵称→导入出版物→协助密文）、出版物名称通用化、著作人 AI 自报模型与初级审校认证
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

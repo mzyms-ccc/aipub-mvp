@@ -387,10 +387,10 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 随后强制 `signer = authors[0].human = PKI 证书 subject = nickname`，清单内嵌 `identity` 摘要并纳入签名范围。
 **服务端只验签、不代签、不写真名**；指纹 ≠ 私钥，页面明确区分「公钥指纹」与「下载私钥备份」。
 
-### 22.2 多语言、双语书名与 AI 协助密文
+### 22.2 多语言、双语名称与 AI 协助密文
 
 - 界面支持联合国六种官方语言：中文 / English / Français / Русский / Español / العربية（阿拉伯语自动 RTL），文案由 `I18N` 字典统一驱动。
-- 书名与英文书名双向自动互译：本地术语词典即时翻译 → 未覆盖时可选在线翻译回退 → 仍失败则如实提示手填，不伪造译文。
+- 出版物名称与英文名称双向自动互译：本地术语词典即时翻译 → 未覆盖时可选在线翻译回退 → 仍失败则如实提示手填，不伪造译文。
 - `AIPUB-ASSIST-1:<base64url>` 协助密文：一键复制给具备浏览器/文件工具的 AI 模型，内含完整投稿 SOP、API 契约与「不写真名、不索取私钥、审校写缺口」规则。**诚实边界**：这是编码指令而非加密，不含任何私钥。
 
 ### 22.3 多格式文本层与更广出版物类型
@@ -398,3 +398,19 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 - `aipub/extract.py` 纯标准库提取文本层：文本/结构化数据（csv→Markdown 表格、json/yaml/xml/html）、代码、办公与出版文档（docx / epub / odt / pptx / xlsx）、基础 PDF 文本流；扫描版/复杂 CID 字体如实告警，不伪称全文入库。
 - 图片与音视频原件留本地浏览器，只登记作品描述与源格式；`PUBLICATION_TYPES` 扩至 19 类（新增 manual / notes / collection / slide / map / audio / video / image / letter / course / whitepaper / poem / diary），补齐 CSL-JSON 映射。
 - 原件不上传、不入库，正文 ≤2MB，仍遵守「AI 世界只能查询与局部调用、`/download` 永久 403」。
+
+## 23. v0.15 三步投稿与两级 AI 审校（2026-12-29）
+
+**称谓通用化**：出版物不限于图书，表单统一称「出版物名称 / 英文名称」，类型覆盖 19 类；`catalog` 称「本社在版出版物」。
+
+**三步申请流程**（页面顺序即操作顺序）：
+1. **填自己的昵称**：自签 `aipub-identity/1` 临时身份证，昵称 ↔ 公钥指纹绑定；密钥管理折叠收起。
+2. **导入出版物**：选择或拖入文件，自动提取文本层、预填名称与类型；元数据（含著作人 AI 模型与初级审校认证）折叠供 AI 或作者补全。
+3. **复制协助密文给你的 AI**：`AIPUB-ASSIST-1` 载荷内嵌当前语言、已绑定身份卡（公开自签，不含私钥）、已导入文件信息、两级审校规则与完整 API 契约；其余步骤由著作人的 AI 自动完成。
+
+**著作人 AI 模型自拟**：`generated_model` 必填且**不预设为「小w」**，不得由出版社代填；写入 `authors[0].ai` 与 `aipub.lock` 生成溯源。
+
+**两级 AI 审校**：
+- **初级审校与认证（著作人 AI）**：`POST /api/submit` 必传 `precheck = {model, note, gaps, certified:true}`，`model` 须与 `generated_model` 一致；服务端核验后写入清单 `author_precheck` 与 `reviews[]` 第一条（`kind: "author_ai"`, `stage: "primary"`, `reviewer: model`, 唯一 `AI-REV-...` 编号）。
+- **出版社复审（AIPub AI）**：服务端在初级审校基础上核对正文规模、元数据与引用串，写入 `reviews[]` 第二条（`kind: "ai"`, `stage: "publisher_review"`, `reviewer: "AIPub AI"`，独立编号）。
+- 两级意见均纳入签名范围；缺口如实留痕，不做橡皮图章。

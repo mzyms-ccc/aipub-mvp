@@ -592,8 +592,13 @@ class TestWebPortal(unittest.TestCase):
             "slug": "portal-book", "title": "投稿台测试书", "title_en": "Portal Test Book",
             "type": "book", "abstract": "投稿台端到端测试", "keywords": ["AIPub", "投稿"],
             "content_text": "# 第一章\n\n" + "正文用于验证投稿台的端到端出版流程与审校留痕。" * 8,
-            "generated_model": "小w", "public_key_pem": self.spki,
+            "generated_model": "Claude-3.7", "public_key_pem": self.spki,
             "identity_card": self.card, "signer": "深海漫游者", "human": "深海漫游者",
+            "precheck": {
+                "model": "Claude-3.7",
+                "note": "著作人 AI 初级审校：元数据与正文一致，形式通过。",
+                "gaps": "无", "certified": True,
+            },
         }
 
     def tearDown(self):
@@ -697,7 +702,7 @@ class TestWebPortal(unittest.TestCase):
                          identity.key_fingerprint(self.spki))
         self.assertEqual(m["authors"][0]["human"], "深海漫游者")
         self.assertEqual(m["title_en"], "Portal Test Book")
-        self.assertIn("深海漫游者", m["reviews"][0]["note"])
+        self.assertTrue(any("深海漫游者" in r["note"] for r in m["reviews"]))
         r2 = self._finish(r1)
         self.assertEqual(r2["status"], "published")
         certs = pki.load_certs(self.trust)
@@ -767,6 +772,45 @@ class TestWebPortal(unittest.TestCase):
             self.assertIn(f'value="{code}"', html)
         self.assertIn('document.documentElement.dir', html)
         self.assertNotIn("真人署名", html)
+        self.assertIn("出版物名称", html)
+        self.assertIn("填自己的昵称", html)
+        self.assertIn("导入出版物", html)
+        self.assertIn("复制协助密文给你的 AI", html)
+        self.assertIn('id="ai" required', html)
+        self.assertNotIn('id="ai" value="小w"', html)
+        self.assertIn("precheck", html)
+        self.assertIn("author_precheck", (ROOT / "aipub" / "web.py").read_text(encoding="utf-8"))
+
+    def test_author_ai_primary_review_and_no_preset_model(self):
+        """著作人 AI 模型自行申报；初级审校与认证由著作人 AI 出具，出版社只复审。"""
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "generated_model": ""})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "precheck": None})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "precheck": {
+                **self.payload["precheck"], "certified": False}})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "precheck": {
+                **self.payload["precheck"], "model": "小w"}})
+        r1 = self.portal.submit(self.payload)
+        m = r1["manifest"]
+        self.assertEqual(m["authors"][0]["ai"], "Claude-3.7")
+        self.assertEqual(m["generated"][0]["model"], "Claude-3.7")
+        self.assertEqual(m["author_precheck"]["model"], "Claude-3.7")
+        self.assertTrue(m["author_precheck"]["certified"])
+        self.assertEqual(len(m["reviews"]), 2)
+        self.assertEqual(m["reviews"][0]["kind"], "author_ai")
+        self.assertEqual(m["reviews"][0]["stage"], "primary")
+        self.assertEqual(m["reviews"][0]["reviewer"], "Claude-3.7")
+        self.assertEqual(m["reviews"][1]["kind"], "ai")
+        self.assertEqual(m["reviews"][1]["stage"], "publisher_review")
+        self.assertEqual(m["reviews"][1]["reviewer"], "AIPub AI")
+        self.assertNotEqual(m["reviews"][0]["editor"], m["reviews"][1]["editor"])
+        self.assertIn("Claude-3.7", m["reviews"][1]["note"])
+        self.assertEqual(r1["primary_review_id"], m["reviews"][0]["editor"])
+        r2 = self._finish(r1)
+        self.assertEqual(r2["primary_review_id"], m["reviews"][0]["editor"])
 
 
 if __name__ == "__main__":
