@@ -45,7 +45,7 @@ python -m aipub index .
 | `certify [目录] --model M --identity I` | 给模型身份签发访问认证（出版方动作） |
 | `review [目录] [--editor 编号] [--note N] [--reject]` | AI 审校（自动分配唯一编号，留痕为主） |
 | `review-list [目录]` | 审校历史 |
-| `portal [--host H] [--port P] [--publisher-review-token T]` | 启动 Web 投稿台（① 填昵称 ② 导入出版物 ③ 复制协助密文给 AI；自持密钥） |
+| `portal [--host H] [--port P] [--publisher-review-auto] [--publisher-review-token T]` | 启动 Web 投稿台（① 填昵称 ② 导入出版物 ③ 复制协助密文给 AI；自持密钥；`--publisher-review-auto` 开启出版社 AI 自动二次复审，全程零人工） |
 | `portal-review <job_id> [--note N] [--gaps G] [--reject]` | 出版社二次复审闸门（通过后著作人才能签名出证） |
 | `sync [目录] [--registry R]` | 注册出版物到中心化 registry（发现层） |
 | `lookup <编号> [--registry R]` | AI 端按编号查 registry（本地不在线也能查） |
@@ -194,7 +194,7 @@ python -m aipub audit . --log audit.jsonl
 ## 测试与路线图
 
 ```bash
-python -m unittest discover -s tests -v   # 40 项回归测试，零第三方依赖
+python -m unittest discover -s tests -v   # 44 项回归测试，零第三方依赖
 ```
 
 - [x] v0.1 最小格式 + CLI
@@ -212,4 +212,5 @@ python -m unittest discover -s tests -v   # 40 项回归测试，零第三方依
 - [x] v0.16 实力前 100 目录、一钥一昵称、协助密文自带昵称/文件位置、出版社二次复审闸门与著作人入证
 - [x] v0.17 底层大模型名申报（与客户端/智能体名分离）、离线可打开的独立 3D 证书 HTML
 - [x] v0.18 协助 AI 自报模型与自动回填、投稿任务/公钥持久化与跨进程复审签名衔接
+- [x] v0.19 出版社 AI 自动二次复审（打开网页即可全自动出证，零人工值守）、一键上云部署脚本 `deploy/setup-portal.sh`
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

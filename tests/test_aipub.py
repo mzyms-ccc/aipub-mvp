@@ -998,6 +998,31 @@ class TestWebPortal(unittest.TestCase):
         self.assertFalse(sign.verify_manifest(m))
         self.assertFalse(pki.verify_publication(m, self.trust))
 
+    def test_publisher_ai_auto_review_zero_human_full_chain(self):
+        """出版社 AI 自动二次复审：提交即得独立复审编号，浏览器签名后直接出证，无需人工。"""
+        auto = web.Portal(self.base, self.trust, self.base / "root-private.pem",
+                          publisher_review_auto=True)
+        self.assertTrue(auto.config()["publisher_review_auto"])
+        r1 = auto.submit(self.payload)
+        self.assertEqual(r1["status"], "awaiting_signature")
+        self.assertRegex(r1["review_id"], r"^AI-REV-")
+        self.assertNotEqual(r1["review_id"], r1["primary_review_id"])
+        self.assertEqual(len(r1["manifest"]["reviews"]), 2)
+        self.assertEqual(r1["canonical"], sign.canonical_bytes(r1["manifest"]).decode("utf-8"))
+        digest = hashlib.sha256(r1["canonical"].encode("utf-8")).digest()
+        sig = base64.b64encode(sign.sign_digest(digest, self.cpriv)).decode()
+        r2 = auto.sign({"job_id": r1["job_id"], "public_key": self.spki,
+                        "signature": sig, "signer": "深海漫游者",
+                        "fingerprint": r1["fingerprint"]})
+        self.assertEqual(r2["status"], "published")
+        self.assertEqual(r2["review_id"], r1["review_id"])
+        m = manifest.load_manifest(self.base / "examples" / "portal-book" / "aipub.json")
+        self.assertEqual([r["stage"] for r in m["reviews"]],
+                         ["primary", "publisher_review"])
+        self.assertFalse(sign.verify_manifest(m))
+        self.assertFalse(pki.verify_publication(m, self.trust))
+        self.assertTrue((self.base / "examples" / "portal-book" / "CERTIFICATE-3D.html").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

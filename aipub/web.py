@@ -78,13 +78,16 @@ class Portal:
 
     def __init__(self, workspace: Path, trust_dir: Path, root_priv: Path,
                  publisher: str = "AIPub", industry: str = "AIPub",
-                 publisher_review_token: str | None = None):
+                 publisher_review_token: str | None = None,
+                 publisher_review_auto: bool = False):
         self.workspace = Path(workspace).resolve()
         self.trust_dir = Path(trust_dir).resolve()
         self.root_priv = Path(root_priv).resolve()
         self.publisher = publisher
         self.industry = industry
         self.publisher_review_token = publisher_review_token
+        # 出版社 AI 自动二次复审：形式与元数据核验 + 独立编号，非内容同行评议
+        self.publisher_review_auto = bool(publisher_review_auto)
         self.examples = self.workspace / "examples"
         self.registry = self.workspace / "registry"
         self.submissions = self.workspace / "submissions"
@@ -137,7 +140,7 @@ class Portal:
             "extract_formats": sorted(extract.EXTRACT_FORMATS),
             "catalog_top": CATALOG_TOP,
             "total_catalog": len([e for e in catalog if isinstance(e, dict)]),
-            "publisher_review_auto": bool(self.publisher_review_token),
+            "publisher_review_auto": bool(self.publisher_review_token or self.publisher_review_auto),
             "catalog": [
                 {"id": e.get("id"), "title": e.get("title"),
                  "cited_as": e.get("cited_as"), "version": e.get("version"),
@@ -348,11 +351,25 @@ class Portal:
                                     "nickname": signer, "ts": now_iso()},
                                    ensure_ascii=False) + "\n")
         self._log("/api/submit", 200, job_id)
-        return {"job_id": job_id, "status": job["status"],
+        resp = {"job_id": job_id, "status": job["status"],
                 "manifest": m, "review_id": "",
                 "primary_review_id": primary_rid,
                 "canonical": sign.canonical_bytes(m).decode("utf-8"),
                 "fingerprint": sign.fingerprint(m)}
+        # 出版社 AI 自动二次复审：与著作人 AI 初审独立的编号与闸门，
+        # 形式与元数据核验通过后直接放行到签名阶段，全程无需人工介入。
+        if self.publisher_review_auto:
+            reviewed = self.publisher_review(job_id)
+            fm = load_manifest(Path(job["root"]) / "aipub.json")
+            resp.update({
+                "status": reviewed["status"],
+                "review_id": reviewed["review_id"],
+                "manifest": fm,
+                "canonical": sign.canonical_bytes(fm).decode("utf-8"),
+                "fingerprint": sign.fingerprint(fm),
+                "publisher_review_note": reviewed.get("note", ""),
+            })
+        return resp
 
     def _marker_path(self, job_id: str) -> Path:
         return self.submissions / job_id / "publisher-review.json"
@@ -804,13 +821,15 @@ def run_portal(workspace: Path, trust_dir: Path, root_priv: Path,
                port: int = 8788, host: str = "127.0.0.1",
                publisher: str = "AIPub",
                tls_cert: str | None = None, tls_key: str | None = None,
-               publisher_review_token: str | None = None) -> ThreadingHTTPServer:
+               publisher_review_token: str | None = None,
+               publisher_review_auto: bool = False) -> ThreadingHTTPServer:
     """启动 Web 投稿台；非本机监听必须启用 TLS。"""
     loopback = host in ("127.0.0.1", "localhost", "::1")
     if not loopback and not (tls_cert and tls_key):
         raise ValueError("非本机监听必须启用 TLS（--tls-cert / --tls-key）")
     portal = Portal(workspace, trust_dir, root_priv, publisher,
-                    publisher_review_token=publisher_review_token)
+                    publisher_review_token=publisher_review_token,
+                    publisher_review_auto=publisher_review_auto)
     srv = ThreadingHTTPServer((host, port), PortalHandler)
     srv.portal = portal
     srv.limiter = RateLimiter(30, 0.5)
@@ -821,6 +840,9 @@ def run_portal(workspace: Path, trust_dir: Path, root_priv: Path,
         srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
     scheme = "https" if srv.use_tls else "http"
     print(f"AIPub Web 投稿台: {scheme}://{host}:{port}/")
+    review_mode = "出版社 AI 自动复审" if portal.publisher_review_auto else (
+        "令牌自动复审" if portal.publisher_review_token else "本地 CLI 复审闸门")
+    print(f"复审模式: {review_mode}")
     print(f"信任锚: {trust_dir}  发现层: {portal.registry}")
     print(f"审计: {portal.audit_log}（SHA-256 哈希链）")
     return srv

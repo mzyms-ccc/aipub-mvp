@@ -516,6 +516,7 @@ def cmd_portal(args) -> int:
         port=args.port, host=args.host, publisher=args.publisher,
         tls_cert=args.tls_cert, tls_key=args.tls_key,
         publisher_review_token=getattr(args, "publisher_review_token", None),
+        publisher_review_auto=getattr(args, "publisher_review_auto", False),
     )
     try:
         srv.serve_forever()
@@ -1087,6 +1088,8 @@ def main(argv=None) -> int:
     p_port.add_argument("--tls-key", help="TLS 私钥 PEM（非本机监听必填）")
     p_port.add_argument("--publisher-review-token",
                         help="可选：允许持此令牌的协助 AI 自动完成出版社形式复审；默认仅本地 CLI 复审")
+    p_port.add_argument("--publisher-review-auto", action="store_true",
+                        help="由出版社 AI 在 /api/submit 时自动完成二次形式复审（独立 AI-REV 编号，全程无需人工值守）")
     p_port.set_defaults(func=cmd_portal)
 
     p_prev = sub.add_parser("portal-review", help="出版社二次复审（本地闸门，通过后著作人才能签名出证）")

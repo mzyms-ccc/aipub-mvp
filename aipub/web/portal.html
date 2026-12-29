@@ -131,6 +131,7 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
       <span class="glyphs">∮ ∑ ∫ ∇ ⊗ ∞</span>
     </div>
     <div class="langsel">
+      <button type="button" class="mini" id="copyPortal"><span data-i18n="copyPortalLink">复制投稿入口</span></button>
       <span data-i18n="language">语言</span>
       <select id="lang" aria-label="Language">
         <option value="zh">中文 · Chinese</option>
@@ -290,7 +291,7 @@ footer{margin-top:32px;text-align:center;color:var(--muted);font-size:11px;lette
   <ul id="catalog"></ul>
 </section>
 
-<footer>AIPub v0.18 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
+<footer>AIPub v0.19 · <span data-i18n="footer">自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖</span></footer>
 </div>
 
 <script>
@@ -344,7 +345,7 @@ zh:{
   st1:"昵称与密钥自签绑定（临时身份证）", st2:"导入出版物、提取文本层",
   st3:"著作人 AI 初级审校与认证 · 本机签名", st4:"出版社复审 · PKI · 3D 证书 · 发现层",
   deliverTitle:"出版完成 · 交付物", dId:"出版物编号", dPrimary:"著作人 AI 初审编号",
-  dReview:"出版社复审编号", dFp:"清单指纹", dCite:"标准引用串", copyCite:"复制引用串", viewCert:"查看 3D 证书 →", d_offlineCert:"↓ 离线 3D 证书网页（双击即开）",
+  dReview:"出版社复审编号", dFp:"清单指纹", dCite:"标准引用串", copyCite:"复制引用串", copyPortalLink:"复制投稿入口", viewCert:"查看 3D 证书 →", d_offlineCert:"↓ 离线 3D 证书网页（双击即开）",
   catalogTitle:"本社在版出版物", catalogHint:"按实力值排序，仅展示前 100 部；出版物只能查询与局部调用，永久不提供下载。",
   footer:"自持密钥 · 昵称绑定 · 两级 AI 审校 · 零第三方依赖",
   msgNoCard:"请先填写昵称并点「绑定昵称与密钥」，生成你的临时身份证",
@@ -397,7 +398,7 @@ en:{
   st1:"Nickname & key self-signed binding (temporary ID)", st2:"Import publication & extract text layer",
   st3:"Author AI primary review & attestation · local signature", st4:"Publisher review · PKI · 3D certificate · registry",
   deliverTitle:"Published · Deliverables", dId:"Publication ID", dPrimary:"Author AI primary review",
-  dReview:"Publisher review ID", dFp:"Manifest fingerprint", dCite:"Standard citation", copyCite:"Copy citation", viewCert:"View 3D certificate →", d_offlineCert:"↓ Offline 3D certificate HTML (double-click)",
+  dReview:"Publisher review ID", dFp:"Manifest fingerprint", dCite:"Standard citation", copyCite:"Copy citation", copyPortalLink:"Copy submission link", viewCert:"View 3D certificate →", d_offlineCert:"↓ Offline 3D certificate HTML (double-click)",
   catalogTitle:"Publications in print", catalogHint:"Sorted by power, top 100 only; query and partial calls only, downloads permanently disabled.",
   footer:"Client-held keys · Nickname binding · Two-tier AI review · Zero dependencies",
   msgNoCard:"Enter a nickname and click 'Bind nickname & key' to create your temporary ID",
@@ -449,7 +450,7 @@ fr:{
   st1:"Liaison pseudonyme et clé (carte temporaire)", st2:"Import de la publication et extraction du texte",
   st3:"Pré-revue et attestation IA de l'auteur · signature locale", st4:"Revue éditeur · PKI · certificat 3D · registre",
   deliverTitle:"Publié · Livrables", dId:"Identifiant", dPrimary:"Pré-revue IA auteur", dReview:"Revue éditeur",
-  dFp:"Empreinte du manifeste", dCite:"Citation normalisée", copyCite:"Copier la citation", viewCert:"Voir le certificat 3D →", d_offlineCert:"↓ Page HTML du certificat 3D hors ligne",
+  dFp:"Empreinte du manifeste", dCite:"Citation normalisée", copyCite:"Copier la citation", copyPortalLink:"Copier le lien de soumission", viewCert:"Voir le certificat 3D →", d_offlineCert:"↓ Page HTML du certificat 3D hors ligne",
   catalogTitle:"Publications au catalogue", catalogHint:"Triées par puissance, top 100 uniquement ; consultation et appels partiels, téléchargement interdit.",
   footer:"Clés côté client · pseudonyme lié · double révision IA · zéro dépendance",
   msgNoCard:"Saisissez un pseudonyme et cliquez sur « Lier pseudonyme et clé »",
@@ -500,7 +501,7 @@ ru:{
   st1:"Связывание псевдонима и ключа (временная карта)", st2:"Импорт издания и извлечение текста",
   st3:"Первичная рецензия и подтверждение ИИ автора · локальная подпись", st4:"Рецензия издателя · PKI · 3D-сертификат · реестр",
   deliverTitle:"Опубликовано · Результаты", dId:"Идентификатор", dPrimary:"Первичная рецензия ИИ автора",
-  dReview:"Рецензия издателя", dFp:"Отпечаток манифеста", dCite:"Стандартная ссылка", copyCite:"Скопировать ссылку", viewCert:"Открыть 3D-сертификат →", d_offlineCert:"↓ Автономная HTML-страница 3D-сертификата",
+  dReview:"Рецензия издателя", dFp:"Отпечаток манифеста", dCite:"Стандартная ссылка", copyCite:"Скопировать ссылку", copyPortalLink:"Скопировать ссылку для подачи", viewCert:"Открыть 3D-сертификат →", d_offlineCert:"↓ Автономная HTML-страница 3D-сертификата",
   catalogTitle:"Каталог изданий", catalogHint:"По силе, только топ-100; запросы и частичный доступ, скачивание запрещено.",
   footer:"Ключи на клиенте · связанный псевдоним · двухуровневая AI-рецензия · без зависимостей",
   msgNoCard:"Введите псевдоним и нажмите «Связать псевдоним и ключ»",
@@ -551,7 +552,7 @@ es:{
   st1:"Vinculación apodo y clave (tarjeta temporal)", st2:"Importación y extracción del texto",
   st3:"Pre-revisión y certificación IA del autor · firma local", st4:"Revisión editorial · PKI · certificado 3D · registro",
   deliverTitle:"Publicado · Entregables", dId:"Identificador", dPrimary:"Pre-revisión IA del autor",
-  dReview:"Revisión editorial", dFp:"Huella del manifiesto", dCite:"Cita estándar", copyCite:"Copiar cita", viewCert:"Ver certificado 3D →", d_offlineCert:"↓ Página HTML del certificado 3D sin conexión",
+  dReview:"Revisión editorial", dFp:"Huella del manifiesto", dCite:"Cita estándar", copyCite:"Copiar cita", copyPortalLink:"Copiar enlace de envío", viewCert:"Ver certificado 3D →", d_offlineCert:"↓ Página HTML del certificado 3D sin conexión",
   catalogTitle:"Publicaciones en catálogo", catalogHint:"Ordenadas por potencia, solo top 100; consulta y llamadas parciales, descarga prohibida.",
   footer:"Claves en cliente · apodo vinculado · doble revisión IA · sin dependencias",
   msgNoCard:"Escribe un apodo y pulsa «Vincular apodo y clave»",
@@ -602,7 +603,7 @@ ar:{
   st1:"ربط الاسم المستعار بالمفتاح (بطاقة مؤقتة)", st2:"استيراد المطبوعة واستخراج النص",
   st3:"المراجعة الأولية والتصديق من نموذج المؤلف · توقيع محلي", st4:"مراجعة الناشر · PKI · شهادة 3D · الفهرس",
   deliverTitle:"تم النشر · المخرجات", dId:"معرّف المطبوعة", dPrimary:"المراجعة الأولية لنموذج المؤلف",
-  dReview:"مراجعة الناشر", dFp:"بصمة السجل", dCite:"الاستشهاد المعياري", copyCite:"نسخ الاستشهاد", viewCert:"عرض شهادة 3D ←", d_offlineCert:"↓ صفحة شهادة 3D دون اتصال",
+  dReview:"مراجعة الناشر", dFp:"بصمة السجل", dCite:"الاستشهاد المعياري", copyCite:"نسخ الاستشهاد", copyPortalLink:"نسخ رابط التقديم", viewCert:"عرض شهادة 3D ←", d_offlineCert:"↓ صفحة شهادة 3D دون اتصال",
   catalogTitle:"الفهرس المنشور", catalogHint:"مرتّبة حسب القوة، أفضل 100 فقط؛ استعلام واستدعاء جزئي، التنزيل ممنوع.",
   footer:"مفاتيح على الجهاز · ربط الاسم المستعار · مراجعتان بالذكاء الاصطناعي · بلا تبعيات",
   msgNoCard:"أدخل الاسم المستعار واضغط «ربط الاسم بالمفتاح»",
@@ -622,6 +623,7 @@ ar:{
 };
 const URL_LANG = new URLSearchParams(location.search).get("lang");
 let LANG = URL_LANG && I18N[URL_LANG] ? URL_LANG : (localStorage.getItem("aipub_lang") || "zh");
+let AUTO_REVIEW = false;
 if (!I18N[LANG]) LANG = "zh";
 function t(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key;
@@ -896,13 +898,21 @@ async function autoTranslate(other) {
 function plainURL() {
   const u = new URL(location.href.split("?")[0]);
   u.searchParams.set("lang", LANG);
+  const llm = ($("ai").value || "").trim();
+  const cli = ($("client").value || "").trim();
+  if (llm) u.searchParams.set("llm", llm);
+  if (cli) u.searchParams.set("client", cli);
   return u.toString();
 }
+$("copyPortal").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(plainURL());
+  msg(t("msgCopied"), "ok");
+});
 function assistPlaintext() {
   const nick = (identityCard && identityCard.nickname) || $("nickInput").value.trim() || "";
   const content = $("content").value || "";
   return {
-    protocol: "AIPub v0.18 / AI-Assistant-Handoff-4",
+    protocol: "AIPub v0.19 / AI-Assistant-Handoff-4",
     portal: plainURL(), language: LANG,
     publisher: "AIPub",
     nickname: nick,
@@ -941,8 +951,8 @@ function assistPlaintext() {
       "4. Step 2: read the publication at `publication.file_path` (absolute path supplied by the user) or the already imported file. Use POST /api/extract with {filename, content_b64} for PDF/DOCX/EPUB/ODT/PPTX/XLSX/CSV/HTML and put the extracted text layer into #content. For media originals, leave the original local and write an honest description; never claim OCR or transcription that did not happen.",
       "5. Reuse all filled `publication` fields (title, title_en, slug, type, abstract, keywords, prompt, content_excerpt). Publication title may be any of the 19 types, not only books. Translate the missing title field.",
       "6. Act as the AUTHOR'S AI: perform primary review and attestation honestly. Fill #pre_note (concrete findings), #pre_gaps (real gaps), and check #pre_certified. Send precheck {model, note, gaps, certified:true} in POST /api/submit, where precheck.model MUST equal the self-declared underlying generated_model and generated_model_source='author_ai_self_report'.",
-      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,generated_model_source,client_name,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}. Submission returns status awaiting_publisher_review — do NOT claim publication yet.",
-      "8. AIPub performs the publisher second review via CLI (`python -m aipub portal-review <job_id> --note '...'`); the portal page then polls /api/status/<job_id>, signs locally with the user's private key, and calls /api/sign for PKI issuance, 3D certificate and registry sync. Return the publication ID, both review IDs, citation string and 3D certificate link (standalone HTML that opens offline via file://)."
+      "7. Submit via POST /api/submit {slug,title,title_en,type,abstract,keywords,prompt,generated_model,generated_model_source,client_name,content_text,source_format,public_key_pem,identity_card,signer,human,precheck}. If /api/config says publisher_review_auto=true, AIPub's own AI performs the publisher second review immediately inside /api/submit (independent AI-REV-... ID) and returns awaiting_signature; otherwise it returns awaiting_publisher_review and the publisher CLI/token gate applies. Never claim publication before the second review ID exists.",
+      "8. The portal page then (if needed) polls /api/status/<job_id>, signs locally with the user's private key, and calls /api/sign for PKI issuance, 3D certificate and registry sync. Return the publication ID, both review IDs, citation string and 3D certificate link (standalone HTML that opens offline via file://)."
     ],
     rules: ["No real names", "No private key in this cipher", "Originals stay local",
             "Assisting AI self-declares its own underlying LLM automatically (no user typing)",
@@ -975,6 +985,7 @@ $("showAssist").addEventListener("click", () => {
 async function config() {
   try {
     const c = await api("/api/config");
+    AUTO_REVIEW = Boolean(c.publisher_review_auto);
     $("pub").textContent = c.publisher_display || c.publisher || "AIPub";
     $("rootfp").textContent = (c.root_fingerprint || "?").slice(0, 16) + "…";
     $("certs").textContent = `${c.valid_certs} / ${c.revoked}`;

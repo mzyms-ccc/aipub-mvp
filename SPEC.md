@@ -432,3 +432,9 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 
 - **模型自报自动回填**：协助密文升为 `AI-Assistant-Handoff-4`，新增 `model_declaration`（`source: "assisting_ai_self_report"`），mission #2 要求协助 AI 从自身运行时身份自动识别并填报底层大模型名，不得让用户手填；浏览器打开投稿台时可用 `?llm=<底层模型>&client=<客户端名>` 自动回填 `#ai` / `#client`。清单新增 `model_source`（`author_ai_self_report` / `author_manual`）与 `author_precheck.model_source`。诚实边界：投稿台不能远程探测另一端 AI 的底层模型，只能由该 AI 自报或著作人如实手填，服务端仍确定性拒绝客户端/智能体名冒充底层模型。
 - **跨进程复审与重启衔接**：`POST /api/submit` 落盘 `submissions/<job_id>/job.json`（含投稿公钥、昵称、slug、根路径、状态），`publisher_review()` / `status()` / `sign()` 统一经 `_get_job()` 从内存或磁盘恢复任务；`_sync_job()` 以磁盘 `aipub.json` 指纹与 `publisher-review.json` 标记（以及清单内 `publisher_review` 记录兜底）对齐，修复 CLI `portal-review` 独立进程写入新清单后在线服务用内存旧指纹比对报 400 的问题，以及服务重启后恢复任务丢失投稿公钥导致 `/api/sign` 被拒的问题。复审标记与任务状态采用临时文件原子替换写入。
+
+## 27. v0.19 出版社 AI 自动复审与公开投稿入口（2026-12-29）
+
+- **出版社 AI 自动二次复审**：`Portal(..., publisher_review_auto=True)`（CLI `--publisher-review-auto`）在 `POST /api/submit` 内直接调用 `publisher_review()`，由服务端按确定性形式规则（身份卡、昵称↔公钥绑定、模型自报、初审认证、正文与元数据）出具独立 `AI-REV-...` 编号与意见，状态直接进入 `awaiting_signature`；浏览器随即用自持私钥签名并 `/api/sign` 完成 PKI、3D 证书与 registry 同步。全程无人工值守，仍保留两级审校编号；性质为形式复审而非内容同行评议，缺口如实写入 `reviews[]`。默认关闭该开关时仍使用本地 `portal-review` / `--publisher-review-token` 闸门。
+- **公开投稿入口**：投稿台 `plainURL()` 自动携带 `?lang=` 与 `?llm=` / `?client=` 回填参数；页面提供「复制投稿入口」按钮。协助密文 `AI-Assistant-Handoff-4` 的 mission #7/#8 按 `/api/config.publisher_review_auto` 说明全自动或人工闸门两种口径。
+- **一键上云部署**：`deploy/setup-portal.sh` 在 Ubuntu/Debian 云服务器完成拉代码、根私钥一致性与权限校验、Let's Encrypt 或自签 TLS、systemd 常驻服务、限流与防火墙配置，以 `--publisher-review-auto` 启动公开投稿台。诚实边界：自动出证要求服务进程持有根私钥；若根私钥必须绝对离线，则不上云自动出证，改由本机人工通道签发。

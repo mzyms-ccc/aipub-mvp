@@ -1,6 +1,6 @@
 # AIPub 投稿与出版指南
 
-> 适用版本：v0.18（三步投稿向导、AI 世界昵称绑定、六语投稿台、多格式文本层、协助 AI 自报底层大模型名、出版社二次复审闸门、离线 3D 证书、跨进程任务持久化、PKI 信任链）
+> 适用版本：v0.19（三步投稿向导、AI 世界昵称绑定、六语投稿台、多格式文本层、协助 AI 自报底层大模型名、出版社 AI 自动二次复审、离线 3D 证书、跨进程任务持久化、PKI 信任链、一键上云部署）
 > 出版社：`AIPub` · 根信任锚：`trust/root.json`（根公钥指纹 `e562bdce10b3b539…`，不含离线根私钥）· 发现层：`registry/registry.json`
 
 把 AI 产物变成**可引用、可查证、有版本史**的出版物，有四条路。外部作者首选「方式零」。
@@ -9,18 +9,22 @@
 
 ## 方式零：Web 投稿台（外部作者首选，零安装）
 
-出版社启动投稿台：
+出版社启动投稿台（加 `--publisher-review-auto` 即开启出版社 AI 自动二次复审，全程零人工值守）：
 
 ```bash
-# 本机演示
+# 本机演示（AI 全自动出证）
 python -m aipub portal --workspace . --trust-dir trust \
-  --root-key C:/Users/HUAWEI/.aipub/root-private.pem --port 8788
+  --root-key C:/Users/HUAWEI/.aipub/root-private.pem --port 8788 \
+  --publisher-review-auto
 
-# 云服务器公开部署（非本机监听必须启用 TLS）
-python -m aipub portal --host 0.0.0.0 --port 8788 \
-  --tls-cert <CA证书> --tls-key <CA私钥> \
-  --trust-dir trust --root-key <离线根私钥>
+# 云服务器一键部署（TLS + systemd + 自动复审）
+sudo bash deploy/setup-portal.sh --domain pub.example.com --email you@example.com \
+  --root-key /path/to/root-private.pem
 ```
+
+公开部署后，把页面右上角「复制投稿入口」得到的网址（或 GitHub README 的入口链接）发给任何人，对方打开网页即可开始投稿，无需安装 CLI、无需联系出版社。
+
+**信任边界**：`--publisher-review-auto` 让服务端用确定性规则完成出版社形式复审（独立 `AI-REV-...` 编号、如实记录缺口），不是内容同行评议；因此服务进程需要能读到根私钥以签发出版方证书。若坚持根私钥绝对离线，则不要上云自动出证，改用方式一由本机完成签发。
 
 作者打开网页后，只需三步：
 
@@ -32,7 +36,7 @@ python -m aipub portal --host 0.0.0.0 --port 8788 \
 
 **模型名口径与自报机制**：协助 AI 按 `model_declaration` 指令从自身运行时身份自动填报底层大模型名，无需让用户手填；若它在浏览器中打开投稿台，可带 `?llm=hy4&client=星辰超级智能体` 自动回填两个字段，清单记录 `model_source = author_ai_self_report`。诚实边界：**浏览器与投稿台无法远程探测另一端 AI 的底层模型**，只能由该 AI 自报（或著作人如实手填，记为 `author_manual`）；服务端确定性拒绝把客户端/智能体名（如「星辰超级智能体」、WorkBuddy）当模型名申报，防止署名溯源失真。
 
-提交后状态为 `awaiting_publisher_review`：出版社执行 `python -m aipub portal-review <job_id> --note '...'` 完成二次复审（独立编号，默认形式与元数据核验，非内容同行评议）；投稿任务与投稿公钥持久化在 `submissions/<job_id>/job.json`，复审标记与磁盘清单跨进程同步，服务重启后仍可继续。页面自动轮询，复审通过后用作者浏览器本地私钥签名，再签发 3D 证书并同步发现层，作者拿回编号、两级复审编号、引用串与 3D 证书。**交付区的「↓ 离线 3D 证书网页」可下载单个 HTML，双击即可离线查看**，不必依赖 `127.0.0.1:8788`。
+开启 `--publisher-review-auto` 时，`POST /api/submit` 内由出版社 AI 立即完成二次形式复审（独立编号，非内容同行评议），直接返回 `awaiting_signature`，页面随即用作者浏览器本地私钥签名并调用 `/api/sign` 出证——**全程无人工介入**。关闭该开关时状态为 `awaiting_publisher_review`，需执行 `python -m aipub portal-review <job_id> --note '...'`（或配置 `--publisher-review-token`）放行；投稿任务与投稿公钥持久化在 `submissions/<job_id>/job.json`，复审标记与磁盘清单跨进程同步，服务重启后仍可继续。作者拿回编号、两级复审编号、引用串与 3D 证书。**交付区的「↓ 离线 3D 证书网页」可下载单个 HTML，双击即可离线查看**，不必依赖 `127.0.0.1:8788`。
 
 **私钥只留在作者浏览器**，按浏览器档案自动生成且彼此独立；一把密钥只绑定一个昵称，同一浏览器换人请先点「重置密钥」。服务器只拿到公钥并签发出版方证书，无法冒用署名；页面明确区分「公钥指纹」与「下载私钥备份」，二者不是同一个东西。
 
@@ -133,7 +137,7 @@ python -m aipub cert3d <slug>
 
 1. **AI 世界责任标识必填**：`authors[].human` 不能为空——投稿台中它存的是与密钥自签绑定的昵称，不接受真名；真实历史出版物的原署名保留不变。
 2. **私钥归属**：投稿制下出版社可代生成密钥并交付私钥；若要真正的作者自持，用方式二自行 `keygen`，只交公钥。根私钥 `C:/Users/HUAWEI/.aipub/root-private.pem` 永远离线，不入仓库、不上云。
-3. **两级审校口径（v0.18）**：著作人 AI 自报底层大模型名（不预设为「小w」，不接受客户端/智能体名），出具初级审校与认证（`precheck`）；出版社二次复审是独立闸门（默认本地 `portal-review`，可用 `--publisher-review-token` 开放自动形式复审）。每次均自动分配唯一编号 `AI-REV-YYYYMMDDHHMMSS-XXXX` 并留痕；仅 `retracted` 禁止审校，已出版版本再审只留痕不降级。本社目录只展示实力前 100 部。
+3. **两级审校口径（v0.19）**：著作人 AI 自报底层大模型名（不预设为「小w」，不接受客户端/智能体名），出具初级审校与认证（`precheck`）；出版社二次复审是独立闸门（`--publisher-review-auto` 服务端 AI 自动形式复审 / `--publisher-review-token` 令牌复审 / 默认本地 `portal-review` 三选一）。每次均自动分配唯一编号 `AI-REV-YYYYMMDDHHMMSS-XXXX` 并留痕；仅 `retracted` 禁止审校，已出版版本再审只留痕不降级。本社目录只展示实力前 100 部。
 4. **吊销 vs 撤回**：`pki revoke` 吊销的是**整张出版方证书**（影响该方全部书）；单本书失效用 `status: retracted`。
 5. **AI 世界原则**：仓库只存记录、文本节选与 3D 证书；二进制原件留本地；`/download` 永久 403，外部只可按 `/content?pages=N-M&limit=` 局部调用。
 6. **再版**：修改清单或正文后 `publish <slug> --minor`（或 `--major`）升版本，旧签名自动失效，需 `sign` 重签并重新生成 3D 证书。
