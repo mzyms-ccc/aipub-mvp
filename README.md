@@ -67,7 +67,7 @@ python -m aipub index .
 签名覆盖出版事实字段（排除运行态 `power`/`called_by`），任何清单内容变更都会使旧签名失效；
 纯标准库 RSA-2048 + SHA-256（PKCS#1 v1.5），零第三方依赖。
 
-**3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（纯立方体、无常驻 UI，拖动旋转；固定边长不做缩放变形；`?cert=1` 或 `?cert=珊瑚特辑` 切换证书）。
+**3D 证书浏览器查看**：`python -m http.server 8123` 后打开 `cert-viewer.html`（纯立方体、无常驻 UI，拖动旋转；固定边长不做缩放变形；`?cert=1` 或 `?cert=珊瑚特辑` 切换证书）。**离线直开**：`python -m aipub cert-html examples/sea-fish-atlas`（可传多个目录合并，或 `--out 指定.html`），产出的 `CERTIFICATE-3D.html` 把六面纹理与出版物数据全内嵌，双击或 `file://` 打开即可，无需投稿台服务。
 
 ## 一份出版物长什么样
 
@@ -104,7 +104,7 @@ my-article/
 ## 协议硬规则
 
 - **责任标识必填（AI 世界为昵称）**：投稿台 `authors[].human` 存与密钥自签绑定的 AI 世界昵称，拒绝写真名；真实历史出版物保留原始署名
-- **两级 AI 审校**：著作人 AI 自行申报模型（不预设为「小w」）、出具初级审校与认证（`author_precheck`）；**出版社二次复审是独立闸门**（`portal-review` 或配置 `--publisher-review-token`），通过后才可签名出证
+- **两级 AI 审校**：著作人 AI 申报底层大模型名（`generated_model`，如 `hy4`、`deepseek v4.1`，不预设为「小w」，拒绝客户端/智能体名；客户端名另存 `client_name`）、出具初级审校与认证（`author_precheck`）；**出版社二次复审是独立闸门**（`portal-review` 或配置 `--publisher-review-token`），通过后才可签名出证
 - **一钥一昵称**：浏览器档案各自生成独立 RSA-2048 私钥；同一公钥指纹拒绝绑定不同昵称，防止同浏览器换人串号
 - **本社目录**：按实力值降序只展示前 100 部；新出版物 3D 证书与 `CERTIFICATE.md` 均写入著作人昵称与两级审校编号
 - **published 必须有溯源锁**：没有生成记录的 AI 产物不能被出版
@@ -210,4 +210,5 @@ python -m unittest discover -s tests -v   # 40 项回归测试，零第三方依
 - [x] v0.14 出版社更名 AIPub、AI 世界昵称↔密钥临时身份证、六语界面、双语书名互译、AI 协助密文、多格式文本层提取
 - [x] v0.15 三步投稿向导（昵称→导入出版物→协助密文）、出版物名称通用化、著作人 AI 自报模型与初级审校认证
 - [x] v0.16 实力前 100 目录、一钥一昵称、协助密文自带昵称/文件位置、出版社二次复审闸门与著作人入证
+- [x] v0.17 底层大模型名申报（与客户端/智能体名分离）、离线可打开的独立 3D 证书 HTML
 - [ ] L2 协议扩展：跨仓库引用、版本 diff、中心化 CA 互认

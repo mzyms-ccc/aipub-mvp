@@ -27,17 +27,18 @@
   .face .info b { color: #ffd966; }
   /* 极简切换箭头：无常驻文字说明，不遮挡证书 */
   #nav { position: fixed; right: 18px; bottom: 18px; display: flex; gap: 8px; z-index: 10; }
-  #nav button { width: 34px; height: 34px; border-radius: 50%;
+  #nav button, #nav a { width: 34px; height: 34px; border-radius: 50%;
                 border: 1px solid rgba(120,190,255,.28); background: rgba(10,18,34,.55);
                 color: #9fd0ff; font: 22px/1 system-ui; cursor: pointer; opacity: .55;
-                transition: opacity .2s, background .2s; }
-  #nav button:hover { opacity: 1; background: rgba(20,40,72,.85); }
+                transition: opacity .2s, background .2s;
+                display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  #nav button:hover, #nav a:hover { opacity: 1; background: rgba(20,40,72,.85); }
 </style>
 </head>
 <body>
 <div id="status" style="display:none"></div>
 <div id="stage"><div id="cube"></div></div>
-<div id="nav"><button id="prev" aria-label="上一本证书" title="上一本 (←)">‹</button><button id="next" aria-label="下一本证书" title="下一本 (→)">›</button></div>
+<div id="nav"><button id="prev" aria-label="上一本证书" title="上一本 (←)">‹</button><button id="next" aria-label="下一本证书" title="下一本 (→)">›</button><a id="dl" href="#" download aria-label="下载离线 3D 证书网页" title="下载离线 3D 证书 HTML（file:// 双击可开）">↓</a></div>
 <script>
 const CERTS = [
   ['海水鱼图鉴', 'examples/sea-fish-atlas/certificate-3d.gltf'],
@@ -90,6 +91,9 @@ async function load(i) {
   const [name, f] = CERTS[i];
   const cube = document.getElementById('cube');
   cube.innerHTML = '';
+  const slug = String(f || '').split('/').filter(Boolean).pop() === 'certificate-3d.gltf'
+    ? String(f).split('/').filter(Boolean).slice(-2, -1)[0] : '';
+  document.getElementById('dl').href = slug ? '/api/certificate-html/' + encodeURIComponent(slug) : '#';
   try {
     const res = await fetch(f);
     const gltf = await res.json();

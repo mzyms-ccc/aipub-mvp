@@ -842,6 +842,33 @@ def cmd_cert3d(args) -> int:
     return 0
 
 
+def cmd_cert_html(args) -> int:
+    """导出离线可打开的独立 3D 证书 HTML（file:// 双击即看，不依赖投稿台）。"""
+    from .cert_html import write_standalone
+    targets = []
+    for raw in getattr(args, "path", None) or []:
+        p = Path(raw).resolve()
+        if p.is_dir():
+            gltf = p / "certificate-3d.gltf"
+        elif p.is_file():
+            gltf = p
+        else:
+            gltf = Path(".").resolve() / "examples" / raw / "certificate-3d.gltf"
+        if not gltf.is_file():
+            print(f"未找到 3D 证书：{gltf}")
+            return 1
+        targets.append(gltf)
+    if not targets:
+        print("请指定出版物目录或 slug")
+        return 1
+    out = Path(args.out).resolve() if getattr(args, "out", None) else \
+        targets[0].with_name("CERTIFICATE-3D.html")
+    write_standalone(targets, out, "AIPub 3D 证书（离线）")
+    print(f"离线 3D 证书网页已生成：{out}")
+    print("  可直接双击或用 file:// 在浏览器打开；← → / 右下角箭头切换证书，无网络依赖")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="aipub",
@@ -938,6 +965,13 @@ def main(argv=None) -> int:
     )
     p_c3d.add_argument("path", nargs="?", default=".")
     p_c3d.set_defaults(func=cmd_cert3d)
+
+    p_html = sub.add_parser(
+        "cert-html", help="导出独立 3D 证书 HTML（file:// 离线可打开，可多本合并）"
+    )
+    p_html.add_argument("path", nargs="+", help="出版物目录、glTF 文件或 slug")
+    p_html.add_argument("--out", help="输出 HTML 路径（默认 <目录>/CERTIFICATE-3D.html）")
+    p_html.set_defaults(func=cmd_cert_html)
 
     p_sync = sub.add_parser(
         "sync", help="把出版物注册到中心化 registry（发现层）"

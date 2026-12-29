@@ -421,3 +421,9 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 - **密钥隔离与一钥一昵称**：浏览器按站点+浏览器档案自动生成 RSA-2048 私钥（不同设备/浏览器/无痕窗口各自独立）；后端按 `key_fingerprint` 追溯既有身份卡与出版方证书，拒绝同一密钥绑定第二个昵称，换人须先「重置密钥」。
 - **协助密文 handoff-3**：`AIPUB-ASSIST-1` 载荷内嵌已填 `nickname`、`identity_card`、`publication.file_path`（浏览器提供或用户手填的绝对路径）与已填表单字段及正文摘录；仍**绝不含私钥**。跨浏览器时须由用户导入私钥/身份卡或在本人浏览器完成绑定与签名。
 - **著作人入证**：`CERTIFICATE.md` 在 `cert3d` 出证时重渲染（不再停留在 `publish` 初审前的旧版），写入 AI 世界昵称、身份卡指纹与两级审校编号；glTF `extras` 增补 `author` / `identity` / `reviews`。
+
+## 25. v0.17 底层大模型名申报与离线 3D 证书（2026-12-29）
+
+- **底层大模型名 ≠ 客户端/智能体名**：表单必填 `generated_model` 改为「底层大模型名」（如 `hy4`、`deepseek v4.1`，多个用 `、` / `,` / `+` 并列，写入 `authors[0].ai` 与 `aipub.lock` 生成溯源）；客户端/智能体名（如「星辰超级智能体」、WorkBuddy）另填可选 `client_name` 并写入清单 `client_name`。服务端 `normalize_model_name()` 对 `智能体|助手|客户端|工作台|工作区|agent|bot|client|workbuddy|copilot` 确定性拒绝，防止协助 AI 误把客户端名当作大模型名申报；`precheck.model` 亦须与规范化后的底层大模型名一致。协助密文 mission #5 明确该口径。
+- **离线独立 3D 证书网页**：`aipub/cert_html.py` 把六面 PNG 纹理（data URI）与 glTF `extras` 内嵌为单个 HTML，支持 `file://` 双击直开、拖动旋转、← → / 右下角箭头切换，无 `fetch`、无 `127.0.0.1`、无外部依赖。`aipub cert-html <目录|slug> [--out 文件]` 可导出单本或合并多本；出证自动写 `examples/<slug>/CERTIFICATE-3D.html`，并开放 `/api/certificate-html/<slug>` 下载；投稿台交付区与 `cert-viewer.html` 均提供离线网页入口。
+

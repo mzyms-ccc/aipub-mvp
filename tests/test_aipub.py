@@ -790,6 +790,32 @@ class TestWebPortal(unittest.TestCase):
         self.assertIn("precheck", html)
         self.assertIn("author_precheck", (ROOT / "aipub" / "web.py").read_text(encoding="utf-8"))
 
+    def test_underlying_llm_name_vs_client_name(self):
+        """申报底层大模型名（如 hy4、deepseek v4.1），客户端/智能体名另存不可冒充。"""
+        with self.assertRaises(web.PortalError) as cm:
+            self.portal.submit({**self.payload, "generated_model": "星辰超级智能体"})
+        self.assertIn("客户端/智能体", str(cm.exception))
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "generated_model": "WorkBuddy"})
+        with self.assertRaises(web.PortalError):
+            self.portal.submit({**self.payload, "generated_model": "hy4",
+                                "precheck": {**self.payload["precheck"],
+                                             "model": "星辰超级智能体"}})
+        for raw, expected in (("hy4", "hy4"),
+                              ("deepseek v4.1", "deepseek v4.1"),
+                              ("hy4、deepseek v4.1", "hy4、deepseek v4.1"),
+                              ("hy4, deepseek v4.1", "hy4、deepseek v4.1")):
+            self.assertEqual(web.normalize_model_name(raw), expected)
+        payload = {**self.payload, "generated_model": "hy4、deepseek v4.1",
+                   "client_name": "星辰超级智能体",
+                   "precheck": {**self.payload["precheck"],
+                                "model": "hy4、deepseek v4.1"}}
+        r1 = self.portal.submit(payload)
+        self.assertEqual(r1["manifest"]["authors"][0]["ai"], "hy4、deepseek v4.1")
+        self.assertEqual(r1["manifest"]["client_name"], "星辰超级智能体")
+        self.assertEqual(r1["manifest"]["generated"][0]["model"], "hy4、deepseek v4.1")
+        self.assertEqual(r1["manifest"]["author_precheck"]["model"], "hy4、deepseek v4.1")
+
     def test_author_ai_primary_review_and_no_preset_model(self):
         """著作人 AI 模型自行申报；初级审校与认证由著作人 AI 出具，出版社只复审。"""
         with self.assertRaises(web.PortalError):
@@ -889,6 +915,27 @@ class TestWebPortal(unittest.TestCase):
                                 "identity_card": card2, "signer": "另一个昵称",
                                 "human": "另一个昵称"})
         self.assertEqual(r1["status"], "awaiting_publisher_review")
+
+    def test_standalone_cert_html_works_offline(self):
+        """独立 3D 证书 HTML 内嵌六面纹理与数据，file:// 直开且无服务依赖。"""
+        from aipub import cert_html
+        r1 = self.portal.submit(self.payload)
+        r2 = self._finish(r1)
+        self.assertEqual(r2["cert_html"], "api/certificate-html/portal-book")
+        p = self.base / "examples" / "portal-book" / "CERTIFICATE-3D.html"
+        self.assertTrue(p.is_file())
+        s = p.read_text(encoding="utf-8")
+        self.assertIn('id="certs-data" type="application/json"', s)
+        self.assertIn("data:image/png;base64,", s)
+        self.assertIn("投稿台测试书", s)
+        self.assertNotIn("fetch(", s)
+        self.assertNotIn("127.0.0.1:8788", s)
+        self.assertEqual(len(cert_html.cert_entry(
+            self.base / "examples" / "portal-book" / "certificate-3d.gltf")["images"]), 6)
+        html = web.PORTAL_HTML.read_text(encoding="utf-8")
+        self.assertIn('id="client"', html)
+        self.assertIn("client_name:", html)
+        self.assertIn("d_offlineCert", html)
 
     def test_assist_cipher_carries_nickname_and_file_path(self):
         html = web.PORTAL_HTML.read_text(encoding="utf-8")

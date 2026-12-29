@@ -36,10 +36,37 @@ MAX_CONTENT = 2_000_000       # 正文上限
 MAX_JSON = 16384              # 普通 JSON 请求上限
 CATALOG_TOP = 100             # 本社出版物只展示实力值前 100
 SLUG_SAFE = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
+# 客户端/智能体名不得冒充底层大模型名（例如「星辰超级智能体」≠ hy4 / deepseek v4.1）
+CLIENT_NAME_RE = re.compile(
+    r"(智能体|助手|客户端|工作台|工作区|\bagent\b|\bbot\b|\bclient\b|\bworkbuddy\b|\bcopilot\b)",
+    re.I,
+)
+MODEL_SPLIT_RE = re.compile(r"[,，、+]+")
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def normalize_model_name(raw) -> str:
+    """校验并规范化底层大模型名；可并列多个，拒绝客户端/智能体名。"""
+    model = str(raw or "").strip()[:120]
+    if not model:
+        raise PortalError(
+            "请填写实际生成内容的大模型名（如 hy4、deepseek v4.1），不要填客户端/智能体名"
+        )
+    parts = [p.strip() for p in MODEL_SPLIT_RE.split(model) if p.strip()]
+    if not parts:
+        raise PortalError("大模型名不能为空")
+    for part in parts:
+        if CLIENT_NAME_RE.search(part):
+            raise PortalError(
+                f"「{part}」是客户端/智能体名称，不是底层大模型名；"
+                "请填实际模型（如 hy4、deepseek v4.1），客户端名另填「客户端/智能体名」可选字段"
+            )
+        if len(part) > 80:
+            raise PortalError("单个大模型名不能超过 80 字符")
+    return "、".join(parts)
 
 
 class PortalError(ValueError):
@@ -210,19 +237,18 @@ class Portal:
         with self._lock:
             if card_fp in self.used_cards:
                 raise PortalError("身份卡已使用，请重新绑定昵称与密钥")
-        # 著作人 AI 模型由著作人或其 AI 自行申报，出版社不代填、不默认「小w」
-        model = str(data.get("generated_model") or "").strip()[:80]
-        if not model:
-            raise PortalError("请填写著作人 AI 模型名（由著作人或协助 AI 自行填写）")
+        # 申报底层大模型名（如 hy4、deepseek v4.1），不填客户端/智能体名；不预设「小w」
+        model = normalize_model_name(data.get("generated_model"))
         if model == signer:
-            raise PortalError("AI 模型名不能与 AI 世界昵称相同")
+            raise PortalError("大模型名不能与 AI 世界昵称相同")
+        client_name = str(data.get("client_name") or "").strip()[:80]
         # 著作人 AI 初级审校与认证：由著作人侧 AI 出具，出版社核验留痕
         pre = data.get("precheck")
         if not isinstance(pre, dict):
             raise PortalError("缺少著作人 AI 初级审校与认证（precheck）")
-        pre_model = str(pre.get("model") or model).strip()[:80]
+        pre_model = normalize_model_name(pre.get("model") or model)
         if pre_model != model:
-            raise PortalError("初级审校模型须与著作人 AI 模型一致")
+            raise PortalError("初级审校申报的大模型名须与著作人申报一致")
         pre_note = str(pre.get("note") or "").strip()[:2000]
         if not pre_note:
             raise PortalError("著作人 AI 初级审校意见不能为空")
@@ -255,6 +281,7 @@ class Portal:
             "version": "0.1.0",
             "status": "draft",
             "authors": clean_authors,
+            "client_name": client_name,
             "identity": {
                 "format": identity.FORMAT,
                 "nickname": signer,
@@ -469,8 +496,12 @@ class Portal:
             raise PortalError("PKI 校验失败: " + "; ".join(pki_problems + sig_problems))
 
         shutil.move(str(src), str(final))
-        from . import cli
+        from . import cert_html, cli
         cli.cmd_cert3d(type("A", (), {"path": str(final)})())
+        cert_html.write_standalone(
+            [final / "certificate-3d.gltf"], final / "CERTIFICATE-3D.html",
+            "AIPub 3D 证书 · " + manifest["title"],
+        )
         cli.cmd_sync(type("A", (), {
             "path": str(final), "registry": str(self.registry), "force": True,
         })())
@@ -485,6 +516,7 @@ class Portal:
             "fingerprint": fp,
             "certificate": f"api/certificate/{job['slug']}",
             "viewer": "cert-viewer.html?cert=" + urllib.parse.quote(manifest["title"]),
+            "cert_html": "api/certificate-html/" + job["slug"],
         }
         with self._lock:
             job["status"] = "published"
@@ -583,6 +615,19 @@ class PortalHandler(BaseHTTPRequestHandler):
                 self._json(200, portal.status(path.split("/")[-1]))
             elif path.startswith("/api/certificate/"):
                 self._json(200, portal.certificate(path.split("/")[-1]))
+            elif path.startswith("/api/certificate-html/"):
+                slug = path.split("/")[-1]
+                if not SLUG_SAFE.match(slug):
+                    return self._json(400, {"error": "出版物编号无效"})
+                p = portal.examples / slug / "CERTIFICATE-3D.html"
+                if not p.is_file():
+                    return self._json(404, {"error": "独立 3D 证书网页尚未生成"})
+                body = p.read_bytes()
+                self._headers(200, "text/html; charset=utf-8", len(body), extra={
+                    "Content-Disposition": f'attachment; filename="AIPub-3D-CERT-{slug}.html"',
+                })
+                self.wfile.write(body)
+                portal._log(path, 200)
             elif path == "/cert-viewer.html":
                 p = portal.workspace / "cert-viewer.html"
                 if not p.is_file():
