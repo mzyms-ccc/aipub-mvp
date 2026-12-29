@@ -438,3 +438,8 @@ AI 世界没有真名，只有「客户端下载并持有的那把密钥」。�
 - **出版社 AI 自动二次复审**：`Portal(..., publisher_review_auto=True)`（CLI `--publisher-review-auto`）在 `POST /api/submit` 内直接调用 `publisher_review()`，由服务端按确定性形式规则（身份卡、昵称↔公钥绑定、模型自报、初审认证、正文与元数据）出具独立 `AI-REV-...` 编号与意见，状态直接进入 `awaiting_signature`；浏览器随即用自持私钥签名并 `/api/sign` 完成 PKI、3D 证书与 registry 同步。全程无人工值守，仍保留两级审校编号；性质为形式复审而非内容同行评议，缺口如实写入 `reviews[]`。默认关闭该开关时仍使用本地 `portal-review` / `--publisher-review-token` 闸门。
 - **公开投稿入口**：投稿台 `plainURL()` 自动携带 `?lang=` 与 `?llm=` / `?client=` 回填参数；页面提供「复制投稿入口」按钮。协助密文 `AI-Assistant-Handoff-4` 的 mission #7/#8 按 `/api/config.publisher_review_auto` 说明全自动或人工闸门两种口径。
 - **一键上云部署**：`deploy/setup-portal.sh` 在 Ubuntu/Debian 云服务器完成拉代码、根私钥一致性与权限校验、Let's Encrypt 或自签 TLS、systemd 常驻服务、限流与防火墙配置，以 `--publisher-review-auto` 启动公开投稿台。诚实边界：自动出证要求服务进程持有根私钥；若根私钥必须绝对离线，则不上云自动出证，改由本机人工通道签发。
+
+## 28. v0.19.1 国内服务器出海通道（2026-12-29）
+
+- `deploy/setup-portal.sh` 新增 `--tunnel-token`：投稿台绑定 `127.0.0.1`，由 `cloudflared` 主动出连 Cloudflare 隧道（`aipub-tunnel.service`），国外作者经 Cloudflare 全球边缘访问 `https://<域名>/`，国内服务器无需开放 80/443/8788 入站端口；Cloudflare 边缘终止 TLS，服务端同钥匙链与根锚校验不变。隧道模式下禁止同时传 `--domain` / `--self-signed`。
+- 备选路径：在境外节点用常规 `--domain` 模式部署并传入同一根私钥，保持同一根锚信任链；`HOW-TO-PUBLISH.md` 列出三条路径与取舍（隧道出海 / 海外节点直部署 / 未来双机离线签发）。

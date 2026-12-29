@@ -17,12 +17,26 @@ python -m aipub portal --workspace . --trust-dir trust \
   --root-key C:/Users/HUAWEI/.aipub/root-private.pem --port 8788 \
   --publisher-review-auto
 
-# 云服务器一键部署（TLS + systemd + 自动复审）
+# 海外 / 国内国际都可达的节点：公网 TLS + systemd + 自动复审
 sudo bash deploy/setup-portal.sh --domain pub.example.com --email you@example.com \
   --root-key /path/to/root-private.pem
+
+# 国内服务器 + 国外朋友访问：Cloudflare 隧道出海（无需开放 80/443/8788 入站端口）
+sudo bash deploy/setup-portal.sh --root-key /path/to/root-private.pem \
+  --tunnel-token <Cloudflare Tunnel Token>
 ```
 
 公开部署后，把页面右上角「复制投稿入口」得到的网址（或 GitHub README 的入口链接）发给任何人，对方打开网页即可开始投稿，无需安装 CLI、无需联系出版社。
+
+### 国内服务器如何让国外朋友也能打开
+
+GitHub 只托管代码、不运行服务；国内服务器的国际入站链路也常受地域与备案影响。三条可行路径：
+
+| 方案 | 做法 | 优点 | 取舍 |
+|---|---|---|---|
+| **A. Cloudflare 隧道出海（推荐先试）** | 在 Cloudflare Zero Trust 建一条 Tunnel，拿到 token 后执行上面的 `--tunnel-token` 命令；再在隧道的 Public Hostname 里绑定 `https://<你的域名>` → `HTTP://127.0.0.1:8788` | 国内服务器只主动出连、不开任何入站端口，国外朋友访问 Cloudflare 全球边缘，HTTPS 由 Cloudflare 终止；代码与根私钥仍留在国内 | 依赖国内服务器到 Cloudflare 的出站稳定性；需按实际服务 region 确认域名与合规要求 |
+| **B. 海外轻量节点直部署** | 在中国香港 / 新加坡 / 日本等节点跑同一条 `--domain` 命令，传入**同一把根私钥** | 国内、国外访问都稳，部署最简单，仍属同一个 AIPub 信任链（同一根锚） | 根私钥需放到海外节点，与「根私钥绝对离线」冲突；需保持 `trust/` 与 `registry/` 同步 |
+| **C. 双机分工** | 国内机离线保管根私钥，海外机只收件与形式复审 | 根私钥不出境 | 当前版本未拆出「云端收件 + 离线签发」两步，需改造 `sign` 流程；现阶段请选 A 或 B |
 
 **信任边界**：`--publisher-review-auto` 让服务端用确定性规则完成出版社形式复审（独立 `AI-REV-...` 编号、如实记录缺口），不是内容同行评议；因此服务进程需要能读到根私钥以签发出版方证书。若坚持根私钥绝对离线，则不要上云自动出证，改用方式一由本机完成签发。
 
